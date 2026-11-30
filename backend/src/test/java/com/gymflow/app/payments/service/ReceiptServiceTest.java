@@ -1,5 +1,5 @@
 package com.gymflow.app.payments.service;
-import com.minegolem.backend.service.FileStorageService;
+import com.gymflow.app.files.service.FileStorageService;
 
 import com.gymflow.app.payments.entity.Receipt;
 import com.gymflow.app.payments.entity.Payment;
@@ -8,7 +8,13 @@ import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.audit.AuditService;
 import com.gymflow.app.core.gym.Gym;
-import com.minegolem.backend.domain.entity.*;
+import com.gymflow.app.members.entity.*;
+import com.gymflow.app.subscriptions.entity.*;
+import com.gymflow.app.payments.entity.*;
+import com.gymflow.app.access.entity.*;
+import com.gymflow.app.bookings.entity.*;
+import com.gymflow.app.core.gym.*;
+import com.gymflow.app.shared.entity.*;
 import com.gymflow.app.payments.entity.PaymentMethod;
 import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.gymflow.app.core.gym.GymRepository;

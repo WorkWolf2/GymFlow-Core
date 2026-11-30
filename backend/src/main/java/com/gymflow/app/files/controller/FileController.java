@@ -1,8 +1,8 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.files.controller;
 
 import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.core.auth.StaffUserDetails;
-import com.minegolem.backend.service.FileStorageService;
+import com.gymflow.app.files.service.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.InputStreamResource;

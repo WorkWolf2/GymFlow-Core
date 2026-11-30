@@ -1,4 +1,4 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.files.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

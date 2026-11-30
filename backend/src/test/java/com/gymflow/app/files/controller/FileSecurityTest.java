@@ -1,4 +1,4 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.files.controller;
 
 import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.core.staff.Role;
@@ -6,7 +6,7 @@ import com.gymflow.app.core.staff.StaffUser;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.core.auth.StaffUserDetails;
-import com.minegolem.backend.service.FileStorageService;
+import com.gymflow.app.files.service.FileStorageService;
 import io.minio.MinioClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

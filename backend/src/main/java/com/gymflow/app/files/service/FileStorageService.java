@@ -1,4 +1,4 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.files.service;
 
 import io.minio.*;
 import io.minio.http.Method;
