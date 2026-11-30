@@ -1,4 +1,4 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.shared.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.type.TypeReference;

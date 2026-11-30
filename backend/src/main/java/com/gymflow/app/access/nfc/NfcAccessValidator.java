@@ -11,7 +11,7 @@ import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.gymflow.app.access.repository.NfcTagRepository;
 import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.members.repository.UserRepository;
-import com.minegolem.backend.service.RealtimeEventService;
+import com.gymflow.app.shared.service.RealtimeEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

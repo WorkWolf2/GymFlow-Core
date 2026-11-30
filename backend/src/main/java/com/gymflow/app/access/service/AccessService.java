@@ -8,7 +8,7 @@ import com.gymflow.app.access.entity.DenialReason;
 import com.gymflow.app.access.dto.AccessBridgeRequest;
 import com.gymflow.app.access.dto.AccessBridgeResponse;
 import com.gymflow.app.access.dto.AccessResponse;
-import com.minegolem.backend.exception.BusinessException;
+import com.gymflow.app.shared.exception.BusinessException;
 import com.gymflow.app.access.repository.AccessRepository;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.access.repository.NfcTagRepository;

@@ -1,5 +1,5 @@
 package com.gymflow.app.core.gym;
-import com.minegolem.backend.service.RealtimeEventService;
+import com.gymflow.app.shared.service.RealtimeEventService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

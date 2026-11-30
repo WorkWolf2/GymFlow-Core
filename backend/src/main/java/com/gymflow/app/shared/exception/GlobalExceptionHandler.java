@@ -1,4 +1,4 @@
-package com.minegolem.backend.exception;
+package com.gymflow.app.shared.exception;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

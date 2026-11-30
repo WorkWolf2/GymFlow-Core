@@ -1,4 +1,4 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.shared.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;

@@ -1,4 +1,4 @@
-package com.minegolem.backend.exception;
+package com.gymflow.app.shared.exception;
 
 public class ResourceNotFoundException extends RuntimeException {
     public ResourceNotFoundException(String message) {

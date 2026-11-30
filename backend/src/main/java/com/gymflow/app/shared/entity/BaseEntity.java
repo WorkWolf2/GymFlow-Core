@@ -1,4 +1,4 @@
-package com.minegolem.backend.domain.entity;
+package com.gymflow.app.shared.entity;
 
 import jakarta.persistence.*;
 import lombok.Getter;

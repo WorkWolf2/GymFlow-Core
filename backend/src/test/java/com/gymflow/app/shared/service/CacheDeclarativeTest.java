@@ -1,4 +1,4 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.shared.service;
 
 import com.gymflow.app.subscriptions.service.SubscriptionTypeService;
 import com.gymflow.app.members.service.FiscalCodeService;

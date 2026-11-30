@@ -5,7 +5,7 @@ import com.gymflow.app.access.entity.NfcTag;
 import com.gymflow.app.access.dto.NfcTagResponse;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import com.gymflow.app.access.service.NfcService;
-import com.minegolem.backend.service.RealtimeEventService;
+import com.gymflow.app.shared.service.RealtimeEventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

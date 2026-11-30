@@ -6,7 +6,7 @@ import com.gymflow.app.subscriptions.dto.SubscriptionRequest;
 import com.gymflow.app.subscriptions.dto.SubscriptionUpdateRequest;
 import com.gymflow.app.subscriptions.dto.SubscriptionResponse;
 import com.gymflow.app.core.auth.StaffUserDetails;
-import com.minegolem.backend.service.RealtimeEventService;
+import com.gymflow.app.shared.service.RealtimeEventService;
 import com.gymflow.app.subscriptions.service.SubscriptionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

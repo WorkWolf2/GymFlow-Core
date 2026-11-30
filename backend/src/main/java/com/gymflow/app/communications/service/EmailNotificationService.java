@@ -7,7 +7,7 @@ import com.gymflow.app.members.entity.MedicalCertificate;
 import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
-import com.minegolem.backend.exception.ResourceNotFoundException;
+import com.gymflow.app.shared.exception.ResourceNotFoundException;
 import com.gymflow.app.communications.repository.EmailNotificationLogRepository;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;

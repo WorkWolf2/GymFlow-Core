@@ -1,11 +1,11 @@
 package com.gymflow.app.subscriptions.service;
 
-import com.minegolem.backend.service.RealtimeEventService;
+import com.gymflow.app.shared.service.RealtimeEventService;
 import com.gymflow.app.subscriptions.entity.SubscriptionType;
 import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.gymflow.app.subscriptions.dto.SubscriptionTypeRequest;
 import com.gymflow.app.subscriptions.dto.SubscriptionTypeResponse;
-import com.minegolem.backend.exception.ResourceNotFoundException;
+import com.gymflow.app.shared.exception.ResourceNotFoundException;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.subscriptions.repository.SubscriptionTypeRepository;
 import lombok.RequiredArgsConstructor;

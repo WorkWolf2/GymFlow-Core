@@ -1,6 +1,6 @@
 package com.gymflow.app.access.entity;
 
-import com.minegolem.backend.domain.entity.BaseEntity;
+import com.gymflow.app.shared.entity.BaseEntity;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.gym.Gym;
 import jakarta.persistence.*;

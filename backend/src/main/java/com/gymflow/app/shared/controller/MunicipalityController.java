@@ -1,8 +1,8 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.shared.controller;
 
-import com.minegolem.backend.dto.response.MunicipalityLookupResponse;
-import com.minegolem.backend.dto.response.ProvinceResponse;
-import com.minegolem.backend.service.MunicipalityRegistry;
+import com.gymflow.app.shared.dto.MunicipalityLookupResponse;
+import com.gymflow.app.shared.dto.ProvinceResponse;
+import com.gymflow.app.shared.service.MunicipalityRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

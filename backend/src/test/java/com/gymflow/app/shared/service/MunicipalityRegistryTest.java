@@ -1,4 +1,4 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.shared.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;

@@ -1,14 +1,14 @@
 package com.gymflow.app.bookings.service;
 
-import com.minegolem.backend.service.RealtimeEventService;
+import com.gymflow.app.shared.service.RealtimeEventService;
 import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.bookings.entity.Reservation;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.bookings.dto.ReservationRequest;
 import com.gymflow.app.bookings.dto.ReservationResponse;
 import com.gymflow.app.bookings.dto.WeekReservationsResponse;
-import com.minegolem.backend.exception.BusinessException;
-import com.minegolem.backend.exception.ResourceNotFoundException;
+import com.gymflow.app.shared.exception.BusinessException;
+import com.gymflow.app.shared.exception.ResourceNotFoundException;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.bookings.repository.ReservationRepository;
 import com.gymflow.app.members.repository.UserRepository;

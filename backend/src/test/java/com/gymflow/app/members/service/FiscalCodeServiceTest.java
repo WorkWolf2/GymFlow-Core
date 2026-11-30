@@ -1,5 +1,5 @@
 package com.gymflow.app.members.service;
-import com.minegolem.backend.service.MunicipalityRegistry;
+import com.gymflow.app.shared.service.MunicipalityRegistry;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

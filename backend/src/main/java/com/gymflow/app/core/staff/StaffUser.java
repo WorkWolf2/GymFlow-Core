@@ -1,5 +1,5 @@
 package com.gymflow.app.core.staff;
-import com.minegolem.backend.domain.entity.BaseEntity;
+import com.gymflow.app.shared.entity.BaseEntity;
 
 import com.gymflow.app.core.gym.Gym;
 import jakarta.persistence.*;

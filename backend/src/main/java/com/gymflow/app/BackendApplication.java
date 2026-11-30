@@ -8,7 +8,7 @@ import org.springframework.data.web.config.EnableSpringDataWebSupport;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-@SpringBootApplication(scanBasePackages = {"com.gymflow.app", "com.minegolem.backend"})
+@SpringBootApplication
 @EnableCaching
 @EnableAsync
 @EnableScheduling

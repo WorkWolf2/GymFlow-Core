@@ -1,4 +1,4 @@
-package com.minegolem.backend.config;
+package com.gymflow.app.shared.config;
 
 import io.minio.MinioClient;
 import org.springframework.beans.factory.annotation.Value;

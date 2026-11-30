@@ -1,4 +1,4 @@
-package com.minegolem.backend.dto.response;
+package com.gymflow.app.shared.dto;
 
 public record MunicipalityLookupResponse(
     String cadastralCode,

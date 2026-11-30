@@ -4,7 +4,7 @@ import com.gymflow.app.members.dto.UserRequest;
 import com.gymflow.app.members.dto.UserResponse;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import com.gymflow.app.members.service.ClientSheetPdfService;
-import com.minegolem.backend.service.RealtimeEventService;
+import com.gymflow.app.shared.service.RealtimeEventService;
 import com.gymflow.app.members.service.UserService;
 import com.lowagie.text.DocumentException;
 import jakarta.servlet.http.HttpServletResponse;

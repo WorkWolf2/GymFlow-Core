@@ -1,4 +1,4 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.shared.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;

@@ -1,4 +1,4 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.shared.controller;
 
 import com.gymflow.app.core.auth.SecurityConfig;
 import com.gymflow.app.core.auth.JwtAuthFilter;
@@ -27,7 +27,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(WebController.class)
-@org.springframework.test.context.ContextConfiguration(classes = com.gymflow.app.BackendApplication.class)
 @Import({SecurityConfig.class, RateLimitingFilter.class, JwtAuthFilter.class})
 class WebControllerSecurityTest {
 

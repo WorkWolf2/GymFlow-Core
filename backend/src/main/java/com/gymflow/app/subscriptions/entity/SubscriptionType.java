@@ -1,7 +1,7 @@
 package com.gymflow.app.subscriptions.entity;
 
 
-import com.minegolem.backend.domain.entity.BaseEntity;
+import com.gymflow.app.shared.entity.BaseEntity;
 import com.gymflow.app.core.gym.Gym;
 import jakarta.persistence.*;
 import lombok.*;

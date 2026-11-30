@@ -1,6 +1,6 @@
 package com.gymflow.app.members.service;
 
-import com.minegolem.backend.service.MunicipalityRegistry;
+import com.gymflow.app.shared.service.MunicipalityRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;

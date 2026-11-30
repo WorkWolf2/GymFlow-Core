@@ -4,7 +4,7 @@ package com.gymflow.app.access.nfc;
 import com.gymflow.app.access.entity.Access;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.access.entity.DenialReason;
-import com.minegolem.backend.service.RealtimeEventService;
+import com.gymflow.app.shared.service.RealtimeEventService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
