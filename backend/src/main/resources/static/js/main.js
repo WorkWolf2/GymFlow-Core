@@ -159,6 +159,7 @@ $(document).ready(function() {
         localStorage.removeItem('user_permissions');
         sessionStorage.removeItem('gymflow_pin_unlocked_dashboard');
         sessionStorage.removeItem('gymflow_pin_unlocked_payments');
+        sessionStorage.removeItem('gymflow_pin_unlocked_settings');
         // Rimuovi il cookie JWT per le rotte UI
         document.cookie = 'gf_access=; path=/; max-age=0; SameSite=Strict';
         if (window.location.pathname !== '/login') {
@@ -207,21 +208,26 @@ $(document).ready(function() {
 });
 
 // ==========================================
-// Protezione PIN per Dashboard e Incassi
+// Protezione PIN per Dashboard, Incassi e Impostazioni
 // ==========================================
 function setupPinProtection() {
     const currentPath = window.location.pathname;
-    const isDashboard = currentPath === '/' || currentPath === '/dashboard';
-    const isPayments = currentPath === '/payments' || currentPath.startsWith('/payments/');
-    
-    if (!isDashboard && !isPayments) {
+    let sessionKey = null;
+    if (currentPath === '/' || currentPath === '/dashboard') {
+        sessionKey = 'gymflow_pin_unlocked_dashboard';
+    } else if (currentPath === '/payments' || currentPath.startsWith('/payments/')) {
+        sessionKey = 'gymflow_pin_unlocked_payments';
+    } else if (currentPath === '/settings' || currentPath.startsWith('/settings/')) {
+        sessionKey = 'gymflow_pin_unlocked_settings';
+    }
+
+    if (!sessionKey) {
         return;
     }
 
     const token = localStorage.getItem('jwt_token');
     if (!token) return;
 
-    const sessionKey = isDashboard ? 'gymflow_pin_unlocked_dashboard' : 'gymflow_pin_unlocked_payments';
     if (sessionStorage.getItem(sessionKey) === 'true') {
         return;
     }

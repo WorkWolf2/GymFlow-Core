@@ -130,8 +130,8 @@
                         <i data-lucide="lock" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h2 class="text-base font-semibold text-foreground">Protezione PIN (Dashboard &amp; Incassi)</h2>
-                        <p class="text-xs text-foreground-muted mt-0.5">Richiedi un PIN numerico a 4 cifre per accedere alla Dashboard o alla sezione Incassi.</p>
+                        <h2 class="text-base font-semibold text-foreground">Protezione PIN (Dashboard, Incassi &amp; Impostazioni)</h2>
+                        <p class="text-xs text-foreground-muted mt-0.5">Richiedi un PIN numerico a 4 cifre per accedere alla Dashboard, agli Incassi o alle Impostazioni.</p>
                     </div>
                 </div>
 
@@ -1067,6 +1067,7 @@
                         showToast('Impostazioni PIN aggiornate!', 'success');
                         sessionStorage.removeItem('gymflow_pin_unlocked_dashboard');
                         sessionStorage.removeItem('gymflow_pin_unlocked_payments');
+                        sessionStorage.removeItem('gymflow_pin_unlocked_settings');
                         loadAllSettings();
                     },
                     error: function() { showToast('Errore nel salvataggio impostazioni PIN', 'danger'); },
