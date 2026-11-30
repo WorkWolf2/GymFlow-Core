@@ -107,11 +107,13 @@ public class SecurityConfig {
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout=true")
                         .invalidateHttpSession(true)
-                        .deleteCookies("JSESSIONID")
+                        .deleteCookies("JSESSIONID", JwtAuthFilter.JWT_COOKIE_NAME)
                         .permitAll()
                 )
                 .authenticationProvider(authenticationProvider())
                 .addFilterAfter(rateLimitingFilter, CorsFilter.class)
+                // JwtAuthFilter ora protegge anche le rotte UI tramite cookie gf_access
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 

@@ -55,6 +55,7 @@ class SecurityConfigTest {
         when(uiHttp.logout(any())).thenReturn(uiHttp);
         when(uiHttp.authenticationProvider(any())).thenReturn(uiHttp);
         when(uiHttp.addFilterAfter(any(), any())).thenReturn(uiHttp);
+        when(uiHttp.addFilterBefore(any(), any())).thenReturn(uiHttp);
         when(uiHttp.build()).thenReturn(mock(DefaultSecurityFilterChain.class));
 
         assertDoesNotThrow(() -> config.securityFilterChain(uiHttp));
@@ -62,5 +63,6 @@ class SecurityConfigTest {
         verify(uiHttp).formLogin(any());
         verify(uiHttp).logout(any());
         verify(uiHttp).addFilterAfter(rateLimitingFilter, CorsFilter.class);
+        verify(uiHttp).addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
     }
 }

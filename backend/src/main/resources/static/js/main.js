@@ -83,6 +83,12 @@
 })();
 
 $(document).ready(function() {
+    // Sync JWT cookie for UI routes if localStorage already has a token
+    const existingToken = localStorage.getItem('jwt_token');
+    if (existingToken && !document.cookie.split('; ').some(c => c.startsWith('gf_access='))) {
+        document.cookie = `gf_access=${existingToken}; path=/; max-age=2592000; SameSite=Strict`;
+    }
+
     // 1. AJAX Setup: Attach JWT token to every request automatically
     $.ajaxSetup({
         beforeSend: function(xhr) {
@@ -90,26 +96,75 @@ $(document).ready(function() {
             if (token) {
                 xhr.setRequestHeader('Authorization', 'Bearer ' + token);
             }
-        },
-        error: function(jqXHR, textStatus, errorThrown) {
-            if (jqXHR.status === 401) {
-                // Token expired or invalid, redirect to login
-                console.warn("Session expired or unauthorized (401). Redirecting to login...");
-                localStorage.removeItem('jwt_token');
-                localStorage.removeItem('refresh_token');
-                localStorage.removeItem('user_full_name');
-                localStorage.removeItem('user_role');
-                localStorage.removeItem('user_permissions');
-                if (window.location.pathname !== '/login') {
-                    window.location.href = '/login';
-                }
-            } else if (jqXHR.status === 403) {
-                console.warn("Forbidden (403): Permessi insufficienti per questa specifica risorsa.");
-            } else {
-                console.error("AJAX Error:", textStatus, errorThrown);
-            }
         }
     });
+
+    // Global 401 handler: attempt token refresh before redirecting to login
+    $(document).ajaxError(function(event, jqXHR, settings) {
+        if (jqXHR.status === 401) {
+            // Avoid infinite loop on the refresh endpoint itself
+            if (settings.url && settings.url.includes('/api/auth/refresh')) {
+                console.warn("Refresh token expired. Redirecting to login...");
+                _clearAuthAndRedirect();
+                return;
+            }
+
+            const refreshToken = localStorage.getItem('refresh_token');
+            if (refreshToken) {
+                console.info("Access token expired (401). Attempting refresh...");
+                $.ajax({
+                    url: '/api/auth/refresh',
+                    type: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + refreshToken },
+                    success: function(response) {
+                        if (response.accessToken) {
+                            localStorage.setItem('jwt_token', response.accessToken);
+                            const maxAge = Math.floor((response.expiresIn || 2592000000) / 1000);
+                            document.cookie = `gf_access=${response.accessToken}; path=/; max-age=${maxAge}; SameSite=Strict`;
+                            if (response.refreshToken) {
+                                localStorage.setItem('refresh_token', response.refreshToken);
+                            }
+                            // Retry the original failed request with new token
+                            $.ajax({
+                                url: settings.url,
+                                type: settings.type,
+                                data: settings.data,
+                                contentType: settings.contentType,
+                                headers: { 'Authorization': 'Bearer ' + response.accessToken }
+                            });
+                            console.info("Token refreshed successfully.");
+                        } else {
+                            _clearAuthAndRedirect();
+                        }
+                    },
+                    error: function() {
+                        console.warn("Token refresh failed. Redirecting to login...");
+                        _clearAuthAndRedirect();
+                    }
+                });
+            } else {
+                console.warn("No refresh token available (401). Redirecting to login...");
+                _clearAuthAndRedirect();
+            }
+        } else if (jqXHR.status === 403) {
+            console.warn("Forbidden (403): Permessi insufficienti per questa specifica risorsa.");
+        }
+    });
+
+    function _clearAuthAndRedirect() {
+        localStorage.removeItem('jwt_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user_full_name');
+        localStorage.removeItem('user_role');
+        localStorage.removeItem('user_permissions');
+        sessionStorage.removeItem('gymflow_pin_unlocked_dashboard');
+        sessionStorage.removeItem('gymflow_pin_unlocked_payments');
+        // Rimuovi il cookie JWT per le rotte UI
+        document.cookie = 'gf_access=; path=/; max-age=0; SameSite=Strict';
+        if (window.location.pathname !== '/login') {
+            window.location.href = '/login';
+        }
+    }
 
     // 2. Add an utility for formatting dates
     window.formatDate = function(dateString) {
@@ -258,13 +313,7 @@ function setupPinProtection() {
 }
 
 
-$(document).ajaxSend(function(event, xhr) {
-    const token = localStorage.getItem('jwt_token');
-
-    if (token) {
-        xhr.setRequestHeader('Authorization', 'Bearer ' + token);
-    }
-});
+// (JWT header is set once via $.ajaxSetup beforeSend above)
 
 function setupNfcRealtime() {
     if (window.location.pathname === '/login' || !localStorage.getItem('jwt_token')) {

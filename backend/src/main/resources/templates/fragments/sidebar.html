@@ -206,6 +206,8 @@
                 localStorage.removeItem('user_permissions');
                 sessionStorage.removeItem('gymflow_pin_unlocked_dashboard');
                 sessionStorage.removeItem('gymflow_pin_unlocked_payments');
+                // Rimuovi il cookie JWT usato per l'autenticazione delle rotte UI
+                document.cookie = 'gf_access=; path=/; max-age=0; SameSite=Strict';
                 $('#logout-form').submit();
             });
             

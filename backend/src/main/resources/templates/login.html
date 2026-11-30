@@ -90,6 +90,11 @@
                             if (response.accessToken) {
                                 localStorage.setItem('jwt_token', response.accessToken);
 
+                                // Cookie per autenticare le rotte UI Thymeleaf senza sessione Spring
+                                // SameSite=Strict, non-HttpOnly (serve al JS per il refresh)
+                                const maxAge = Math.floor((response.expiresIn || 2592000000) / 1000);
+                                document.cookie = `gf_access=${response.accessToken}; path=/; max-age=${maxAge}; SameSite=Strict`;
+
                                 if (response.refreshToken) {
                                     localStorage.setItem('refresh_token', response.refreshToken);
                                 }
