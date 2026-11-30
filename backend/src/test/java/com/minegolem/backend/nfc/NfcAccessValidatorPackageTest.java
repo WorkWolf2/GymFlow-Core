@@ -1,5 +1,6 @@
 package com.minegolem.backend.nfc;
 
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.*;
 import com.minegolem.backend.domain.enums.DenialReason;
 import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;

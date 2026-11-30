@@ -1,7 +1,7 @@
 package com.minegolem.backend.service;
 
-import com.minegolem.backend.domain.entity.Gym;
-import com.minegolem.backend.repository.GymRepository;
+import com.gymflow.app.core.gym.Gym;
+import com.gymflow.app.core.gym.GymRepository;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;

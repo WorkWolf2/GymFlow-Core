@@ -3,7 +3,7 @@ package com.minegolem.backend.service;
 import com.minegolem.backend.domain.entity.*;
 import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
 import com.minegolem.backend.repository.*;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;

@@ -7,7 +7,7 @@ import com.minegolem.backend.service.EmailService;
 import com.minegolem.backend.service.EmailNotificationService;
 import com.minegolem.backend.domain.entity.User;
 import com.minegolem.backend.repository.UserRepository;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

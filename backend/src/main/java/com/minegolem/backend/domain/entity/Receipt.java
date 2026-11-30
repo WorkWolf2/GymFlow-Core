@@ -1,5 +1,7 @@
 package com.minegolem.backend.domain.entity;
 
+import com.gymflow.app.core.staff.StaffUser;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.enums.PaymentMethod;
 import jakarta.persistence.*;
 import lombok.*;

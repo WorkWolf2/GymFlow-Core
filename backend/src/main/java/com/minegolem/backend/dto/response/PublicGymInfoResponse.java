@@ -1,6 +1,6 @@
 package com.minegolem.backend.dto.response;
 
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.gym.Gym;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;

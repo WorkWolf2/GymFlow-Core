@@ -2,7 +2,7 @@ package com.minegolem.backend.service;
 
 
 import com.minegolem.backend.domain.entity.Access;
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.NfcTag;
 import com.minegolem.backend.domain.enums.DenialReason;
 import com.minegolem.backend.dto.request.AccessBridgeRequest;
@@ -10,12 +10,12 @@ import com.minegolem.backend.dto.response.AccessBridgeResponse;
 import com.minegolem.backend.dto.response.AccessResponse;
 import com.minegolem.backend.exception.BusinessException;
 import com.minegolem.backend.repository.AccessRepository;
-import com.minegolem.backend.repository.GymRepository;
+import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.NfcTagRepository;
 import com.minegolem.backend.nfc.NfcAccessValidator;
 import com.minegolem.backend.nfc.AccessBridgeWebSocketHandler;
 import com.minegolem.backend.nfc.NfcEventPublisher;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;

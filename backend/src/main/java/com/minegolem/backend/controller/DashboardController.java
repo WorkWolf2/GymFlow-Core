@@ -7,7 +7,7 @@ import com.minegolem.backend.domain.entity.User;
 import com.minegolem.backend.dto.response.ExpiringItemResponse;
 import com.minegolem.backend.dto.response.AdvancedAnalyticsResponse;
 import com.minegolem.backend.repository.*;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import com.minegolem.backend.service.AdvancedAnalyticsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

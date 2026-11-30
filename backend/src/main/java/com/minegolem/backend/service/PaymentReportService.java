@@ -2,14 +2,14 @@ package com.minegolem.backend.service;
 
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.Payment;
 import com.minegolem.backend.domain.entity.User;
 import com.minegolem.backend.domain.enums.PaymentMethod;
 import com.minegolem.backend.domain.enums.PaymentType;
-import com.minegolem.backend.repository.GymRepository;
+import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.PaymentRepository;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;

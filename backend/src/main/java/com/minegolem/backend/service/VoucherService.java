@@ -8,7 +8,7 @@ import com.minegolem.backend.exception.BusinessException;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.minegolem.backend.repository.UserRepository;
 import com.minegolem.backend.repository.VoucherRepository;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;

@@ -3,7 +3,7 @@ package com.minegolem.backend.service;
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
 import com.lowagie.text.pdf.draw.LineSeparator;
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.Receipt;
 import com.minegolem.backend.domain.entity.User;
 import lombok.extern.slf4j.Slf4j;

@@ -3,7 +3,7 @@ package com.minegolem.backend.controller;
 import com.minegolem.backend.domain.entity.Payment;
 import com.minegolem.backend.dto.request.PaymentRequest;
 import com.minegolem.backend.dto.response.PaymentResponse;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import com.minegolem.backend.service.PaymentService;
 import com.minegolem.backend.service.PaymentReportService;
 import com.minegolem.backend.service.RealtimeEventService;

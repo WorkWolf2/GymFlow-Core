@@ -5,7 +5,7 @@ import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
 import com.minegolem.backend.dto.request.SubscriptionTypeRequest;
 import com.minegolem.backend.dto.response.SubscriptionTypeResponse;
 import com.minegolem.backend.exception.ResourceNotFoundException;
-import com.minegolem.backend.repository.GymRepository;
+import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.SubscriptionTypeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

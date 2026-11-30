@@ -1,16 +1,19 @@
 package com.minegolem.backend.service;
 
 
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.audit.AuditService;
+import com.gymflow.app.core.staff.StaffUserRepository;
+import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.Payment;
-import com.minegolem.backend.domain.entity.StaffUser;
+import com.gymflow.app.core.staff.StaffUser;
 import com.minegolem.backend.domain.entity.User;
 import com.minegolem.backend.domain.enums.PaymentMethod;
 import com.minegolem.backend.domain.enums.PaymentType;
 import com.minegolem.backend.dto.request.PaymentRequest;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.minegolem.backend.repository.*;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

@@ -1,12 +1,13 @@
 package com.minegolem.backend.service;
 
+import com.gymflow.app.core.gym.GymSettingsService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.SubscriptionType;
 import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
 import com.minegolem.backend.dto.request.SubscriptionTypeRequest;
 import com.minegolem.backend.dto.response.SubscriptionTypeResponse;
-import com.minegolem.backend.repository.GymRepository;
+import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.SubscriptionTypeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,9 @@
 package com.minegolem.backend.service;
 
 
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.audit.AuditService;
+import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.MedicalCertificate;
 import com.minegolem.backend.domain.entity.NfcTag;
 import com.minegolem.backend.domain.entity.User;
@@ -11,7 +13,7 @@ import com.minegolem.backend.dto.response.UserResponse;
 import com.minegolem.backend.exception.BusinessException;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.minegolem.backend.repository.*;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;

@@ -1,15 +1,16 @@
 package com.minegolem.backend.service;
 
 
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.audit.AuditService;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.NfcTag;
 import com.minegolem.backend.domain.entity.User;
 import com.minegolem.backend.exception.BusinessException;
 import com.minegolem.backend.exception.ResourceNotFoundException;
-import com.minegolem.backend.repository.GymRepository;
+import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.NfcTagRepository;
 import com.minegolem.backend.repository.UserRepository;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;

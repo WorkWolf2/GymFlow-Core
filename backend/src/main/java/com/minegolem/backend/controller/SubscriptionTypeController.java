@@ -3,7 +3,7 @@ package com.minegolem.backend.controller;
 import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
 import com.minegolem.backend.dto.request.SubscriptionTypeRequest;
 import com.minegolem.backend.dto.response.SubscriptionTypeResponse;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import com.minegolem.backend.service.SubscriptionTypeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

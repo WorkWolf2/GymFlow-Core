@@ -1,14 +1,15 @@
 package com.minegolem.backend.service;
 
+import com.gymflow.app.core.gym.GymSettingsService;
 import com.minegolem.backend.domain.entity.EmailNotificationLog;
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.MedicalCertificate;
 import com.minegolem.backend.domain.entity.Subscription;
 import com.minegolem.backend.domain.entity.User;
 import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.minegolem.backend.repository.EmailNotificationLogRepository;
-import com.minegolem.backend.repository.GymRepository;
+import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.MedicalCertificateRepository;
 import com.minegolem.backend.repository.SubscriptionRepository;
 import com.minegolem.backend.repository.UserRepository;

@@ -1,12 +1,12 @@
 package com.minegolem.backend.controller;
 
-import com.minegolem.backend.config.SecurityConfig;
-import com.minegolem.backend.security.JwtAuthFilter;
-import com.minegolem.backend.security.JwtService;
-import com.minegolem.backend.security.UserDetailsServiceImpl;
-import com.minegolem.backend.security.ratelimit.RateLimitResult;
-import com.minegolem.backend.security.ratelimit.RateLimiterService;
-import com.minegolem.backend.security.ratelimit.RateLimitingFilter;
+import com.gymflow.app.core.auth.SecurityConfig;
+import com.gymflow.app.core.auth.JwtAuthFilter;
+import com.gymflow.app.core.auth.JwtService;
+import com.gymflow.app.core.auth.UserDetailsServiceImpl;
+import com.gymflow.app.core.auth.ratelimit.RateLimitResult;
+import com.gymflow.app.core.auth.ratelimit.RateLimiterService;
+import com.gymflow.app.core.auth.ratelimit.RateLimitingFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -2,7 +2,7 @@ package com.minegolem.backend.controller;
 
 import com.minegolem.backend.dto.request.UserRequest;
 import com.minegolem.backend.dto.response.UserResponse;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import com.minegolem.backend.service.ClientSheetPdfService;
 import com.minegolem.backend.service.RealtimeEventService;
 import com.minegolem.backend.service.UserService;

@@ -5,7 +5,7 @@ import com.minegolem.backend.domain.entity.Subscription;
 import com.minegolem.backend.dto.request.SubscriptionRequest;
 import com.minegolem.backend.dto.request.SubscriptionUpdateRequest;
 import com.minegolem.backend.dto.response.SubscriptionResponse;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import com.minegolem.backend.service.RealtimeEventService;
 import com.minegolem.backend.service.SubscriptionService;
 import jakarta.validation.Valid;

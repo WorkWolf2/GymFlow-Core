@@ -2,11 +2,11 @@ package com.minegolem.backend.nfc;
 
 
 import com.minegolem.backend.domain.entity.Access;
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.NfcTag;
 import com.minegolem.backend.domain.enums.DenialReason;
 import com.minegolem.backend.repository.AccessRepository;
-import com.minegolem.backend.repository.GymRepository;
+import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.NfcTagRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

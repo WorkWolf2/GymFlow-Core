@@ -1,11 +1,14 @@
 package com.minegolem.backend.service;
 
+import com.gymflow.app.core.audit.AuditService;
+import com.gymflow.app.core.staff.StaffUserRepository;
+import com.gymflow.app.core.staff.StaffUser;
 import com.minegolem.backend.domain.entity.*;
 import com.minegolem.backend.dto.request.*;
 import com.minegolem.backend.dto.response.*;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.minegolem.backend.repository.*;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;

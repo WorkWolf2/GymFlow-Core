@@ -1,6 +1,6 @@
 package com.minegolem.backend.service;
 
-import com.minegolem.backend.domain.entity.Gym;
+import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.Reservation;
 import com.minegolem.backend.domain.entity.User;
 import com.minegolem.backend.dto.request.ReservationRequest;
@@ -8,10 +8,10 @@ import com.minegolem.backend.dto.response.ReservationResponse;
 import com.minegolem.backend.dto.response.WeekReservationsResponse;
 import com.minegolem.backend.exception.BusinessException;
 import com.minegolem.backend.exception.ResourceNotFoundException;
-import com.minegolem.backend.repository.GymRepository;
+import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.ReservationRepository;
 import com.minegolem.backend.repository.UserRepository;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;

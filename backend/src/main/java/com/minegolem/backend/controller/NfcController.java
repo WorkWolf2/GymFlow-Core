@@ -3,7 +3,7 @@ package com.minegolem.backend.controller;
 
 import com.minegolem.backend.domain.entity.NfcTag;
 import com.minegolem.backend.dto.response.NfcTagResponse;
-import com.minegolem.backend.security.StaffUserDetails;
+import com.gymflow.app.core.auth.StaffUserDetails;
 import com.minegolem.backend.service.NfcService;
 import com.minegolem.backend.service.RealtimeEventService;
 import lombok.RequiredArgsConstructor;
