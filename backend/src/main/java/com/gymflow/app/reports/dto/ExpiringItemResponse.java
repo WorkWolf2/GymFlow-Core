@@ -1,4 +1,4 @@
-package com.minegolem.backend.dto.response;
+package com.gymflow.app.reports.dto;
 
 import java.time.LocalDate;
 import java.util.UUID;

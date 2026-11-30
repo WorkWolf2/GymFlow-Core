@@ -1,9 +1,9 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.reports.controller;
 
 import com.lowagie.text.DocumentException;
-import com.minegolem.backend.domain.enums.ReportType;
+import com.gymflow.app.reports.entity.ReportType;
 import com.gymflow.app.members.service.ClientDetailedExcelService;
-import com.minegolem.backend.service.ReportService;
+import com.gymflow.app.reports.service.ReportService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;

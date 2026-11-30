@@ -1,4 +1,4 @@
-package com.minegolem.backend.domain.enums;
+package com.gymflow.app.reports.entity;
 
 public enum ReportType {
     SUBSCRIPTIONS_EXPIRED,

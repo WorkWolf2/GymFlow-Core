@@ -1,4 +1,4 @@
-package com.minegolem.backend.dto.response;
+package com.gymflow.app.reports.dto;
 
 import java.time.LocalDateTime;
 import java.util.List;

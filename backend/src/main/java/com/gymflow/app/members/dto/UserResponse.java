@@ -1,6 +1,6 @@
 package com.gymflow.app.members.dto;
 
-import com.minegolem.backend.dto.response.ClientReturnPredictionResponse;
+import com.gymflow.app.reports.dto.ClientReturnPredictionResponse;
 import com.gymflow.app.members.entity.MedicalCertificate;
 
 import java.time.LocalDate;

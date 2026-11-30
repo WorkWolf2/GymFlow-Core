@@ -6,8 +6,8 @@ import com.gymflow.app.access.repository.AccessRepository;
 import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.gymflow.app.members.repository.UserRepository;
-import com.minegolem.backend.service.MunicipalityRegistry;
-import com.minegolem.backend.service.FileStorageService;
+import com.gymflow.app.shared.service.MunicipalityRegistry;
+import com.gymflow.app.files.service.FileStorageService;
 import com.gymflow.app.core.audit.AuditService;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.core.gym.Gym;
@@ -17,9 +17,17 @@ import com.gymflow.app.members.entity.User;
 import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.gymflow.app.members.dto.UserRequest;
 import com.gymflow.app.members.dto.UserResponse;
-import com.minegolem.backend.exception.BusinessException;
-import com.minegolem.backend.exception.ResourceNotFoundException;
-import com.minegolem.backend.repository.*;
+import com.gymflow.app.shared.exception.BusinessException;
+import com.gymflow.app.shared.exception.ResourceNotFoundException;
+import com.gymflow.app.members.repository.*;
+import com.gymflow.app.subscriptions.repository.*;
+import com.gymflow.app.payments.repository.*;
+import com.gymflow.app.access.repository.*;
+import com.gymflow.app.bookings.repository.*;
+import com.gymflow.app.communications.repository.*;
+import com.gymflow.app.core.gym.*;
+import com.gymflow.app.core.staff.*;
+import com.gymflow.app.core.audit.*;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -365,7 +373,7 @@ public class UserService {
         );
     }
 
-    private com.minegolem.backend.dto.response.ClientReturnPredictionResponse computeReturnPrediction(
+    private com.gymflow.app.reports.dto.ClientReturnPredictionResponse computeReturnPrediction(
             User u, boolean hasActiveSub, MedicalCertificate.Status certStatus) {
         var lastAccessOpt = accessRepository.findFirstByUserIdAndGrantedTrueOrderByAccessTimeDesc(u.getId());
         LocalDateTime now = LocalDateTime.now();
@@ -505,7 +513,7 @@ public class UserService {
             badgeClass = "bg-red-500/10 text-red-400 border border-red-500/20";
         }
 
-        return new com.minegolem.backend.dto.response.ClientReturnPredictionResponse(
+        return new com.gymflow.app.reports.dto.ClientReturnPredictionResponse(
             score, level, label, color, badgeClass, activeBlocks,
             lastAccessTime, daysSince, timeAgoText, accessesLast30Days, factors
         );

@@ -1,4 +1,4 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.reports.controller;
 
 
 import com.gymflow.app.access.repository.AccessRepository;
@@ -9,11 +9,16 @@ import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.members.entity.MedicalCertificate;
 import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
-import com.minegolem.backend.dto.response.ExpiringItemResponse;
-import com.minegolem.backend.dto.response.AdvancedAnalyticsResponse;
-import com.minegolem.backend.repository.*;
+import com.gymflow.app.reports.dto.ExpiringItemResponse;
+import com.gymflow.app.reports.dto.AdvancedAnalyticsResponse;
+import com.gymflow.app.members.repository.*;
+import com.gymflow.app.subscriptions.repository.*;
+import com.gymflow.app.payments.repository.*;
+import com.gymflow.app.access.repository.*;
+import com.gymflow.app.bookings.repository.*;
+import com.gymflow.app.core.gym.*;
 import com.gymflow.app.core.auth.StaffUserDetails;
-import com.minegolem.backend.service.AdvancedAnalyticsService;
+import com.gymflow.app.reports.service.AdvancedAnalyticsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

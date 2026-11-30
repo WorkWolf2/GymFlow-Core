@@ -1,4 +1,4 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.reports.service;
 
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
