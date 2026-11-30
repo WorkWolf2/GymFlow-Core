@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,7 +17,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,6 +42,9 @@ public class DatabaseBackupService {
 
     @Value("${backup.database.pg-dump-command:pg_dump}")
     private String pgDumpCommand;
+
+    @Value("${backup.database.docker-container:gymsaas-postgres}")
+    private String dockerContainer;
 
     @Scheduled(cron = "${backup.database.cron:0 0 3 * * *}")
     public void backupDaily() {
@@ -63,8 +69,29 @@ public class DatabaseBackupService {
         Path target = directory.resolve(fileName);
         Path temp = directory.resolve(fileName + ".tmp");
 
+        Optional<String> localPgDump = resolvePgDumpExecutable();
+        if (localPgDump.isPresent()) {
+            runLocalPgDump(localPgDump.get(), url, temp);
+        } else if (isLocalHost(url.host()) && isDockerAvailable()) {
+            log.info("Local pg_dump not found; falling back to docker container '{}'", dockerContainer);
+            runDockerPgDump(url, temp);
+        } else {
+            throw new IOException(
+                "Comando pg_dump non trovato (" + pgDumpCommand + "). " +
+                "Installa PostgreSQL client tools nel PATH, configura backup.database.pg-dump-command, " +
+                "oppure avvia il container Docker '" + dockerContainer + "'."
+            );
+        }
+
+        Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+        log.info("Database backup created: {}", target);
+        return target;
+    }
+
+    private void runLocalPgDump(String executable, JdbcPostgresUrl url, Path temp)
+            throws IOException, InterruptedException {
         ProcessBuilder builder = new ProcessBuilder(
-            pgDumpCommand,
+            executable,
             "--host", url.host(),
             "--port", String.valueOf(url.port()),
             "--username", dataSourceProperties.getUsername(),
@@ -72,7 +99,9 @@ public class DatabaseBackupService {
             "--format", "custom",
             "--file", temp.toString()
         );
-        builder.environment().put("PGPASSWORD", dataSourceProperties.getPassword());
+        if (dataSourceProperties.getPassword() != null) {
+            builder.environment().put("PGPASSWORD", dataSourceProperties.getPassword());
+        }
         builder.redirectErrorStream(true);
 
         Process process = builder.start();
@@ -82,10 +111,106 @@ public class DatabaseBackupService {
             Files.deleteIfExists(temp);
             throw new IOException("pg_dump exited with code " + exitCode + ": " + output);
         }
+    }
 
-        Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
-        log.info("Database backup created: {}", target);
-        return target;
+    private void runDockerPgDump(JdbcPostgresUrl url, Path temp)
+            throws IOException, InterruptedException {
+        ProcessBuilder builder = new ProcessBuilder(
+            "docker", "exec",
+            "-e", "PGPASSWORD=" + (dataSourceProperties.getPassword() != null ? dataSourceProperties.getPassword() : ""),
+            dockerContainer,
+            "pg_dump",
+            "--username", dataSourceProperties.getUsername(),
+            "--dbname", url.database(),
+            "--format", "custom"
+        );
+        builder.redirectOutput(temp.toFile());
+        builder.redirectError(ProcessBuilder.Redirect.PIPE);
+
+        Process process = builder.start();
+        String errorOutput = new String(process.getErrorStream().readAllBytes());
+        int exitCode = process.waitFor();
+        if (exitCode != 0 || !Files.exists(temp) || Files.size(temp) == 0) {
+            Files.deleteIfExists(temp);
+            throw new IOException("docker exec pg_dump exited with code " + exitCode + ": " + errorOutput);
+        }
+    }
+
+    Optional<String> resolvePgDumpExecutable() {
+        if (pgDumpCommand == null || pgDumpCommand.isBlank()) {
+            return Optional.empty();
+        }
+        String trimmed = pgDumpCommand.trim();
+        Path explicit = Path.of(trimmed);
+        if (explicit.isAbsolute() || trimmed.contains("/") || trimmed.contains("\\")) {
+            return Files.isRegularFile(explicit) ? Optional.of(explicit.toString()) : Optional.empty();
+        }
+
+        Optional<String> inPath = findExecutableInPath(trimmed);
+        if (inPath.isPresent()) {
+            return inPath;
+        }
+
+        if (isWindows() && "pg_dump".equalsIgnoreCase(trimmed)) {
+            return findWindowsPgDump();
+        }
+        return Optional.empty();
+    }
+
+    private Optional<String> findExecutableInPath(String command) {
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv == null || pathEnv.isBlank()) {
+            return Optional.empty();
+        }
+        boolean windows = isWindows();
+        for (String dir : pathEnv.split(File.pathSeparator)) {
+            if (dir.isBlank()) continue;
+            Path base = Path.of(dir.trim());
+            Path candidate = base.resolve(command);
+            if (Files.isRegularFile(candidate)) {
+                return Optional.of(candidate.toString());
+            }
+            if (windows && !command.toLowerCase(Locale.ROOT).endsWith(".exe")) {
+                Path exe = base.resolve(command + ".exe");
+                if (Files.isRegularFile(exe)) {
+                    return Optional.of(exe.toString());
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Optional<String> findWindowsPgDump() {
+        for (String root : List.of("C:\\Program Files\\PostgreSQL", "C:\\Program Files (x86)\\PostgreSQL")) {
+            Path base = Path.of(root);
+            if (!Files.isDirectory(base)) continue;
+            try (var versions = Files.list(base)) {
+                Optional<Path> found = versions
+                        .filter(Files::isDirectory)
+                        .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
+                        .map(p -> p.resolve("bin").resolve("pg_dump.exe"))
+                        .filter(Files::isRegularFile)
+                        .findFirst();
+                if (found.isPresent()) {
+                    return Optional.of(found.get().toString());
+                }
+            } catch (IOException ignored) {
+                // Ignore inaccessible installation directories
+            }
+        }
+        return Optional.empty();
+    }
+
+    private boolean isDockerAvailable() {
+        return findExecutableInPath("docker").isPresent();
+    }
+
+    private boolean isLocalHost(String host) {
+        return "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host) || "::1".equals(host);
+    }
+
+    private boolean isWindows() {
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     }
 
     public Map<String, Object> getBackupStatus() {
