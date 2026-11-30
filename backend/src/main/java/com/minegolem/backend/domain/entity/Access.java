@@ -1,6 +1,7 @@
 package com.minegolem.backend.domain.entity;
 
 
+import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.enums.DenialReason;
 import jakarta.persistence.*;

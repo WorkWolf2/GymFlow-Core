@@ -1,5 +1,6 @@
 package com.minegolem.backend.service;
 
+import com.gymflow.app.members.service.FiscalCodeService;
 import com.gymflow.app.core.gym.GymSettingsService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gymflow.app.core.gym.Gym;

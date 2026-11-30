@@ -1,5 +1,9 @@
 package com.minegolem.backend.service;
 
+import com.gymflow.app.members.repository.MedicalCertificateRepository;
+import com.gymflow.app.members.repository.UserRepository;
+import com.gymflow.app.members.entity.MedicalCertificate;
+import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.core.gym.Gym;
 import com.lowagie.text.*;

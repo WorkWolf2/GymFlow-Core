@@ -1,13 +1,15 @@
 package com.minegolem.backend.nfc;
 
+import com.gymflow.app.members.entity.MedicalCertificate;
+import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.*;
 import com.minegolem.backend.domain.enums.DenialReason;
 import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
-import com.minegolem.backend.repository.MedicalCertificateRepository;
+import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.minegolem.backend.repository.NfcTagRepository;
 import com.minegolem.backend.repository.SubscriptionRepository;
-import com.minegolem.backend.repository.UserRepository;
+import com.gymflow.app.members.repository.UserRepository;
 import com.minegolem.backend.service.RealtimeEventService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

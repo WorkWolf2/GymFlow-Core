@@ -4,7 +4,7 @@ import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
 import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.Payment;
-import com.minegolem.backend.domain.entity.User;
+import com.gymflow.app.members.entity.User;
 import com.minegolem.backend.domain.enums.PaymentMethod;
 import com.minegolem.backend.domain.enums.PaymentType;
 import com.gymflow.app.core.gym.GymRepository;

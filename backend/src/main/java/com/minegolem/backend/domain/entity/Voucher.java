@@ -1,5 +1,6 @@
 package com.minegolem.backend.domain.entity;
 
+import com.gymflow.app.members.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;

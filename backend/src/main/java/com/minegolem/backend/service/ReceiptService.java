@@ -1,5 +1,6 @@
 package com.minegolem.backend.service;
 
+import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.audit.AuditService;
 import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.*;

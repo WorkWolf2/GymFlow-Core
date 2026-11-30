@@ -2,7 +2,7 @@ package com.minegolem.backend.nfc;
 
 
 import com.minegolem.backend.domain.entity.Access;
-import com.minegolem.backend.domain.entity.User;
+import com.gymflow.app.members.entity.User;
 import com.minegolem.backend.domain.enums.DenialReason;
 import com.minegolem.backend.service.RealtimeEventService;
 import lombok.RequiredArgsConstructor;

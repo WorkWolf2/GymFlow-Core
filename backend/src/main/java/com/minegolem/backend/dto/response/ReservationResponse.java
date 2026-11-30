@@ -1,7 +1,7 @@
 package com.minegolem.backend.dto.response;
 
 import com.minegolem.backend.domain.entity.Reservation;
-import com.minegolem.backend.domain.entity.User;
+import com.gymflow.app.members.entity.User;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

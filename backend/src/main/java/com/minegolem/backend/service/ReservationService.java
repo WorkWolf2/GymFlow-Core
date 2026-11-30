@@ -2,7 +2,7 @@ package com.minegolem.backend.service;
 
 import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.Reservation;
-import com.minegolem.backend.domain.entity.User;
+import com.gymflow.app.members.entity.User;
 import com.minegolem.backend.dto.request.ReservationRequest;
 import com.minegolem.backend.dto.response.ReservationResponse;
 import com.minegolem.backend.dto.response.WeekReservationsResponse;
@@ -10,7 +10,7 @@ import com.minegolem.backend.exception.BusinessException;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.ReservationRepository;
-import com.minegolem.backend.repository.UserRepository;
+import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -1,6 +1,6 @@
 package com.minegolem.backend.controller;
 
-import com.minegolem.backend.repository.UserRepository;
+import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import com.minegolem.backend.service.FileStorageService;
 import lombok.RequiredArgsConstructor;

@@ -5,7 +5,7 @@ import com.lowagie.text.pdf.*;
 import com.lowagie.text.pdf.draw.LineSeparator;
 import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.Receipt;
-import com.minegolem.backend.domain.entity.User;
+import com.gymflow.app.members.entity.User;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

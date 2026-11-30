@@ -2,7 +2,7 @@ package com.minegolem.backend.controller;
 
 import com.lowagie.text.DocumentException;
 import com.minegolem.backend.domain.enums.ReportType;
-import com.minegolem.backend.service.ClientDetailedExcelService;
+import com.gymflow.app.members.service.ClientDetailedExcelService;
 import com.minegolem.backend.service.ReportService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
