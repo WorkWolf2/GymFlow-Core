@@ -1,6 +1,11 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.subscriptions.service;
 
 
+import com.gymflow.app.subscriptions.repository.SubscriptionTypeRepository;
+import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
+import com.gymflow.app.subscriptions.entity.SubscriptionType;
+import com.gymflow.app.subscriptions.entity.Subscription;
+import com.minegolem.backend.service.ReceiptService;
 import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.audit.AuditService;
@@ -10,8 +15,8 @@ import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.*;
 import com.minegolem.backend.domain.enums.PaymentType;
-import com.minegolem.backend.dto.request.SubscriptionRequest;
-import com.minegolem.backend.dto.request.SubscriptionUpdateRequest;
+import com.gymflow.app.subscriptions.dto.SubscriptionRequest;
+import com.gymflow.app.subscriptions.dto.SubscriptionUpdateRequest;
 import com.minegolem.backend.exception.BusinessException;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.minegolem.backend.repository.*;
@@ -76,7 +81,7 @@ public class SubscriptionService {
 
         Integer totalEntries = null;
         Integer remainingEntries = null;
-        if (type.getType() == com.minegolem.backend.domain.enums.SubscriptionTypeEnum.PACCHETTO) {
+        if (type.getType() == com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum.PACCHETTO) {
             totalEntries = request.totalEntries() != null ? request.totalEntries() : type.getTotalEntries();
             remainingEntries = totalEntries;
         }
@@ -128,7 +133,7 @@ public class SubscriptionService {
     }
 
     @Transactional(readOnly = true)
-    public com.minegolem.backend.dto.response.SubscriptionResponse toResponse(Subscription subscription) {
+    public com.gymflow.app.subscriptions.dto.SubscriptionResponse toResponse(Subscription subscription) {
         if (subscription == null) return null;
         Receipt receipt = receiptRepository.findFirstBySubscriptionIdAndDeletedAtIsNullOrderByCreatedAtDesc(subscription.getId()).orElse(null);
         UUID receiptId = receipt != null ? receipt.getId() : null;
@@ -150,7 +155,7 @@ public class SubscriptionService {
         Boolean canEditPaymentMethod = payment == null || payment.getPaymentDate() == null
             || !payment.getPaymentDate().isBefore(LocalDate.now().minusDays(30));
 
-        return com.minegolem.backend.dto.response.SubscriptionResponse.from(
+        return com.gymflow.app.subscriptions.dto.SubscriptionResponse.from(
             subscription, receiptId, formattedNumber, paymentMethod, paymentDate, canEditPaymentMethod
         );
     }
@@ -263,7 +268,7 @@ public class SubscriptionService {
     }
 
     @Transactional
-    public Subscription applyStopAndGo(UUID id, com.minegolem.backend.dto.request.StopAndGoRequest request) {
+    public Subscription applyStopAndGo(UUID id, com.gymflow.app.subscriptions.dto.StopAndGoRequest request) {
         UUID gymId = currentGymId();
         UUID staffId = currentStaffId();
 

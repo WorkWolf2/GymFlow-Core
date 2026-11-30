@@ -2,14 +2,14 @@ package com.minegolem.backend.service;
 
 import com.minegolem.backend.domain.entity.Access;
 import com.minegolem.backend.domain.entity.Payment;
-import com.minegolem.backend.domain.entity.Subscription;
+import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.minegolem.backend.domain.enums.PaymentMethod;
 import com.minegolem.backend.domain.enums.PaymentType;
 import com.minegolem.backend.dto.response.AdvancedAnalyticsResponse;
 import com.minegolem.backend.repository.AccessRepository;
 import com.minegolem.backend.repository.PaymentRepository;
-import com.minegolem.backend.repository.SubscriptionRepository;
+import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.members.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

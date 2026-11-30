@@ -1,6 +1,7 @@
 package com.minegolem.backend.domain.entity;
 
 
+import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.staff.StaffUser;
 import com.gymflow.app.core.gym.Gym;

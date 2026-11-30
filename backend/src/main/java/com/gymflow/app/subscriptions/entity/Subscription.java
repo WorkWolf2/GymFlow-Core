@@ -1,5 +1,6 @@
-package com.minegolem.backend.domain.entity;
+package com.gymflow.app.subscriptions.entity;
 
+import com.minegolem.backend.domain.entity.BaseEntity;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.staff.StaffUser;
 import jakarta.persistence.*;
@@ -75,7 +76,7 @@ public class Subscription extends BaseEntity {
 
     public boolean isExhausted() {
         return subscriptionType != null
-            && subscriptionType.getType() == com.minegolem.backend.domain.enums.SubscriptionTypeEnum.PACCHETTO
+            && subscriptionType.getType() == com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum.PACCHETTO
             && remainingEntries != null
             && remainingEntries <= 0;
     }

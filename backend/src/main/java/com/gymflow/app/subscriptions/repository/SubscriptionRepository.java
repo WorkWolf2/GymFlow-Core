@@ -1,8 +1,8 @@
-package com.minegolem.backend.repository;
+package com.gymflow.app.subscriptions.repository;
 
 
-import com.minegolem.backend.domain.entity.Subscription;
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
+import com.gymflow.app.subscriptions.entity.Subscription;
+import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

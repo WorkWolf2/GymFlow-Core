@@ -1,13 +1,13 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.subscriptions.controller;
 
 
-import com.minegolem.backend.domain.entity.Subscription;
-import com.minegolem.backend.dto.request.SubscriptionRequest;
-import com.minegolem.backend.dto.request.SubscriptionUpdateRequest;
-import com.minegolem.backend.dto.response.SubscriptionResponse;
+import com.gymflow.app.subscriptions.entity.Subscription;
+import com.gymflow.app.subscriptions.dto.SubscriptionRequest;
+import com.gymflow.app.subscriptions.dto.SubscriptionUpdateRequest;
+import com.gymflow.app.subscriptions.dto.SubscriptionResponse;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import com.minegolem.backend.service.RealtimeEventService;
-import com.minegolem.backend.service.SubscriptionService;
+import com.gymflow.app.subscriptions.service.SubscriptionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -80,7 +80,7 @@ public class SubscriptionController {
     public ResponseEntity<SubscriptionResponse> applyStopAndGo(
         @AuthenticationPrincipal StaffUserDetails userDetails,
         @PathVariable UUID id,
-        @RequestBody(required = false) com.minegolem.backend.dto.request.StopAndGoRequest request
+        @RequestBody(required = false) com.gymflow.app.subscriptions.dto.StopAndGoRequest request
     ) {
         Subscription subscription = subscriptionService.applyStopAndGo(id, request);
         realtimeEventService.publish(userDetails.getGymId(), "SUBSCRIPTION", "UPDATED", subscription.getId());

@@ -1,11 +1,14 @@
 package com.gymflow.app.members.service;
 
+import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
+import com.gymflow.app.subscriptions.entity.SubscriptionType;
+import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.members.entity.MedicalCertificate;
 import com.gymflow.app.members.entity.User;
 import com.minegolem.backend.domain.entity.*;
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
+import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.minegolem.backend.repository.*;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import jakarta.servlet.http.HttpServletResponse;

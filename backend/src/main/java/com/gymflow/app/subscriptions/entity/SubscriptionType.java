@@ -1,8 +1,8 @@
-package com.minegolem.backend.domain.entity;
+package com.gymflow.app.subscriptions.entity;
 
 
+import com.minegolem.backend.domain.entity.BaseEntity;
 import com.gymflow.app.core.gym.Gym;
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
 import jakarta.persistence.*;
 import lombok.*;
 

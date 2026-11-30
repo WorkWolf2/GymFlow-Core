@@ -1,12 +1,13 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.subscriptions.service;
 
-import com.minegolem.backend.domain.entity.SubscriptionType;
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
-import com.minegolem.backend.dto.request.SubscriptionTypeRequest;
-import com.minegolem.backend.dto.response.SubscriptionTypeResponse;
+import com.minegolem.backend.service.RealtimeEventService;
+import com.gymflow.app.subscriptions.entity.SubscriptionType;
+import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
+import com.gymflow.app.subscriptions.dto.SubscriptionTypeRequest;
+import com.gymflow.app.subscriptions.dto.SubscriptionTypeResponse;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.gymflow.app.core.gym.GymRepository;
-import com.minegolem.backend.repository.SubscriptionTypeRepository;
+import com.gymflow.app.subscriptions.repository.SubscriptionTypeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;

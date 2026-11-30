@@ -1,6 +1,6 @@
-package com.minegolem.backend.dto.response;
+package com.gymflow.app.subscriptions.dto;
 
-import com.minegolem.backend.domain.entity.Subscription;
+import com.gymflow.app.subscriptions.entity.Subscription;
 import com.minegolem.backend.domain.enums.PaymentMethod;
 
 import java.math.BigDecimal;

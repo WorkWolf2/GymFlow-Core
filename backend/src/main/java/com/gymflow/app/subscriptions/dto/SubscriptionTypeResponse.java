@@ -1,7 +1,7 @@
-package com.minegolem.backend.dto.response;
+package com.gymflow.app.subscriptions.dto;
 
-import com.minegolem.backend.domain.entity.SubscriptionType;
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
+import com.gymflow.app.subscriptions.entity.SubscriptionType;
+import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

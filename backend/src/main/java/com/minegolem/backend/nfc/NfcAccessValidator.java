@@ -3,13 +3,13 @@ package com.minegolem.backend.nfc;
 
 import com.gymflow.app.members.entity.MedicalCertificate;
 import com.minegolem.backend.domain.entity.NfcTag;
-import com.minegolem.backend.domain.entity.Subscription;
+import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.minegolem.backend.domain.enums.DenialReason;
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
+import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.minegolem.backend.repository.NfcTagRepository;
-import com.minegolem.backend.repository.SubscriptionRepository;
+import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.members.repository.UserRepository;
 import com.minegolem.backend.service.RealtimeEventService;
 import lombok.RequiredArgsConstructor;

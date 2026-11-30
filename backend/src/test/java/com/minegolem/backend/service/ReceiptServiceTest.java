@@ -1,11 +1,13 @@
 package com.minegolem.backend.service;
 
+import com.gymflow.app.subscriptions.entity.SubscriptionType;
+import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.audit.AuditService;
 import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.*;
 import com.minegolem.backend.domain.enums.PaymentMethod;
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
+import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.gymflow.app.core.gym.GymRepository;
 import com.minegolem.backend.repository.ReceiptRepository;
 import org.junit.jupiter.api.BeforeEach;

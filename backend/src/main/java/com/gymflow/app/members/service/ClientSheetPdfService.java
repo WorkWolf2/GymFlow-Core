@@ -1,5 +1,7 @@
 package com.gymflow.app.members.service;
 
+import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
+import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.members.entity.MedicalCertificate;

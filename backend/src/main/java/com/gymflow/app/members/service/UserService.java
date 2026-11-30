@@ -1,6 +1,7 @@
 package com.gymflow.app.members.service;
 
 
+import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.gymflow.app.members.repository.UserRepository;
 import com.minegolem.backend.service.MunicipalityRegistry;
@@ -11,7 +12,7 @@ import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.members.entity.MedicalCertificate;
 import com.minegolem.backend.domain.entity.NfcTag;
 import com.gymflow.app.members.entity.User;
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
+import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.gymflow.app.members.dto.UserRequest;
 import com.gymflow.app.members.dto.UserResponse;
 import com.minegolem.backend.exception.BusinessException;

@@ -1,10 +1,10 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.subscriptions.controller;
 
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
-import com.minegolem.backend.dto.request.SubscriptionTypeRequest;
-import com.minegolem.backend.dto.response.SubscriptionTypeResponse;
+import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
+import com.gymflow.app.subscriptions.dto.SubscriptionTypeRequest;
+import com.gymflow.app.subscriptions.dto.SubscriptionTypeResponse;
 import com.gymflow.app.core.auth.StaffUserDetails;
-import com.minegolem.backend.service.SubscriptionTypeService;
+import com.gymflow.app.subscriptions.service.SubscriptionTypeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

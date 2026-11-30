@@ -1,6 +1,6 @@
-package com.minegolem.backend.dto.request;
+package com.gymflow.app.subscriptions.dto;
 
-import com.minegolem.backend.domain.enums.SubscriptionTypeEnum;
+import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 

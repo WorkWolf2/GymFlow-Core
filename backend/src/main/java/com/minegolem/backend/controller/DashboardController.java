@@ -1,10 +1,11 @@
 package com.minegolem.backend.controller;
 
 
+import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.members.entity.MedicalCertificate;
-import com.minegolem.backend.domain.entity.Subscription;
+import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.minegolem.backend.dto.response.ExpiringItemResponse;
 import com.minegolem.backend.dto.response.AdvancedAnalyticsResponse;
