@@ -27,6 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(WebController.class)
+@org.springframework.test.context.ContextConfiguration(classes = com.gymflow.app.BackendApplication.class)
 @Import({SecurityConfig.class, RateLimitingFilter.class, JwtAuthFilter.class})
 class WebControllerSecurityTest {
 

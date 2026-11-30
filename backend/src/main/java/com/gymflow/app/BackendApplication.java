@@ -1,4 +1,4 @@
-package com.minegolem.backend;
+package com.gymflow.app;
 
 import io.github.cdimascio.dotenv.Dotenv;
 import org.springframework.boot.SpringApplication;
@@ -8,7 +8,7 @@ import org.springframework.data.web.config.EnableSpringDataWebSupport;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = {"com.gymflow.app", "com.minegolem.backend"})
 @EnableCaching
 @EnableAsync
 @EnableScheduling
