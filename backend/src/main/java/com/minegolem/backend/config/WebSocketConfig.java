@@ -8,7 +8,7 @@ import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
-import com.minegolem.backend.nfc.AccessBridgeWebSocketHandler;
+import com.gymflow.app.access.nfc.AccessBridgeWebSocketHandler;
 
 @Configuration
 @EnableWebSocketMessageBroker

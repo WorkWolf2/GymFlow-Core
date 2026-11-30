@@ -1,5 +1,7 @@
 package com.gymflow.app.members.service;
 
+import com.gymflow.app.access.repository.NfcTagRepository;
+import com.gymflow.app.access.entity.NfcTag;
 import com.gymflow.app.payments.repository.PaymentRepository;
 import com.gymflow.app.payments.entity.Voucher;
 import com.gymflow.app.payments.entity.Payment;

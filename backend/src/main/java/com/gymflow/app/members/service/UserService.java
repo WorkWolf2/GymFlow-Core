@@ -1,6 +1,8 @@
 package com.gymflow.app.members.service;
 
 
+import com.gymflow.app.access.repository.NfcTagRepository;
+import com.gymflow.app.access.repository.AccessRepository;
 import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.gymflow.app.members.repository.UserRepository;
@@ -10,7 +12,7 @@ import com.gymflow.app.core.audit.AuditService;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.members.entity.MedicalCertificate;
-import com.minegolem.backend.domain.entity.NfcTag;
+import com.gymflow.app.access.entity.NfcTag;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.gymflow.app.members.dto.UserRequest;
@@ -367,7 +369,7 @@ public class UserService {
             User u, boolean hasActiveSub, MedicalCertificate.Status certStatus) {
         var lastAccessOpt = accessRepository.findFirstByUserIdAndGrantedTrueOrderByAccessTimeDesc(u.getId());
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime lastAccessTime = lastAccessOpt.map(com.minegolem.backend.domain.entity.Access::getAccessTime).orElse(null);
+        LocalDateTime lastAccessTime = lastAccessOpt.map(com.gymflow.app.access.entity.Access::getAccessTime).orElse(null);
 
         Long daysSince = null;
         String timeAgoText;

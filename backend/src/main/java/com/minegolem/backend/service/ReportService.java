@@ -1,5 +1,7 @@
 package com.minegolem.backend.service;
 
+import com.gymflow.app.access.repository.AccessRepository;
+import com.gymflow.app.access.entity.Access;
 import com.gymflow.app.payments.repository.VoucherRepository;
 import com.gymflow.app.payments.entity.Voucher;
 import com.gymflow.app.subscriptions.repository.SubscriptionRepository;

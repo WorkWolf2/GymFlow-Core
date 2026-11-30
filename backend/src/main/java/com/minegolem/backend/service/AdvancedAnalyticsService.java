@@ -1,13 +1,13 @@
 package com.minegolem.backend.service;
 
-import com.minegolem.backend.domain.entity.Access;
+import com.gymflow.app.access.entity.Access;
 import com.gymflow.app.payments.entity.Payment;
 import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.payments.entity.PaymentMethod;
 import com.gymflow.app.payments.entity.PaymentType;
 import com.minegolem.backend.dto.response.AdvancedAnalyticsResponse;
-import com.minegolem.backend.repository.AccessRepository;
+import com.gymflow.app.access.repository.AccessRepository;
 import com.gymflow.app.payments.repository.PaymentRepository;
 import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.members.repository.UserRepository;

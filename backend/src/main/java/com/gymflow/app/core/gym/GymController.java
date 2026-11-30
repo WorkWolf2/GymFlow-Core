@@ -1,7 +1,7 @@
 package com.gymflow.app.core.gym;
 
 import com.gymflow.app.core.auth.StaffUserDetails;
-import com.minegolem.backend.service.EmailService;
+import com.gymflow.app.communications.service.EmailService;
 import com.minegolem.backend.service.RealtimeEventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
