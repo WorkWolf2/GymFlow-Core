@@ -1,8 +1,8 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.payments.controller;
 
-import com.minegolem.backend.dto.request.VoucherRequest;
-import com.minegolem.backend.dto.response.VoucherResponse;
-import com.minegolem.backend.service.VoucherService;
+import com.gymflow.app.payments.dto.VoucherRequest;
+import com.gymflow.app.payments.dto.VoucherResponse;
+import com.gymflow.app.payments.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

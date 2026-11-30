@@ -1,14 +1,14 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.payments.controller;
 
-import com.minegolem.backend.domain.entity.Payment;
-import com.minegolem.backend.dto.request.PaymentRequest;
-import com.minegolem.backend.dto.response.PaymentResponse;
+import com.gymflow.app.payments.entity.Payment;
+import com.gymflow.app.payments.dto.PaymentRequest;
+import com.gymflow.app.payments.dto.PaymentResponse;
 import com.gymflow.app.core.auth.StaffUserDetails;
-import com.minegolem.backend.service.PaymentService;
+import com.gymflow.app.payments.service.PaymentService;
 import com.minegolem.backend.service.PaymentReportService;
 import com.minegolem.backend.service.RealtimeEventService;
-import com.minegolem.backend.domain.enums.PaymentType;
-import com.minegolem.backend.domain.enums.PaymentMethod;
+import com.gymflow.app.payments.entity.PaymentType;
+import com.gymflow.app.payments.entity.PaymentMethod;
 import com.lowagie.text.DocumentException;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;

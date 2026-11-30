@@ -1,18 +1,19 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.payments.service;
 
 
+import com.gymflow.app.payments.repository.PaymentRepository;
 import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.core.audit.AuditService;
 import com.gymflow.app.core.staff.StaffUserRepository;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.core.gym.Gym;
-import com.minegolem.backend.domain.entity.Payment;
+import com.gymflow.app.payments.entity.Payment;
 import com.gymflow.app.core.staff.StaffUser;
 import com.gymflow.app.members.entity.User;
-import com.minegolem.backend.domain.enums.PaymentMethod;
-import com.minegolem.backend.domain.enums.PaymentType;
-import com.minegolem.backend.dto.request.PaymentRequest;
+import com.gymflow.app.payments.entity.PaymentMethod;
+import com.gymflow.app.payments.entity.PaymentType;
+import com.gymflow.app.payments.dto.PaymentRequest;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.minegolem.backend.repository.*;
 import com.gymflow.app.core.auth.StaffUserDetails;

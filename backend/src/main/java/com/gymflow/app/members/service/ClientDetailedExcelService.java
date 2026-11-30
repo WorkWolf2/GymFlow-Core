@@ -1,5 +1,7 @@
 package com.gymflow.app.members.service;
 
+import com.gymflow.app.payments.repository.PaymentRepository;
+import com.gymflow.app.payments.entity.Payment;
 import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.subscriptions.entity.SubscriptionType;
 import com.gymflow.app.subscriptions.entity.Subscription;

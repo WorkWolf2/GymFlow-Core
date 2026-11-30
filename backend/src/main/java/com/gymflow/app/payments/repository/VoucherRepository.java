@@ -1,6 +1,6 @@
-package com.minegolem.backend.repository;
+package com.gymflow.app.payments.repository;
 
-import com.minegolem.backend.domain.entity.Voucher;
+import com.gymflow.app.payments.entity.Voucher;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

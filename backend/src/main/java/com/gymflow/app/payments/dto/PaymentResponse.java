@@ -1,8 +1,8 @@
-package com.minegolem.backend.dto.response;
+package com.gymflow.app.payments.dto;
 
-import com.minegolem.backend.domain.entity.Payment;
-import com.minegolem.backend.domain.enums.PaymentMethod;
-import com.minegolem.backend.domain.enums.PaymentType;
+import com.gymflow.app.payments.entity.Payment;
+import com.gymflow.app.payments.entity.PaymentMethod;
+import com.gymflow.app.payments.entity.PaymentType;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

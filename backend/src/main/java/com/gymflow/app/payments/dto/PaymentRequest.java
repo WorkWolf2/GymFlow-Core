@@ -1,7 +1,7 @@
-package com.minegolem.backend.dto.request;
+package com.gymflow.app.payments.dto;
 
-import com.minegolem.backend.domain.enums.PaymentMethod;
-import com.minegolem.backend.domain.enums.PaymentType;
+import com.gymflow.app.payments.entity.PaymentMethod;
+import com.gymflow.app.payments.entity.PaymentType;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 

@@ -1,6 +1,6 @@
 package com.minegolem.backend.dto.response;
 
-import com.minegolem.backend.domain.enums.PaymentMethod;
+import com.gymflow.app.payments.entity.PaymentMethod;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;

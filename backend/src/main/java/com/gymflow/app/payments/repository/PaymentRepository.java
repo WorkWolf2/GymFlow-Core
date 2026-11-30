@@ -1,8 +1,8 @@
-package com.minegolem.backend.repository;
+package com.gymflow.app.payments.repository;
 
 
-import com.minegolem.backend.domain.entity.Payment;
-import com.minegolem.backend.domain.enums.PaymentMethod;
+import com.gymflow.app.payments.entity.Payment;
+import com.gymflow.app.payments.entity.PaymentMethod;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -49,7 +49,7 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
         WHERE p.gym.id = :gymId
           AND p.deletedAt IS NULL
           AND p.paymentDate = :date
-          AND p.type = com.minegolem.backend.domain.enums.PaymentType.INCOME
+          AND p.type = com.gymflow.app.payments.entity.PaymentType.INCOME
           AND (:method IS NULL OR p.method = :method)
         """)
     BigDecimal sumByGymAndDate(@Param("gymId") UUID gymId,
@@ -62,7 +62,7 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
         WHERE p.gym.id = :gymId
           AND p.deletedAt IS NULL
           AND p.paymentDate = :date
-          AND p.type = com.minegolem.backend.domain.enums.PaymentType.INCOME
+          AND p.type = com.gymflow.app.payments.entity.PaymentType.INCOME
         """)
     BigDecimal sumByGymAndDateOnly(@Param("gymId") UUID gymId,
                                    @Param("date") LocalDate date);
@@ -73,7 +73,7 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
         WHERE p.gym.id = :gymId
           AND p.deletedAt IS NULL
           AND p.paymentDate = :date
-          AND p.type = com.minegolem.backend.domain.enums.PaymentType.EXPENSE
+          AND p.type = com.gymflow.app.payments.entity.PaymentType.EXPENSE
         """)
     BigDecimal sumExpensesByGymAndDate(@Param("gymId") UUID gymId,
                                        @Param("date") LocalDate date);

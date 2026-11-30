@@ -1,13 +1,13 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.payments.service;
 
 import com.gymflow.app.members.entity.User;
-import com.minegolem.backend.domain.entity.Voucher;
-import com.minegolem.backend.dto.request.VoucherRequest;
-import com.minegolem.backend.dto.response.VoucherResponse;
+import com.gymflow.app.payments.entity.Voucher;
+import com.gymflow.app.payments.dto.VoucherRequest;
+import com.gymflow.app.payments.dto.VoucherResponse;
 import com.minegolem.backend.exception.BusinessException;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.gymflow.app.members.repository.UserRepository;
-import com.minegolem.backend.repository.VoucherRepository;
+import com.gymflow.app.payments.repository.VoucherRepository;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;

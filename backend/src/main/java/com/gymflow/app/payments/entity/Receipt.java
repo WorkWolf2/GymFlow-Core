@@ -1,10 +1,10 @@
-package com.minegolem.backend.domain.entity;
+package com.gymflow.app.payments.entity;
 
+import com.minegolem.backend.domain.entity.BaseEntity;
 import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.staff.StaffUser;
 import com.gymflow.app.core.gym.Gym;
-import com.minegolem.backend.domain.enums.PaymentMethod;
 import jakarta.persistence.*;
 import lombok.*;
 

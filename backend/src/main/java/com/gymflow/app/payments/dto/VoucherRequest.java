@@ -1,4 +1,4 @@
-package com.minegolem.backend.dto.request;
+package com.gymflow.app.payments.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

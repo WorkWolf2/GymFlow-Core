@@ -1,6 +1,6 @@
 package com.gymflow.app.subscriptions.dto;
 
-import com.minegolem.backend.domain.enums.PaymentMethod;
+import com.gymflow.app.payments.entity.PaymentMethod;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;

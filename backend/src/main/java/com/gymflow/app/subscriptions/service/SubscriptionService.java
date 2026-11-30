@@ -1,11 +1,15 @@
 package com.gymflow.app.subscriptions.service;
 
 
+import com.gymflow.app.payments.repository.ReceiptRepository;
+import com.gymflow.app.payments.repository.PaymentRepository;
+import com.gymflow.app.payments.entity.Receipt;
+import com.gymflow.app.payments.entity.Payment;
 import com.gymflow.app.subscriptions.repository.SubscriptionTypeRepository;
 import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.subscriptions.entity.SubscriptionType;
 import com.gymflow.app.subscriptions.entity.Subscription;
-import com.minegolem.backend.service.ReceiptService;
+import com.gymflow.app.payments.service.ReceiptService;
 import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.audit.AuditService;
@@ -14,7 +18,7 @@ import com.gymflow.app.core.staff.StaffUser;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.core.gym.Gym;
 import com.minegolem.backend.domain.entity.*;
-import com.minegolem.backend.domain.enums.PaymentType;
+import com.gymflow.app.payments.entity.PaymentType;
 import com.gymflow.app.subscriptions.dto.SubscriptionRequest;
 import com.gymflow.app.subscriptions.dto.SubscriptionUpdateRequest;
 import com.minegolem.backend.exception.BusinessException;
@@ -150,7 +154,7 @@ public class SubscriptionService {
             .findFirst()
             .orElse(null);
 
-        com.minegolem.backend.domain.enums.PaymentMethod paymentMethod = payment != null ? payment.getMethod() : null;
+        com.gymflow.app.payments.entity.PaymentMethod paymentMethod = payment != null ? payment.getMethod() : null;
         LocalDate paymentDate = payment != null ? payment.getPaymentDate() : null;
         Boolean canEditPaymentMethod = payment == null || payment.getPaymentDate() == null
             || !payment.getPaymentDate().isBefore(LocalDate.now().minusDays(30));
@@ -315,7 +319,7 @@ public class SubscriptionService {
             .amount(stopAndGoPrice)
             .grossAmount(stopAndGoPrice)
             .discountAmount(BigDecimal.ZERO)
-            .method(request != null && request.paymentMethod() != null ? request.paymentMethod() : com.minegolem.backend.domain.enums.PaymentMethod.CASH)
+            .method(request != null && request.paymentMethod() != null ? request.paymentMethod() : com.gymflow.app.payments.entity.PaymentMethod.CASH)
             .type(PaymentType.INCOME)
             .paymentDate(LocalDate.now())
             .notes("Incasso Stop&Go 9,90€ - sospensione 1 mese per abbonamento annuale: " + sub.getSubscriptionType().getName())

@@ -1,10 +1,10 @@
-package com.minegolem.backend.service;
+package com.gymflow.app.payments.service;
 
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
 import com.lowagie.text.pdf.draw.LineSeparator;
 import com.gymflow.app.core.gym.Gym;
-import com.minegolem.backend.domain.entity.Receipt;
+import com.gymflow.app.payments.entity.Receipt;
 import com.gymflow.app.members.entity.User;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -394,7 +394,7 @@ public class ReceiptPdfService {
         return defaultValue != null ? defaultValue : "";
     }
 
-    private String translatePaymentMethod(com.minegolem.backend.domain.enums.PaymentMethod method) {
+    private String translatePaymentMethod(com.gymflow.app.payments.entity.PaymentMethod method) {
         if (method == null) return "Non specificato";
         return switch (method) {
             case CASH -> "Contanti";

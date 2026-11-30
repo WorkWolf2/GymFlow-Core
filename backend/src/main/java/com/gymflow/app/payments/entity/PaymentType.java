@@ -1,4 +1,4 @@
-package com.minegolem.backend.domain.enums;
+package com.gymflow.app.payments.entity;
 
 public enum PaymentType {
     INCOME,

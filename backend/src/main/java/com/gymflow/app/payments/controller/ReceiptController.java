@@ -1,8 +1,8 @@
-package com.minegolem.backend.controller;
+package com.gymflow.app.payments.controller;
 
-import com.minegolem.backend.domain.entity.Receipt;
-import com.minegolem.backend.dto.response.ReceiptResponse;
-import com.minegolem.backend.service.ReceiptService;
+import com.gymflow.app.payments.entity.Receipt;
+import com.gymflow.app.payments.dto.ReceiptResponse;
+import com.gymflow.app.payments.service.ReceiptService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

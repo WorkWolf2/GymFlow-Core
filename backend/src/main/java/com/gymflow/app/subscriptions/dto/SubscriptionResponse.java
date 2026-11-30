@@ -1,7 +1,7 @@
 package com.gymflow.app.subscriptions.dto;
 
 import com.gymflow.app.subscriptions.entity.Subscription;
-import com.minegolem.backend.domain.enums.PaymentMethod;
+import com.gymflow.app.payments.entity.PaymentMethod;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

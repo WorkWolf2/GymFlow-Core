@@ -1,5 +1,8 @@
 package com.gymflow.app.members.service;
 
+import com.gymflow.app.payments.repository.PaymentRepository;
+import com.gymflow.app.payments.entity.Voucher;
+import com.gymflow.app.payments.entity.Payment;
 import com.gymflow.app.subscriptions.repository.SubscriptionRepository;
 import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
@@ -11,7 +14,7 @@ import com.gymflow.app.core.gym.Gym;
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
 import com.minegolem.backend.domain.entity.*;
-import com.minegolem.backend.domain.enums.PaymentType;
+import com.gymflow.app.payments.entity.PaymentType;
 import com.minegolem.backend.exception.ResourceNotFoundException;
 import com.minegolem.backend.repository.*;
 import com.gymflow.app.core.auth.StaffUserDetails;
@@ -370,7 +373,7 @@ public class ClientSheetPdfService {
         return NumberFormat.getCurrencyInstance(Locale.ITALY).format(amount);
     }
 
-    private static String formatPaymentMethod(com.minegolem.backend.domain.enums.PaymentMethod method) {
+    private static String formatPaymentMethod(com.gymflow.app.payments.entity.PaymentMethod method) {
         if (method == null) {
             return "—";
         }
