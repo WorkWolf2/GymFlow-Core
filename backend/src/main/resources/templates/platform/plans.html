@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piani Commerciali - GymFlow Platform</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script th:src="@{/js/main.js}"></script>
+</head>
+<body class="bg-background text-foreground min-h-dvh font-sans antialiased">
+    <header class="border-b border-surface-border bg-background-secondary px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-accent/15 text-accent border border-accent/25">PLATFORM</span>
+            <h1 class="font-bold text-base">GymFlow Super Admin</h1>
+        </div>
+        <nav class="flex items-center gap-4 text-xs font-medium">
+            <a th:href="@{/platform/tenants}" class="text-foreground-muted hover:text-foreground">Palestre</a>
+            <a th:href="@{/platform/plans}" class="text-white font-semibold">Piani</a>
+            <a th:href="@{/platform/usage}" class="text-foreground-muted hover:text-foreground">Uso & Audit</a>
+        </nav>
+    </header>
+    <main class="max-w-5xl mx-auto p-6 space-y-6">
+        <h2 class="text-xl font-bold">Piani Commerciali & Quote</h2>
+        <div id="plans-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    </main>
+    <script>
+        $(document).ready(async function() {
+            const resp = await window.gfFetch('/api/platform/plans');
+            if (!resp.ok) return;
+            const plans = await resp.json();
+            const grid = $('#plans-grid').empty();
+            plans.forEach(p => {
+                grid.append(`
+                    <div class="card p-5 border border-surface-border bg-surface space-y-3 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="text-base font-bold">${p.name}</span>
+                            <span class="font-mono text-accent">${p.code}</span>
+                        </div>
+                        <div class="text-foreground-muted space-y-1">
+                            <div>Max soci attivi: <strong class="text-foreground">${p.maxActiveMembers ?? 'Illimitati'}</strong></div>
+                            <div>Max staff: <strong class="text-foreground">${p.maxStaffUsers ?? 'Illimitati'}</strong></div>
+                            <div>Max bridge: <strong class="text-foreground">${p.maxBridges ?? 'Illimitati'}</strong></div>
+                            <div>Max storage: <strong class="text-foreground">${p.maxStorageMb ? p.maxStorageMb + ' MB' : 'Illimitato'}</strong></div>
+                        </div>
+                    </div>
+                `);
+            });
+        });
+    </script>
+</body>
+</html>

@@ -232,4 +232,20 @@ public class GymController {
         boolean valid = configuredPin.equals(inputPin);
         return ResponseEntity.ok(Map.of("valid", valid, "pinRequired", true));
     }
+
+    @PostMapping("/onboarding/complete")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
+    public ResponseEntity<Map<String, Object>> completeOnboarding(@AuthenticationPrincipal StaffUserDetails userDetails) {
+        Gym gym = gymRepository.findById(userDetails.getGymId()).orElseThrow();
+        Map<String, Object> settings = gym.getSettings() != null
+            ? new HashMap<>(gym.getSettings())
+            : new HashMap<>();
+        settings.put("onboardingCompleted", true);
+        gym.setSettings(settings);
+        if ("ONBOARDING".equalsIgnoreCase(gym.getStatus())) {
+            gym.setStatus("ACTIVE");
+        }
+        gymRepository.save(gym);
+        return ResponseEntity.ok(Map.of("onboardingCompleted", true, "status", gym.getStatus()));
+    }
 }

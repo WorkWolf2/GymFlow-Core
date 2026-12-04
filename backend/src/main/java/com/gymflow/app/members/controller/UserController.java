@@ -3,6 +3,7 @@ package com.gymflow.app.members.controller;
 import com.gymflow.app.members.dto.UserRequest;
 import com.gymflow.app.members.dto.UserResponse;
 import com.gymflow.app.core.auth.StaffUserDetails;
+import com.gymflow.app.members.service.ClientImportService;
 import com.gymflow.app.members.service.ClientSheetPdfService;
 import com.gymflow.app.members.service.GdprExportService;
 import com.gymflow.app.shared.service.RealtimeEventService;
@@ -38,6 +39,17 @@ public class UserController {
     private final ClientSheetPdfService clientSheetPdfService;
     private final GdprExportService gdprExportService;
     private final RealtimeEventService realtimeEventService;
+    private final ClientImportService clientImportService;
+
+    @PostMapping("/import")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
+    public ResponseEntity<ClientImportService.ImportResult> importCsv(
+        @AuthenticationPrincipal StaffUserDetails userDetails,
+        @RequestParam("file") MultipartFile file,
+        @RequestParam(defaultValue = "true") boolean dryRun
+    ) throws IOException {
+        return ResponseEntity.ok(clientImportService.importCsv(userDetails.getGymId(), file, dryRun));
+    }
 
     @GetMapping
     @PreAuthorize("hasAuthority('USER_READ')")

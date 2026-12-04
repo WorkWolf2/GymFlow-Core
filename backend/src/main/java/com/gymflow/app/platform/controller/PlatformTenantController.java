@@ -1,0 +1,101 @@
+package com.gymflow.app.platform.controller;
+
+import com.gymflow.app.platform.auth.PlatformUserDetails;
+import com.gymflow.app.platform.entity.TenantPlan;
+import com.gymflow.app.platform.service.PlatformTenantService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/platform")
+@PreAuthorize("hasRole('PLATFORM_ADMIN')")
+@RequiredArgsConstructor
+public class PlatformTenantController {
+
+    private final PlatformTenantService platformTenantService;
+
+    @GetMapping("/tenants")
+    public ResponseEntity<List<Map<String, Object>>> listTenants() {
+        return ResponseEntity.ok(platformTenantService.listTenants());
+    }
+
+    @PostMapping("/tenants")
+    public ResponseEntity<Map<String, Object>> createTenant(
+        @RequestBody PlatformTenantService.CreateTenantRequest request,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(platformTenantService.provisionTenant(request, admin != null ? admin.getAdminId() : null));
+    }
+
+    @PostMapping("/tenants/{gymId}/extend")
+    public ResponseEntity<Map<String, Object>> extendLicense(
+        @PathVariable UUID gymId,
+        @RequestBody PlatformTenantService.ExtendLicenseRequest request,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        return ResponseEntity.ok(
+            platformTenantService.extendLicense(gymId, request, admin != null ? admin.getAdminId() : null)
+        );
+    }
+
+    @PostMapping("/tenants/{gymId}/plan")
+    public ResponseEntity<Map<String, Object>> changePlan(
+        @PathVariable UUID gymId,
+        @RequestBody Map<String, String> body,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        return ResponseEntity.ok(
+            platformTenantService.changePlan(gymId, body.get("planCode"), admin != null ? admin.getAdminId() : null)
+        );
+    }
+
+    @PostMapping("/tenants/{gymId}/suspend")
+    public ResponseEntity<Void> suspendTenant(
+        @PathVariable UUID gymId,
+        @RequestBody(required = false) Map<String, String> body,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        String reason = body != null ? body.get("reason") : null;
+        platformTenantService.suspendTenant(gymId, reason, admin != null ? admin.getAdminId() : null);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/tenants/{gymId}/activate")
+    public ResponseEntity<Void> activateTenant(
+        @PathVariable UUID gymId,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        platformTenantService.activateTenant(gymId, admin != null ? admin.getAdminId() : null);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/plans")
+    public ResponseEntity<List<TenantPlan>> listPlans() {
+        return ResponseEntity.ok(platformTenantService.listPlans());
+    }
+
+    @PutMapping("/plans/{planId}")
+    public ResponseEntity<TenantPlan> updatePlan(
+        @PathVariable UUID planId,
+        @RequestBody PlatformTenantService.UpdatePlanRequest request,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        return ResponseEntity.ok(
+            platformTenantService.updatePlan(planId, request, admin != null ? admin.getAdminId() : null)
+        );
+    }
+
+    @GetMapping("/usage")
+    public ResponseEntity<Map<String, Object>> usage() {
+        return ResponseEntity.ok(platformTenantService.getUsageSummary());
+    }
+}

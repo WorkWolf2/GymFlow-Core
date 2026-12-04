@@ -45,6 +45,12 @@ public class WebController {
         return "suspended";
     }
 
+    @GetMapping("/onboarding")
+    public String onboardingPage(Model model) {
+        model.addAttribute("title", "Configurazione Iniziale");
+        return "onboarding";
+    }
+
     @GetMapping({"/prenota", "/booking", "/public/reservations"})
     public String publicBookingPage(HttpServletRequest request, Model model) {
         model.addAttribute("title", "Prenotazione Palestra");

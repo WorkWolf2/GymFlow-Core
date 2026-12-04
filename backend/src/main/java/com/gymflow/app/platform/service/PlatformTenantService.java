@@ -1,0 +1,355 @@
+package com.gymflow.app.platform.service;
+
+import com.gymflow.app.core.gym.Gym;
+import com.gymflow.app.core.gym.GymCounter;
+import com.gymflow.app.core.gym.GymCounterId;
+import com.gymflow.app.core.gym.GymCounterRepository;
+import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.core.staff.Role;
+import com.gymflow.app.core.staff.RoleRepository;
+import com.gymflow.app.core.staff.StaffGymMembership;
+import com.gymflow.app.core.staff.StaffGymMembershipRepository;
+import com.gymflow.app.core.staff.StaffUser;
+import com.gymflow.app.core.staff.StaffUserRepository;
+import com.gymflow.app.members.repository.UserRepository;
+import com.gymflow.app.platform.entity.PlatformAdmin;
+import com.gymflow.app.platform.entity.PlatformAuditLog;
+import com.gymflow.app.platform.entity.SaasSubscription;
+import com.gymflow.app.platform.entity.TenantPlan;
+import com.gymflow.app.platform.repository.PlatformAdminRepository;
+import com.gymflow.app.platform.repository.PlatformAuditLogRepository;
+import com.gymflow.app.platform.repository.SaasSubscriptionRepository;
+import com.gymflow.app.platform.repository.TenantPlanRepository;
+import com.gymflow.app.shared.exception.BusinessException;
+import com.gymflow.app.shared.exception.ResourceNotFoundException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class PlatformTenantService {
+
+    private final GymRepository gymRepository;
+    private final TenantPlanRepository tenantPlanRepository;
+    private final SaasSubscriptionRepository saasSubscriptionRepository;
+    private final StaffUserRepository staffUserRepository;
+    private final StaffGymMembershipRepository membershipRepository;
+    private final RoleRepository roleRepository;
+    private final UserRepository userRepository;
+    private final GymCounterRepository gymCounterRepository;
+    private final PlatformAdminRepository platformAdminRepository;
+    private final PlatformAuditLogRepository platformAuditLogRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public record CreateTenantRequest(
+        String name,
+        String slug,
+        String email,
+        String phone,
+        String address,
+        String planCode,
+        Integer months,
+        Integer trialDays,
+        String adminEmail,
+        String adminPassword,
+        String adminFirstName,
+        String adminLastName
+    ) {}
+
+    public record ExtendLicenseRequest(Integer months, OffsetDateTime expiresAt) {}
+
+    public record UpdatePlanRequest(
+        String name,
+        BigDecimal monthlyPrice,
+        BigDecimal annualPrice,
+        Integer maxActiveMembers,
+        Integer maxStaffUsers,
+        Integer maxStorageMb,
+        Integer maxBridges,
+        Map<String, Object> features,
+        Boolean active
+    ) {}
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listTenants() {
+        return gymRepository.findAll().stream()
+            .map(gym -> {
+                SaasSubscription sub = saasSubscriptionRepository.findTopByGymIdOrderByCreatedAtDesc(gym.getId()).orElse(null);
+                long activeMembers = userRepository.countByGymIdAndActiveTrueAndDeletedAtIsNull(gym.getId());
+                long staffCount = staffUserRepository.findByGymId(gym.getId()).size();
+
+                Map<String, Object> row = new HashMap<>();
+                row.put("id", gym.getId());
+                row.put("name", gym.getName());
+                row.put("slug", gym.getSlug());
+                row.put("email", gym.getEmail());
+                row.put("status", gym.getStatus());
+                row.put("active", gym.isActive());
+                row.put("activeMembers", activeMembers);
+                row.put("staffCount", staffCount);
+                row.put("planCode", sub != null ? sub.getPlan().getCode() : "NONE");
+                row.put("planName", sub != null ? sub.getPlan().getName() : "Nessuno");
+                row.put("subscriptionStatus", sub != null ? sub.getStatus() : "NONE");
+                row.put("currentPeriodEnd", sub != null ? sub.getCurrentPeriodEnd() : null);
+                row.put("trialEndsAt", sub != null ? sub.getTrialEndsAt() : null);
+                row.put("createdAt", gym.getCreatedAt());
+                return row;
+            })
+            .toList();
+    }
+
+    @Transactional
+    public Map<String, Object> provisionTenant(CreateTenantRequest req, UUID platformAdminId) {
+        if (req.name() == null || req.name().isBlank()) {
+            throw new BusinessException("Il nome della palestra è obbligatorio");
+        }
+        String slug = normalizeSlug(req.slug());
+        if (gymRepository.findBySlugIgnoreCase(slug).isPresent()) {
+            throw new BusinessException("Slug già in uso: " + slug);
+        }
+        if (req.adminEmail() == null || req.adminEmail().isBlank()) {
+            throw new BusinessException("Email admin iniziale obbligatoria");
+        }
+
+        String planCode = (req.planCode() != null && !req.planCode().isBlank())
+            ? req.planCode().trim().toUpperCase(Locale.ROOT)
+            : "BASE";
+        TenantPlan plan = tenantPlanRepository.findByCodeIgnoreCase(planCode)
+            .orElseThrow(() -> new ResourceNotFoundException("Piano non trovato: " + planCode));
+
+        Map<String, Object> initialSettings = new HashMap<>();
+        initialSettings.put("onboardingCompleted", false);
+
+        Gym gym = gymRepository.save(Gym.builder()
+            .name(req.name().trim())
+            .slug(slug)
+            .email(req.email() != null ? req.email().trim() : null)
+            .phone(req.phone() != null ? req.phone().trim() : null)
+            .address(req.address() != null ? req.address().trim() : null)
+            .status("ONBOARDING")
+            .active(true)
+            .settings(initialSettings)
+            .build());
+
+        if (!gymCounterRepository.existsById(new GymCounterId(gym.getId(), "CLIENT_CODE"))) {
+            gymCounterRepository.save(GymCounter.builder().gymId(gym.getId()).counterKey("CLIENT_CODE").lastValue(0L).build());
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        boolean isTrial = req.trialDays() != null && req.trialDays() > 0;
+        int months = (req.months() != null && req.months() > 0) ? req.months() : 1;
+
+        SaasSubscription sub = saasSubscriptionRepository.save(SaasSubscription.builder()
+            .gym(gym)
+            .plan(plan)
+            .status(isTrial ? "TRIAL" : "ACTIVE")
+            .trialEndsAt(isTrial ? now.plusDays(req.trialDays()) : null)
+            .currentPeriodStart(now)
+            .currentPeriodEnd(isTrial ? now.plusDays(req.trialDays()) : now.plusMonths(months))
+            .build());
+
+        Role adminRole = roleRepository.findByName("ADMIN")
+            .orElseThrow(() -> new IllegalStateException("Ruolo di sistema ADMIN mancante"));
+
+        String normalizedAdminEmail = req.adminEmail().trim().toLowerCase(Locale.ROOT);
+        StaffUser staffUser = staffUserRepository.findByEmailIgnoreCaseAndActiveTrue(normalizedAdminEmail).orElse(null);
+        if (staffUser == null) {
+            if (req.adminPassword() == null || req.adminPassword().length() < 8) {
+                throw new BusinessException("La password iniziale admin deve avere almeno 8 caratteri");
+            }
+            staffUser = staffUserRepository.save(StaffUser.builder()
+                .gym(gym)
+                .email(normalizedAdminEmail)
+                .passwordHash(passwordEncoder.encode(req.adminPassword()))
+                .firstName(req.adminFirstName() != null && !req.adminFirstName().isBlank() ? req.adminFirstName().trim() : "Admin")
+                .lastName(req.adminLastName() != null ? req.adminLastName().trim() : gym.getName())
+                .role(adminRole)
+                .active(true)
+                .build());
+        }
+
+        membershipRepository.save(StaffGymMembership.builder()
+            .staffUser(staffUser)
+            .gym(gym)
+            .role(adminRole)
+            .active(true)
+            .isDefault(staffUser.getGym().getId().equals(gym.getId()))
+            .build());
+
+        audit(platformAdminId, gym, "TENANT_PROVISIONED", Map.of("slug", slug, "plan", plan.getCode(), "subStatus", sub.getStatus()));
+        return Map.of(
+            "gymId", gym.getId(),
+            "slug", gym.getSlug(),
+            "status", gym.getStatus(),
+            "planCode", plan.getCode(),
+            "currentPeriodEnd", sub.getCurrentPeriodEnd()
+        );
+    }
+
+    @Transactional
+    public Map<String, Object> extendLicense(UUID gymId, ExtendLicenseRequest req, UUID platformAdminId) {
+        Gym gym = gymRepository.findById(gymId).orElseThrow(() -> ResourceNotFoundException.of("Gym", gymId));
+        SaasSubscription sub = saasSubscriptionRepository.findTopByGymIdOrderByCreatedAtDesc(gymId)
+            .orElseThrow(() -> new ResourceNotFoundException("Abbonamento SaaS non trovato per palestra " + gymId));
+
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime newEnd;
+        if (req.expiresAt() != null) {
+            newEnd = req.expiresAt();
+        } else if (req.months() != null && req.months() > 0) {
+            OffsetDateTime base = (sub.getCurrentPeriodEnd() != null && sub.getCurrentPeriodEnd().isAfter(now))
+                ? sub.getCurrentPeriodEnd()
+                : now;
+            newEnd = base.plusMonths(req.months());
+        } else {
+            throw new BusinessException("Specificare almeno months > 0 oppure expiresAt");
+        }
+
+        sub.setStatus("ACTIVE");
+        sub.setCurrentPeriodEnd(newEnd);
+        saasSubscriptionRepository.save(sub);
+
+        if (!gym.isActive() || "SUSPENDED".equalsIgnoreCase(gym.getStatus())) {
+            gym.setActive(true);
+            gym.setStatus("ACTIVE");
+            gym.setSuspendedAt(null);
+            gymRepository.save(gym);
+        }
+
+        audit(platformAdminId, gym, "LICENSE_EXTENDED", Map.of("newEnd", newEnd.toString()));
+        return Map.of("gymId", gymId, "status", sub.getStatus(), "currentPeriodEnd", newEnd);
+    }
+
+    @Transactional
+    public Map<String, Object> changePlan(UUID gymId, String planCode, UUID platformAdminId) {
+        Gym gym = gymRepository.findById(gymId).orElseThrow(() -> ResourceNotFoundException.of("Gym", gymId));
+        TenantPlan plan = tenantPlanRepository.findByCodeIgnoreCase(planCode)
+            .orElseThrow(() -> new ResourceNotFoundException("Piano non trovato: " + planCode));
+        SaasSubscription sub = saasSubscriptionRepository.findTopByGymIdOrderByCreatedAtDesc(gymId)
+            .orElseThrow(() -> new ResourceNotFoundException("Abbonamento SaaS non trovato"));
+
+        sub.setPlan(plan);
+        saasSubscriptionRepository.save(sub);
+        audit(platformAdminId, gym, "PLAN_CHANGED", Map.of("planCode", plan.getCode()));
+        return Map.of("gymId", gymId, "planCode", plan.getCode());
+    }
+
+    @Transactional
+    public void suspendTenant(UUID gymId, String reason, UUID platformAdminId) {
+        Gym gym = gymRepository.findById(gymId).orElseThrow(() -> ResourceNotFoundException.of("Gym", gymId));
+        gym.setActive(false);
+        gym.setStatus("SUSPENDED");
+        gym.setSuspendedAt(OffsetDateTime.now());
+        gymRepository.save(gym);
+
+        saasSubscriptionRepository.findTopByGymIdOrderByCreatedAtDesc(gymId).ifPresent(sub -> {
+            sub.setStatus("SUSPENDED");
+            saasSubscriptionRepository.save(sub);
+        });
+
+        audit(platformAdminId, gym, "TENANT_SUSPENDED", Map.of("reason", reason != null ? reason : "manual"));
+    }
+
+    @Transactional
+    public void activateTenant(UUID gymId, UUID platformAdminId) {
+        Gym gym = gymRepository.findById(gymId).orElseThrow(() -> ResourceNotFoundException.of("Gym", gymId));
+        gym.setActive(true);
+        gym.setStatus("ACTIVE");
+        gym.setSuspendedAt(null);
+        gymRepository.save(gym);
+
+        saasSubscriptionRepository.findTopByGymIdOrderByCreatedAtDesc(gymId).ifPresent(sub -> {
+            if ("SUSPENDED".equalsIgnoreCase(sub.getStatus())) {
+                sub.setStatus("ACTIVE");
+                saasSubscriptionRepository.save(sub);
+            }
+        });
+
+        audit(platformAdminId, gym, "TENANT_ACTIVATED", Map.of());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TenantPlan> listPlans() {
+        return tenantPlanRepository.findAll();
+    }
+
+    @Transactional
+    public TenantPlan updatePlan(UUID planId, UpdatePlanRequest req, UUID platformAdminId) {
+        TenantPlan plan = tenantPlanRepository.findById(planId)
+            .orElseThrow(() -> ResourceNotFoundException.of("TenantPlan", planId));
+        if (req.name() != null && !req.name().isBlank()) plan.setName(req.name().trim());
+        if (req.monthlyPrice() != null) plan.setMonthlyPrice(req.monthlyPrice());
+        if (req.annualPrice() != null) plan.setAnnualPrice(req.annualPrice());
+        plan.setMaxActiveMembers(req.maxActiveMembers());
+        plan.setMaxStaffUsers(req.maxStaffUsers());
+        plan.setMaxStorageMb(req.maxStorageMb());
+        plan.setMaxBridges(req.maxBridges());
+        if (req.features() != null) plan.setFeatures(req.features());
+        if (req.active() != null) plan.setActive(req.active());
+
+        TenantPlan saved = tenantPlanRepository.save(plan);
+        audit(platformAdminId, null, "PLAN_UPDATED", Map.of("planCode", saved.getCode()));
+        return saved;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getUsageSummary() {
+        List<Gym> gyms = gymRepository.findAll();
+        long activeGyms = gyms.stream().filter(g -> g.isActive() && !"SUSPENDED".equalsIgnoreCase(g.getStatus())).count();
+        long suspendedGyms = gyms.size() - activeGyms;
+        long totalActiveMembers = gyms.stream()
+            .mapToLong(g -> userRepository.countByGymIdAndActiveTrueAndDeletedAtIsNull(g.getId()))
+            .sum();
+
+        List<Map<String, Object>> recentAudit = platformAuditLogRepository.findTop50ByOrderByCreatedAtDesc().stream()
+            .map(a -> Map.<String, Object>of(
+                "id", a.getId(),
+                "action", a.getAction(),
+                "targetGym", a.getTargetGym() != null ? a.getTargetGym().getName() : "-",
+                "metadata", a.getMetadata() != null ? a.getMetadata() : Map.of(),
+                "createdAt", a.getCreatedAt()
+            ))
+            .toList();
+
+        return Map.of(
+            "totalGyms", gyms.size(),
+            "activeGyms", activeGyms,
+            "suspendedGyms", suspendedGyms,
+            "totalActiveMembers", totalActiveMembers,
+            "recentAudit", recentAudit
+        );
+    }
+
+    private String normalizeSlug(String slug) {
+        if (slug == null || slug.isBlank()) {
+            throw new BusinessException("Slug obbligatorio");
+        }
+        String normalized = slug.trim().toLowerCase(Locale.ROOT);
+        if (!normalized.matches("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$")) {
+            throw new BusinessException("Slug non valido (usa 3-63 caratteri a-z, 0-9, trattino)");
+        }
+        return normalized;
+    }
+
+    private void audit(UUID platformAdminId, Gym targetGym, String action, Map<String, Object> metadata) {
+        PlatformAdmin admin = platformAdminId != null
+            ? platformAdminRepository.findById(platformAdminId).orElse(null)
+            : null;
+        platformAuditLogRepository.save(PlatformAuditLog.builder()
+            .platformAdmin(admin)
+            .targetGym(targetGym)
+            .action(action)
+            .metadata(metadata)
+            .build());
+    }
+}

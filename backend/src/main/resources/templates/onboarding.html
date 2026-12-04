@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurazione Iniziale Palestra - GymFlow</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script th:src="@{/js/main.js}"></script>
+</head>
+<body class="bg-background text-foreground min-h-dvh flex items-center justify-center p-4 font-sans antialiased">
+    <div class="card w-full max-w-xl p-8 space-y-6 border border-surface-border bg-surface shadow-2xl">
+        <div class="space-y-1">
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-accent/15 text-accent border border-accent/25">ONBOARDING</span>
+            <h1 class="text-xl font-bold pt-1">Configura la tua Palestra</h1>
+            <p class="text-xs text-foreground-muted">Completa i parametri principali per attivare subito gestionale e prenotazioni.</p>
+        </div>
+
+        <form id="onboarding-form" class="space-y-4 text-xs">
+            <div class="space-y-2">
+                <h2 class="font-semibold text-sm">1. Dati ASD / Palestra</h2>
+                <input id="ob-asd-name" class="input-field w-full" placeholder="Denominazione ASD / SSD" required>
+                <input id="ob-asd-address" class="input-field w-full" placeholder="Indirizzo sede legale">
+            </div>
+
+            <div class="space-y-2">
+                <h2 class="font-semibold text-sm">2. Primo Abbonamento (Listino)</h2>
+                <div class="grid grid-cols-3 gap-2">
+                    <input id="ob-sub-name" class="input-field col-span-2" value="Mensile Open" placeholder="Nome abbonamento">
+                    <input id="ob-sub-price" type="number" step="0.01" class="input-field" value="50.00" placeholder="Prezzo €">
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <h2 class="font-semibold text-sm">3. Colore Pagina /prenota</h2>
+                <input id="ob-accent" type="color" value="#6366f1" class="h-9 w-20 rounded border border-surface-border bg-transparent cursor-pointer">
+            </div>
+
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="submit" class="btn-primary px-5 py-2.5 text-sm font-semibold rounded-lg">Salva e Attiva Palestra</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        $('#onboarding-form').on('submit', async function(e) {
+            e.preventDefault();
+            await window.gfFetch('/api/gym/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    asdName: $('#ob-asd-name').val(),
+                    asdLegalAddress: $('#ob-asd-address').val(),
+                    bookingAccentColor: $('#ob-accent').val()
+                })
+            });
+
+            if ($('#ob-sub-name').val()) {
+                await window.gfFetch('/api/subscription-types', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: $('#ob-sub-name').val(),
+                        type: 'ABBONAMENTO',
+                        basePrice: Number($('#ob-sub-price').val() || 50),
+                        validityDays: 30,
+                        active: true
+                    })
+                });
+            }
+
+            const done = await window.gfFetch('/api/gym/onboarding/complete', { method: 'POST' });
+            if (done.ok) {
+                window.location.href = '/';
+            }
+        });
+    </script>
+</body>
+</html>

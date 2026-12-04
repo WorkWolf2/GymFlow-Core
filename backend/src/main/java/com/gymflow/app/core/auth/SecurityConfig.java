@@ -133,6 +133,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/login",
+                                "/platform/login",
                                 "/suspended",
                                 "/error",
                                 "/prenota",
@@ -147,6 +148,7 @@ public class SecurityConfig {
                                 "/favicon.png",
                                 "/favicon.ico"
                         ).permitAll()
+                        .requestMatchers("/platform/**").hasRole("PLATFORM_ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
