@@ -1,0 +1,35 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# Wildcard tenant domains + admin portal + root domain
+# Note: For wildcard *.{$SAAS_BASE_DOMAIN} TLS certificates, build Caddy with
+# caddy-dns/cloudflare (or your DNS provider) and uncomment the tls block below.
+*.{$SAAS_BASE_DOMAIN}, {$SAAS_BASE_DOMAIN} {
+	encode gzip zstd
+
+	# tls {
+	#     dns cloudflare {$CLOUDFLARE_API_TOKEN}
+	# }
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Never expose Spring Actuator / Prometheus publicly
+	@actuator path /actuator* /api-docs* /swagger-ui*
+	handle @actuator {
+		respond 404
+	}
+
+	handle {
+		reverse_proxy backend:8080 {
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}
