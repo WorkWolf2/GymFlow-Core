@@ -1963,11 +1963,7 @@
 
                 function openReceiptPopup(receiptId) {
                     if (!receiptId) return;
-                    const token = localStorage.getItem('jwt_token');
-                    let url = '/api/receipts/' + receiptId + '/pdf';
-                    if (token) {
-                        url += '?token=' + encodeURIComponent(token);
-                    }
+                    const url = '/api/receipts/' + receiptId + '/pdf';
                     const w = 920;
                     const h = 950;
                     const left = Math.max(0, Math.floor((window.screen.width - w) / 2));
