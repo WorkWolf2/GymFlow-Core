@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
@@ -255,6 +256,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
 
     Optional<User> findByIdAndGymIdAndDeletedAtIsNull(UUID id, UUID gymId);
+
+    Optional<User> findByIdAndGymId(UUID id, UUID gymId);
+
+    List<User> findByGymIdAndDeletedAtBeforeAndAnonymizedAtIsNull(UUID gymId, LocalDateTime cutoff);
 
     Optional<User> findFirstByGymIdAndPhoneAndDeletedAtIsNull(UUID gymId, String phone);
 

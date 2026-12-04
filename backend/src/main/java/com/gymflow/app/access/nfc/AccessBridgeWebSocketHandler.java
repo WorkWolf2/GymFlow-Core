@@ -36,9 +36,6 @@ public class AccessBridgeWebSocketHandler extends TextWebSocketHandler {
         this.accessService = accessService;
     }
 
-    @Value("${access.bridge.api-key:}")
-    private String bridgeApiKey;
-
     private final ConcurrentMap<UUID, WebSocketSession> sessionsByGym = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, UUID> gymBySession = new ConcurrentHashMap<>();
 
@@ -64,7 +61,7 @@ public class AccessBridgeWebSocketHandler extends TextWebSocketHandler {
         }
 
         if ("SCAN".equals(type)) {
-            handleScan(session, payload);
+            handleScan(session, payload, gymId);
         } else if ("SYNC_CARDS".equals(type)) {
             handleSyncCards(session, gymId);
         } else if ("COMMAND_RESULT".equals(type)) {
@@ -109,17 +106,17 @@ public class AccessBridgeWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void register(WebSocketSession session, JsonNode payload) throws IOException {
-        String apiKey = payload.path("apiKey").asText();
-        if (!accessService.isValidBridgeApiKey(apiKey)) {
-            closeUnauthorized(session, "Chiave bridge non valida");
-            return;
-        }
-
         UUID gymId;
         try {
             gymId = UUID.fromString(payload.path("gymId").asText());
         } catch (IllegalArgumentException e) {
             closeUnauthorized(session, "gymId non valido");
+            return;
+        }
+
+        String apiKey = payload.path("apiKey").asText();
+        if (!accessService.isValidBridgeApiKey(gymId, apiKey)) {
+            closeUnauthorized(session, "Chiave bridge non valida");
             return;
         }
 
@@ -133,7 +130,7 @@ public class AccessBridgeWebSocketHandler extends TextWebSocketHandler {
         log.info("Access bridge registered: gym={} device={}", gymId, payload.path("deviceId").asText());
     }
 
-    private void handleScan(WebSocketSession session, JsonNode payload) throws IOException {
+    private void handleScan(WebSocketSession session, JsonNode payload, UUID gymId) throws IOException {
         String requestId = payload.path("requestId").asText();
         try {
             AccessBridgeRequest request = new AccessBridgeRequest(
@@ -141,7 +138,7 @@ public class AccessBridgeWebSocketHandler extends TextWebSocketHandler {
                 payload.path("deviceId").asText(null),
                 payload.path("deviceIp").asText(null)
             );
-            AccessBridgeResponse result = accessService.validateBridge(request);
+            AccessBridgeResponse result = accessService.validateBridge(request, gymId);
             send(session, Map.of("type", "SCAN_RESULT", "requestId", requestId, "result", result));
         } catch (Exception e) {
             log.error("Cannot validate NFC scan from bridge", e);

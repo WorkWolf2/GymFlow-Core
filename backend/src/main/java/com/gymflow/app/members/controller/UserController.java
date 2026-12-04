@@ -4,6 +4,7 @@ import com.gymflow.app.members.dto.UserRequest;
 import com.gymflow.app.members.dto.UserResponse;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import com.gymflow.app.members.service.ClientSheetPdfService;
+import com.gymflow.app.members.service.GdprExportService;
 import com.gymflow.app.shared.service.RealtimeEventService;
 import com.gymflow.app.members.service.UserService;
 import com.lowagie.text.DocumentException;
@@ -13,7 +14,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,6 +36,7 @@ public class UserController {
 
     private final UserService userService;
     private final ClientSheetPdfService clientSheetPdfService;
+    private final GdprExportService gdprExportService;
     private final RealtimeEventService realtimeEventService;
 
     @GetMapping
@@ -67,6 +72,21 @@ public class UserController {
     public void downloadClientSheetPdf(@PathVariable UUID id, HttpServletResponse response)
         throws IOException, DocumentException {
         clientSheetPdfService.generatePdf(id, response);
+    }
+
+    @GetMapping("/{id}/export")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('USER_READ')")
+    public ResponseEntity<byte[]> exportMemberData(
+        @AuthenticationPrincipal StaffUserDetails userDetails,
+        @PathVariable UUID id
+    ) {
+        GdprExportService.ExportResult result = gdprExportService.exportUserDataZip(id, userDetails.getGymId());
+        String safeFilename = result.filename().replaceAll("[^a-zA-Z0-9._-]", "_");
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType("application/zip"))
+            .header(HttpHeaders.CONTENT_DISPOSITION,
+                ContentDisposition.attachment().filename(safeFilename).build().toString())
+            .body(result.zipBytes());
     }
 
     @PutMapping("/{id}")

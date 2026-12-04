@@ -36,7 +36,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/dashboard")
-@PreAuthorize("!hasRole('TRAINER')")
+@PreAuthorize("hasRole('ADMIN') or hasAuthority('DASHBOARD_READ')")
 @RequiredArgsConstructor
 public class DashboardController {
 

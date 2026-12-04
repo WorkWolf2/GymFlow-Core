@@ -43,6 +43,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
 
     Optional<Reservation> findByIdAndGymId(UUID id, UUID gymId);
 
+    List<Reservation> findByUserIdAndGymIdOrderByReservationDateDescTimeSlotDesc(UUID userId, UUID gymId);
+
     boolean existsByGymIdAndUserIdAndReservationDateAndTimeSlot(
         UUID gymId,
         UUID userId,

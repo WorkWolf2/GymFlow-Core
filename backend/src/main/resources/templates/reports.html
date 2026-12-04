@@ -5,7 +5,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">Report</h1>
-            <p class="page-subtitle">Esporta report in PDF ed elenchi dettagliati in Excel (XLSX)</p>
+            <p class="page-subtitle">Esporta report in CSV (predefinito), PDF ed elenchi dettagliati in Excel (XLSX)</p>
         </div>
         <div>
             <button id="download-clients-excel" class="btn-primary flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm border border-emerald-500/30">
@@ -56,10 +56,14 @@
             <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-accent"></i>
             <span></span>
         </div>
-        <div class="flex justify-end">
+        <div class="flex flex-wrap justify-end gap-2">
+            <button id="download-report-pdf" class="btn-secondary flex items-center gap-2">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                Scarica PDF
+            </button>
             <button id="download-report" class="btn-primary flex items-center gap-2">
                 <i data-lucide="download" class="w-4 h-4"></i>
-                Scarica PDF
+                Scarica CSV
             </button>
         </div>
     </div>
@@ -98,12 +102,17 @@
                 $('#report-description span').text(descriptions[type]);
 
                 if (type === 'CLIENTS_DETAILED_EXCEL') {
+                    $('#download-report-pdf').addClass('hidden');
                     $('#download-report').html('<i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Scarica Excel (.xlsx)');
                 } else {
-                    $('#download-report').html('<i data-lucide="download" class="w-4 h-4"></i> Scarica PDF');
+                    $('#download-report-pdf').removeClass('hidden');
+                    $('#download-report').html('<i data-lucide="download" class="w-4 h-4"></i> Scarica CSV');
                 }
                 lucide.createIcons();
             }
+
+            $('#report-type').on('change', updateForm);
+            updateForm();
 
             async function downloadDetailedExcel(button) {
                 const original = button.html();
@@ -137,10 +146,10 @@
                 downloadDetailedExcel($(this));
             });
 
-            $('#download-report').click(async function() {
+            async function downloadStandardReport(format, button) {
                 const type = $('#report-type').val();
                 if (type === 'CLIENTS_DETAILED_EXCEL') {
-                    downloadDetailedExcel($(this));
+                    downloadDetailedExcel(button);
                     return;
                 }
 
@@ -156,9 +165,8 @@
                     return;
                 }
 
-                let url = '/api/reports/pdf?type=' + encodeURIComponent(type);
+                let url = '/api/reports/' + format + '?type=' + encodeURIComponent(type);
                 if (needsPeriod) url += '&from=' + from + '&to=' + to;
-                const button = $(this);
                 const original = button.html();
                 button.prop('disabled', true).text('Generazione...');
                 try {
@@ -168,12 +176,12 @@
                     const downloadUrl = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.href = downloadUrl;
-                    link.download = 'report_' + type.toLowerCase() + '.pdf';
+                    link.download = 'report_' + type.toLowerCase() + '.' + format;
                     document.body.appendChild(link);
                     link.click();
                     link.remove();
                     URL.revokeObjectURL(downloadUrl);
-                    showToast('Report generato con successo');
+                    showToast('Report ' + format.toUpperCase() + ' generato con successo');
                 } catch (error) {
                     console.error(error);
                     showToast('Non è stato possibile generare il report.', 'error');
@@ -181,6 +189,14 @@
                     button.prop('disabled', false).html(original);
                     lucide.createIcons();
                 }
+            }
+
+            $('#download-report').click(function() {
+                downloadStandardReport('csv', $(this));
+            });
+
+            $('#download-report-pdf').click(function() {
+                downloadStandardReport('pdf', $(this));
             });
         });
     </script>

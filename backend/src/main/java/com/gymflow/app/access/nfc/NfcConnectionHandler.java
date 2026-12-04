@@ -67,7 +67,7 @@ public class NfcConnectionHandler {
     public boolean openDoor() {
         activeOutputs.values().removeIf(out -> !writeCommand(out, CMD_OPEN));
         try {
-            er750Service.openDoor(3);
+            er750Service.openDoor(UUID.fromString(defaultGymId));
         } catch (Exception e) {
             log.error("Failed to open ER750 door", e);
         }
@@ -113,18 +113,20 @@ public class NfcConnectionHandler {
             : "DENY:" + result.denialReason().name() + "\n";
         writeCommand(out, cmd);
         
-        if (result.granted()) {
+        if (result.granted() && gym != null) {
             try {
-                er750Service.openDoor(3);
+                er750Service.openDoor(gym.getId());
             } catch (Exception e) {
-                log.error("Failed to open ER750 door on tag scan", e);
+                log.error("Failed to open ER750 door on tag scan for gym {}", gym.getId(), e);
             }
         }
 
         // push WebSocket events
         if (result.denialReason() == DenialReason.TAG_UNKNOWN) {
             saveUnknownTag(frame.tagUid(), gym);
-            eventPublisher.publishUnknownTag(frame.tagUid(), frame.deviceId());
+            if (gym != null) {
+                eventPublisher.publishUnknownTag(gym.getId(), frame.tagUid(), frame.deviceId());
+            }
         } else {
             eventPublisher.publishAccessEvent(access, result.user(), frame.deviceId(), result.remainingEntries(), result.packageName());
         }

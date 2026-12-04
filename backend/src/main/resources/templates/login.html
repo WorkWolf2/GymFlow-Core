@@ -116,12 +116,14 @@
                                         showError("Errore nella creazione della sessione");
                                         return;
                                     }
-                                    if (response.role === 'TRAINER') {
+                                    const perms = response.permissions || [];
+                                    const canViewDashboard = response.role === 'ADMIN' || perms.includes('ROLE_ADMIN') || perms.includes('DASHBOARD_READ');
+                                    if (!canViewDashboard) {
                                         window.location.href = '/clients';
                                     } else if (sessionResp.redirected && sessionResp.url && !sessionResp.url.includes('/login')) {
                                         window.location.href = sessionResp.url;
                                     } else {
-                                        window.location.href = '/dashboard';
+                                        window.location.href = '/';
                                     }
                                 } catch (err) {
                                     showError("Errore di rete durante l'avvio della sessione");

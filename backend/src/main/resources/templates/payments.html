@@ -20,7 +20,7 @@
 
                 <button id="open-export-modal-btn" class="btn-secondary flex items-center gap-2 text-xs">
                     <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                    <span>Esporta PDF</span>
+                    <span>Esporta Report</span>
                 </button>
                 <button id="new-expense-btn" class="btn-ghost border border-danger/30 text-danger hover:bg-danger/10 flex items-center gap-2 text-xs">
                     <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i>
@@ -120,7 +120,7 @@
         <div id="export-pdf-modal" class="modal-overlay hidden">
             <div class="bg-surface border border-surface-border rounded shadow-card w-full max-w-md overflow-hidden animate-slide-up">
                 <div class="flex items-center justify-between px-6 py-4 border-b border-surface-border">
-                    <h2 class="text-lg font-semibold text-foreground">Scarica Report PDF</h2>
+                    <h2 class="text-lg font-semibold text-foreground">Esporta Report Movimenti</h2>
                     <button type="button" class="close-export-modal text-foreground-muted hover:text-foreground transition-colors">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
@@ -154,11 +154,18 @@
                             <option value="VOUCHER">Voucher</option>
                         </select>
                     </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Formato</label>
+                        <select id="export-format" class="input">
+                            <option value="csv" selected>CSV (.csv) — Predefinito</option>
+                            <option value="pdf">PDF (.pdf)</option>
+                        </select>
+                    </div>
                     <div class="pt-4 flex items-center justify-end gap-3">
                         <button type="button" class="close-export-modal btn-ghost">Annulla</button>
                         <button type="submit" id="submit-export-btn" class="btn-primary flex items-center gap-2">
                             <i data-lucide="download" class="w-[15px] h-[15px]"></i>
-                            Scarica PDF
+                            Scarica CSV
                         </button>
                     </div>
                 </form>
@@ -468,6 +475,14 @@
                     loadPayments();
                 });
 
+                function syncExportButtonLabel() {
+                    const fmt = $('#export-format').val() || 'csv';
+                    $('#submit-export-btn').html(`<i data-lucide="download" class="w-[15px] h-[15px]"></i> Scarica ${fmt.toUpperCase()}`);
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                $('#export-format').on('change', syncExportButtonLabel);
+
                 $('#open-export-modal-btn').click(function() {
                     const now = new Date();
                     const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -475,6 +490,8 @@
                     document.getElementById('export-to-date').valueAsDate = now;
                     $('#export-type').val('ALL');
                     $('#export-method').val('ALL');
+                    $('#export-format').val('csv');
+                    syncExportButtonLabel();
                     $('#export-pdf-modal').removeClass('hidden');
                     if (window.lucide) lucide.createIcons();
                 });
@@ -493,8 +510,9 @@
                     const to = $('#export-to-date').val();
                     const type = $('#export-type').val();
                     const method = $('#export-method').val();
+                    const format = $('#export-format').val() || 'csv';
                     
-                    let url = '/api/payments/report/pdf?from=' + from + '&to=' + to;
+                    let url = `/api/payments/report/${format}?from=` + from + '&to=' + to;
                     if (type !== 'ALL') {
                         url += '&type=' + type;
                     }
@@ -510,27 +528,28 @@
                         }
                     })
                     .then(response => {
-                        if (!response.ok) throw new Error('Errore nella generazione del PDF');
+                        if (!response.ok) throw new Error(`Errore nella generazione del ${format.toUpperCase()}`);
                         return response.blob();
                     })
                     .then(blob => {
                         const downloadUrl = window.URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = downloadUrl;
-                        a.download = `report_incassi_${from}_${to}.pdf`;
+                        a.download = `report_incassi_${from}_${to}.${format}`;
                         document.body.appendChild(a);
                         a.click();
                         a.remove();
                         window.URL.revokeObjectURL(downloadUrl);
                         $('#export-pdf-modal').addClass('hidden');
-                        showToast('PDF esportato con successo');
+                        showToast(`${format.toUpperCase()} esportato con successo`);
                     })
                     .catch(error => {
-                        showToast('Errore durante il download del PDF', 'error');
-                        console.error('Error downloading PDF:', error);
+                        showToast(`Errore durante il download del ${format.toUpperCase()}`, 'error');
+                        console.error('Error downloading report:', error);
                     })
                     .finally(() => {
                         btn.prop('disabled', false).html(originalText);
+                        if (window.lucide) lucide.createIcons();
                     });
                 });
 

@@ -24,6 +24,17 @@ public class ReportController {
     private final ReportService reportService;
     private final ClientDetailedExcelService clientDetailedExcelService;
 
+    @GetMapping("/csv")
+    @PreAuthorize("hasAnyAuthority('USER_READ', 'SUBSCRIPTION_READ', 'ACCESS_READ')")
+    public void downloadCsv(
+        @RequestParam ReportType type,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+        HttpServletResponse response
+    ) throws IOException {
+        reportService.generateCsv(type, from, to, response);
+    }
+
     @GetMapping("/pdf")
     @PreAuthorize("hasAnyAuthority('USER_READ', 'SUBSCRIPTION_READ', 'ACCESS_READ')")
     public void download(

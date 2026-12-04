@@ -22,7 +22,7 @@
         <div class="space-y-1">
             <p class="sidebar-section-title sidebar-text">Panoramica</p>
             <!-- Dashboard -->
-            <a th:href="@{/}" data-nav="dashboard" data-exclude-role="TRAINER" 
+            <a th:href="@{/}" data-nav="dashboard" data-perm="DASHBOARD_READ" 
                class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
                th:classappend="${currentPath == '/' or currentPath == '/dashboard'} ? 'bg-accent/15 text-white font-semibold border border-accent/30 shadow-sm' : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover/80'">
                 <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110"></i>
@@ -70,7 +70,7 @@
             </a>
 
             <!-- Abbonamenti -->
-            <a th:href="@{/subscriptions}" data-nav="subscriptions" data-perm="SUBSCRIPTION_READ" data-exclude-role="TRAINER" 
+            <a th:href="@{/subscriptions}" data-nav="subscriptions" data-perm="SUBSCRIPTION_READ" 
                class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
                th:classappend="${#strings.startsWith(currentPath, '/subscriptions')} ? 'bg-accent/15 text-white font-semibold border border-accent/30 shadow-sm' : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover/80'">
                 <i data-lucide="dumbbell" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110"></i>
@@ -90,7 +90,7 @@
         <div class="space-y-1">
             <p class="sidebar-section-title sidebar-text">Sistema</p>
             <!-- Attività -->
-            <a th:href="@{/activity}" data-nav="activity" data-role="ADMIN" 
+            <a th:href="@{/activity}" data-nav="activity" data-perm="AUDIT_READ" 
                class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
                th:classappend="${#strings.startsWith(currentPath, '/activity')} ? 'bg-accent/15 text-white font-semibold border border-accent/30 shadow-sm' : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover/80'">
                 <i data-lucide="history" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110"></i>
@@ -106,7 +106,7 @@
             </a>
 
             <!-- Impostazioni -->
-            <a th:href="@{/settings}" data-nav="settings" data-role="ADMIN" 
+            <a th:href="@{/settings}" data-nav="settings" data-perm="SETTINGS_WRITE" 
                class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
                th:classappend="${#strings.startsWith(currentPath, '/settings')} ? 'bg-accent/15 text-white font-semibold border border-accent/30 shadow-sm' : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover/80'">
                 <i data-lucide="settings" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110"></i>
@@ -220,20 +220,9 @@
                 let permissions = [];
                 try {
                     permissions = JSON.parse(localStorage.getItem('user_permissions') || '[]');
+                    if (!Array.isArray(permissions)) permissions = [];
                 } catch(e) {
                     permissions = [];
-                }
-
-                // Fallback permissions based on role if not set
-                if (!permissions || permissions.length === 0) {
-                    if (role === 'ADMIN') {
-                        permissions = ['ROLE_ADMIN', 'USER_READ', 'USER_WRITE', 'USER_DELETE', 'SUBSCRIPTION_READ', 'SUBSCRIPTION_WRITE', 'PAYMENT_READ', 'PAYMENT_WRITE', 'ACCESS_READ', 'SETTINGS_WRITE', 'REPORT_EXPORT', 'AUDIT_READ'];
-                    } else if (role === 'RECEPTION') {
-                        permissions = ['ROLE_RECEPTION', 'USER_READ', 'USER_WRITE', 'SUBSCRIPTION_READ', 'SUBSCRIPTION_WRITE', 'PAYMENT_READ', 'PAYMENT_WRITE', 'ACCESS_READ', 'REPORT_EXPORT'];
-                    } else if (role === 'TRAINER') {
-                        permissions = ['ROLE_TRAINER', 'USER_READ', 'USER_WRITE', 'ACCESS_READ', 'SUBSCRIPTION_READ'];
-                    }
-                    localStorage.setItem('user_permissions', JSON.stringify(permissions));
                 }
 
                 $('#current-user-name').text(fullName);
@@ -245,12 +234,6 @@
                 $('#sidebar-nav a').each(function() {
                     const reqRole = $(this).data('role');
                     const reqPerm = $(this).data('perm');
-                    const excludedRole = $(this).data('exclude-role');
-
-                    if (excludedRole === role) {
-                        $(this).remove();
-                        return;
-                    }
 
                     if (isAdmin) {
                         $(this).removeClass('hidden');
@@ -268,29 +251,30 @@
                     }
                 });
 
-                // Page Route Guard: If on a restricted page without permission, redirect to dashboard
+                // Page Route Guard: If on a restricted page without permission, redirect
                 const currentPath = window.location.pathname;
-                if (role === 'TRAINER' && (currentPath === '/' || currentPath === '/dashboard')) {
+                const fallbackRoute = (isAdmin || permissions.includes('DASHBOARD_READ')) ? '/' : '/clients';
+                if (!isAdmin && (currentPath === '/' || currentPath === '/dashboard') && !permissions.includes('DASHBOARD_READ')) {
                     window.location.href = '/clients';
                     return;
                 }
                 if (!isAdmin && currentPath !== '/' && currentPath !== '/dashboard' && currentPath !== '/login') {
-                    if (currentPath.startsWith('/settings') && role !== 'ADMIN') {
-                        window.location.href = '/dashboard';
-                    } else if (currentPath.startsWith('/activity') && role !== 'ADMIN') {
-                        window.location.href = '/clients';
+                    if (currentPath.startsWith('/settings') && !permissions.includes('SETTINGS_WRITE')) {
+                        window.location.href = fallbackRoute;
+                    } else if (currentPath.startsWith('/activity') && !permissions.includes('AUDIT_READ')) {
+                        window.location.href = fallbackRoute;
                     } else if (currentPath.startsWith('/payments') && !permissions.includes('PAYMENT_READ')) {
-                        window.location.href = '/dashboard';
+                        window.location.href = fallbackRoute;
                     } else if (currentPath.startsWith('/reports') && !permissions.includes('REPORT_EXPORT')) {
-                        window.location.href = '/dashboard';
+                        window.location.href = fallbackRoute;
                     } else if (currentPath.startsWith('/subscriptions') && !permissions.includes('SUBSCRIPTION_READ')) {
-                        window.location.href = '/dashboard';
+                        window.location.href = fallbackRoute;
                     } else if (currentPath.startsWith('/emails') && !permissions.includes('USER_WRITE')) {
-                        window.location.href = '/dashboard';
+                        window.location.href = fallbackRoute;
                     } else if (currentPath.startsWith('/clients') && !permissions.includes('USER_READ')) {
-                        window.location.href = '/dashboard';
-                    } else if (currentPath.startsWith('/accesses') && !permissions.includes('ACCESS_READ')) {
-                        window.location.href = '/dashboard';
+                        window.location.href = fallbackRoute;
+                    } else if (currentPath.startsWith('/access') && !permissions.includes('ACCESS_READ')) {
+                        window.location.href = fallbackRoute;
                     }
                 }
 

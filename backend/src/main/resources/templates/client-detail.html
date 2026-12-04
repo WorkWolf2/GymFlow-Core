@@ -1326,7 +1326,7 @@
                 const userRole = localStorage.getItem('user_role') || '';
                 let userPerms = [];
                 try { userPerms = JSON.parse(localStorage.getItem('user_permissions') || '[]'); } catch(e) {}
-                const canWriteSub = userRole === 'ADMIN' || userRole === 'RECEPTION' || userPerms.includes('SUBSCRIPTION_WRITE');
+                const canWriteSub = userRole === 'ADMIN' || userPerms.includes('ROLE_ADMIN') || userPerms.includes('SUBSCRIPTION_WRITE');
 
                 if (!canWriteSub) {
                     $('#new-sub-btn').addClass('hidden');

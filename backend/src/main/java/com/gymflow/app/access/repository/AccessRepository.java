@@ -29,6 +29,8 @@ public interface AccessRepository extends JpaRepository<Access, UUID> {
 
     List<Access> findByUserIdOrderByAccessTimeDesc(UUID userId, Pageable pageable);
 
+    List<Access> findByUserIdAndGymIdOrderByAccessTimeDesc(UUID userId, UUID gymId);
+
     long countByGymIdAndAccessTimeBetween(UUID gymId, LocalDateTime from, LocalDateTime to);
 
     long countByGymIdAndGrantedFalseAndAccessTimeBetween(UUID gymId, LocalDateTime from, LocalDateTime to);

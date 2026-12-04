@@ -14,7 +14,9 @@ import com.gymflow.app.members.entity.User;
 import com.gymflow.app.payments.entity.PaymentMethod;
 import com.gymflow.app.payments.entity.PaymentType;
 import com.gymflow.app.payments.dto.PaymentRequest;
+import com.gymflow.app.shared.exception.BusinessException;
 import com.gymflow.app.shared.exception.ResourceNotFoundException;
+import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.repository.*;
 import com.gymflow.app.subscriptions.repository.*;
 import com.gymflow.app.payments.repository.*;
@@ -56,7 +58,7 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public List<Payment> listByUser(UUID userId) {
-        return paymentRepository.findByUserIdAndDeletedAtIsNullOrderByPaymentDateDesc(userId);
+        return paymentRepository.findByUserIdAndGymIdAndDeletedAtIsNullOrderByPaymentDateDesc(userId, currentGymId());
     }
 
     @Transactional(readOnly = true)
@@ -77,24 +79,29 @@ public class PaymentService {
 
         StaffUser staffUser = staffUserRepository.findById(currentStaffId()).orElse(null);
         BigDecimal grossAmount = req.grossAmount() != null ? req.grossAmount() : req.amount();
+        if (grossAmount == null || grossAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("L'importo lordo deve essere maggiore di zero");
+        }
         BigDecimal discountAmount = req.discountAmount() != null ? req.discountAmount() : BigDecimal.ZERO;
         if (discountAmount.compareTo(BigDecimal.ZERO) < 0) {
-            discountAmount = BigDecimal.ZERO;
-        }
-        if (grossAmount.compareTo(BigDecimal.ZERO) < 0) {
-            grossAmount = BigDecimal.ZERO;
+            throw new BusinessException("Lo sconto non può essere negativo");
         }
         if (discountAmount.compareTo(grossAmount) > 0) {
-            discountAmount = grossAmount;
+            throw new BusinessException("Lo sconto non può superare l'importo lordo");
         }
         BigDecimal netAmount = grossAmount.subtract(discountAmount);
-        if (netAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            netAmount = req.amount();
+
+        Subscription subscription = null;
+        if (req.subscriptionId() != null) {
+            subscription = subscriptionRepository.findById(req.subscriptionId())
+                .filter(s -> s.getDeletedAt() == null && s.getUser() != null && s.getUser().getGym().getId().equals(gymId))
+                .orElseThrow(() -> ResourceNotFoundException.of("Subscription", req.subscriptionId()));
         }
 
         Payment payment = Payment.builder()
             .gym(gym)
             .user(user)
+            .subscription(subscription)
             .amount(netAmount)
             .grossAmount(grossAmount)
             .discountAmount(discountAmount)
@@ -105,11 +112,6 @@ public class PaymentService {
             .createdBy(staffUser)
             .build();
 
-        if (req.subscriptionId() != null) {
-            subscriptionRepository.findById(req.subscriptionId())
-                .ifPresent(payment::setSubscription);
-        }
-
         Payment saved = paymentRepository.save(payment);
         auditService.log("PAYMENT_CREATED", "Payment", saved.getId().toString());
         return saved;
@@ -117,7 +119,7 @@ public class PaymentService {
 
     @Transactional
     public void delete(UUID id) {
-        Payment p = paymentRepository.findById(id)
+        Payment p = paymentRepository.findByIdAndGymIdAndDeletedAtIsNull(id, currentGymId())
             .orElseThrow(() -> ResourceNotFoundException.of("Payment", id));
         p.setDeletedAt(LocalDateTime.now());
         paymentRepository.save(p);

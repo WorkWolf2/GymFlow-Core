@@ -82,6 +82,9 @@ public class User extends BaseEntity {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    @Column(name = "anonymized_at")
+    private LocalDateTime anonymizedAt;
+
     public String getFullName() {
         return firstName + " " + lastName;
     }

@@ -88,6 +88,18 @@ public class PaymentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(PaymentResponse.from(payment));
     }
 
+    @GetMapping("/report/csv")
+    @PreAuthorize("hasAuthority('PAYMENT_READ')")
+    public void downloadCsvReport(
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+        @RequestParam(required = false) PaymentType type,
+        @RequestParam(required = false) PaymentMethod method,
+        HttpServletResponse response
+    ) throws IOException {
+        paymentReportService.generateCsvReport(from, to, type, method, response);
+    }
+
     @GetMapping("/report/pdf")
     @PreAuthorize("hasAuthority('PAYMENT_READ')")
     public void downloadPdfReport(

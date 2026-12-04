@@ -2,14 +2,20 @@ package com.gymflow.app.core.auth;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.Date;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -17,8 +23,44 @@ import java.util.function.Function;
 @Slf4j
 public class JwtService {
 
-    @Value("${jwt.secret}")
+    private static final Set<String> INSECURE_DEFAULT_SECRETS = Set.of(
+        "gymsaas-super-secret-key-change-in-production-minimum-256-bits",
+        "change-me-in-production-minimum-256-bits-long-secret-key",
+        "CHANGE_ME_RANDOM_256_BIT_JWT_SECRET_KEY"
+    );
+
+    @Autowired(required = false)
+    private Environment environment;
+
+    @Value("${jwt.secret:}")
     private String secret;
+
+    @PostConstruct
+    void initAndValidateSecret() {
+        boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
+
+        if (secret != null && INSECURE_DEFAULT_SECRETS.contains(secret.trim())) {
+            log.error("CRITICAL SECURITY ERROR: JWT_SECRET is set to a known insecure default value. Startup blocked.");
+            throw new IllegalStateException("JWT_SECRET must not use the default placeholder value");
+        }
+
+        if (secret == null || secret.isBlank()) {
+            if (isProd) {
+                log.error("CRITICAL SECURITY ERROR: JWT_SECRET is missing in 'prod' profile. Startup blocked.");
+                throw new IllegalStateException("JWT_SECRET must be explicitly configured when 'prod' profile is active");
+            }
+            byte[] randomBytes = new byte[32];
+            new SecureRandom().nextBytes(randomBytes);
+            secret = Base64.getEncoder().encodeToString(randomBytes);
+            log.warn("JWT_SECRET not set; generated an ephemeral random 256-bit secret for this run. Set JWT_SECRET in production!");
+            return;
+        }
+
+        if (isProd && secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            log.error("CRITICAL SECURITY ERROR: JWT_SECRET is shorter than 32 bytes (256 bits) in 'prod' profile. Startup blocked.");
+            throw new IllegalStateException("JWT_SECRET must be at least 32 bytes (256 bits) in production");
+        }
+    }
 
     @Value("${jwt.expiration}")
     private long expirationMs;
@@ -74,6 +116,10 @@ public class JwtService {
     public boolean isTokenValid(String token, StaffUserDetails userDetails) {
         final String username = extractUsername(token);
         return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+    }
+
+    public boolean isRefreshToken(String token) {
+        return Boolean.TRUE.equals(extractClaim(token, claims -> claims.get("refresh", Boolean.class)));
     }
 
     public boolean isTokenExpired(String token) {

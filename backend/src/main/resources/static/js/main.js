@@ -333,19 +333,28 @@ function setupNfcRealtime() {
         return;
     }
 
+    const token = localStorage.getItem('jwt_token');
+    const gymId = currentGymId();
+    if (!token || !gymId) {
+        return;
+    }
+
     const client = new StompJs.Client({
         webSocketFactory: () => new SockJS('/ws'),
+        connectHeaders: {
+            Authorization: 'Bearer ' + token
+        },
         reconnectDelay: 5000,
         debug: () => {}
     });
 
     client.onConnect = function() {
-        client.subscribe('/topic/realtime', message => {
+        client.subscribe(`/topic/realtime/${gymId}`, message => {
             const event = JSON.parse(message.body);
             handleRealtimeEvent(event);
         });
 
-        client.subscribe('/topic/accesses', message => {
+        client.subscribe(`/topic/accesses/${gymId}`, message => {
             const event = JSON.parse(message.body);
             showNfcToast(event);
             if (!event.userId || event.denialReason === 'NO_USER') {
@@ -353,7 +362,7 @@ function setupNfcRealtime() {
             }
         });
 
-        client.subscribe('/topic/nfc/unknown-tag', message => {
+        client.subscribe(`/topic/nfc/unknown-tag/${gymId}`, message => {
             const event = JSON.parse(message.body);
             showNfcToast({
                 tagUid: event.tagUid,

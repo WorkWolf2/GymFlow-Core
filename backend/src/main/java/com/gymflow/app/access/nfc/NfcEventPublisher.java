@@ -65,23 +65,27 @@ public class NfcEventPublisher {
             packageName
         );
 
-        messagingTemplate.convertAndSend("/topic/accesses", event);
         if (access.getGym() != null) {
-            realtimeEventService.publish(access.getGym().getId(), "ACCESS", "CREATED", access.getId());
-            realtimeEventService.publish(access.getGym().getId(), "DASHBOARD", "UPDATED", access.getId());
+            UUID gymId = access.getGym().getId();
+            messagingTemplate.convertAndSend("/topic/accesses/" + gymId, event);
+            realtimeEventService.publish(gymId, "ACCESS", "CREATED", access.getId());
+            realtimeEventService.publish(gymId, "DASHBOARD", "UPDATED", access.getId());
         }
         log.debug("Published access event: granted={} user={} remainingEntries={}", access.isGranted(),
             user != null ? user.getFullName() : "unknown", remainingEntries);
     }
 
-    public void publishUnknownTag(String tagUid, String deviceId) {
+    public void publishUnknownTag(UUID gymId, String tagUid, String deviceId) {
+        if (gymId == null) {
+            return;
+        }
         UnknownTagEvent event = new UnknownTagEvent(
             "TAG_UNKNOWN",
             tagUid,
             deviceId,
             LocalDateTime.now()
         );
-        messagingTemplate.convertAndSend("/topic/nfc/unknown-tag", event);
-        log.info("Published unknown tag event: {}", tagUid);
+        messagingTemplate.convertAndSend("/topic/nfc/unknown-tag/" + gymId, event);
+        log.info("Published unknown tag event: {} (gym={})", tagUid, gymId);
     }
 }

@@ -13,10 +13,13 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
+
+    Optional<Payment> findByIdAndGymIdAndDeletedAtIsNull(UUID id, UUID gymId);
 
     Page<Payment> findByGymIdAndDeletedAtIsNullOrderByPaymentDateDesc(UUID gymId, Pageable pageable);
 
@@ -32,6 +35,8 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
                                         @Param("to") LocalDate to);
 
     List<Payment> findByUserIdAndDeletedAtIsNullOrderByPaymentDateDesc(UUID userId);
+
+    List<Payment> findByUserIdAndGymIdAndDeletedAtIsNullOrderByPaymentDateDesc(UUID userId, UUID gymId);
 
     List<Payment> findBySubscriptionIdAndDeletedAtIsNull(UUID subscriptionId);
 

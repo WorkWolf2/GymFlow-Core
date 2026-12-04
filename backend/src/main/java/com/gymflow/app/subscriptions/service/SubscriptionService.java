@@ -16,6 +16,7 @@ import com.gymflow.app.core.audit.AuditService;
 import com.gymflow.app.core.staff.StaffUserRepository;
 import com.gymflow.app.core.staff.StaffUser;
 import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.core.gym.GymSettingsService;
 import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.members.entity.*;
 import com.gymflow.app.subscriptions.entity.*;
@@ -63,6 +64,7 @@ public class SubscriptionService {
     private final UserRepository userRepository;
     private final PaymentRepository paymentRepository;
     private final GymRepository gymRepository;
+    private final GymSettingsService gymSettingsService;
     private final StaffUserRepository staffUserRepository;
     private final ReceiptRepository receiptRepository;
     private final ReceiptService receiptService;
@@ -76,7 +78,7 @@ public class SubscriptionService {
         User user = userRepository.findByIdAndGymIdAndDeletedAtIsNull(request.userId(), gymId)
             .orElseThrow(() -> ResourceNotFoundException.of("User", request.userId()));
 
-        SubscriptionType type = subscriptionTypeRepository.findById(request.subscriptionTypeId())
+        SubscriptionType type = subscriptionTypeRepository.findByIdAndGymId(request.subscriptionTypeId(), gymId)
             .orElseThrow(() -> ResourceNotFoundException.of("SubscriptionType", request.subscriptionTypeId()));
 
         // calculate end date
@@ -91,9 +93,15 @@ public class SubscriptionService {
         StaffUser staffUser = staffUserRepository.findById(staffId).orElse(null);
 
         BigDecimal grossAmount = request.price();
+        if (grossAmount == null || grossAmount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException("Il prezzo dell'abbonamento non può essere negativo");
+        }
         BigDecimal discountAmount = request.discountAmount() != null
             ? request.discountAmount()
             : BigDecimal.ZERO;
+        if (discountAmount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException("Lo sconto non può essere negativo");
+        }
         if (discountAmount.compareTo(grossAmount) > 0) {
             throw new BusinessException("Lo sconto non può superare il prezzo dell'abbonamento");
         }
@@ -182,7 +190,7 @@ public class SubscriptionService {
 
     @Transactional(readOnly = true)
     public List<Subscription> listByUser(UUID userId) {
-        return subscriptionRepository.findByUserIdAndDeletedAtIsNullOrderByStartDateDesc(userId);
+        return subscriptionRepository.findByUserIdAndUserGymIdAndDeletedAtIsNullOrderByStartDateDesc(userId, currentGymId());
     }
 
     @Transactional
@@ -196,18 +204,30 @@ public class SubscriptionService {
         }
 
         if (request.subscriptionTypeId() != null && !request.subscriptionTypeId().equals(sub.getSubscriptionType().getId())) {
-            SubscriptionType type = subscriptionTypeRepository.findById(request.subscriptionTypeId())
+            SubscriptionType type = subscriptionTypeRepository.findByIdAndGymId(request.subscriptionTypeId(), gymId)
                 .orElseThrow(() -> ResourceNotFoundException.of("SubscriptionType", request.subscriptionTypeId()));
             sub.setSubscriptionType(type);
         }
 
-        sub.setStartDate(request.startDate());
-
-        if (request.endDate() != null) {
-            sub.setEndDate(request.endDate());
-        } else {
-            sub.setEndDate(calculateEndDate(sub.getSubscriptionType(), request.startDate()));
+        LocalDate newEndDate = request.endDate() != null
+            ? request.endDate()
+            : calculateEndDate(sub.getSubscriptionType(), request.startDate());
+        if (newEndDate.isBefore(request.startDate())) {
+            throw new BusinessException("La data di scadenza non può essere precedente alla data di inizio");
         }
+
+        if (request.price() != null && request.price().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException("Il prezzo dell'abbonamento non può essere negativo");
+        }
+        if (request.totalEntries() != null && request.totalEntries() < 0) {
+            throw new BusinessException("Il numero totale di ingressi non può essere negativo");
+        }
+        if (request.remainingEntries() != null && request.remainingEntries() < 0) {
+            throw new BusinessException("Gli ingressi residui non possono essere negativi");
+        }
+
+        sub.setStartDate(request.startDate());
+        sub.setEndDate(newEndDate);
 
         if (request.price() != null) {
             sub.setPrice(request.price());
@@ -307,6 +327,10 @@ public class SubscriptionService {
             throw new BusinessException("Impossibile applicare Stop&Go ad un abbonamento scaduto.");
         }
 
+        if (sub.isStopAndGoApplied()) {
+            throw new BusinessException("Stop&Go è già stato applicato a questo abbonamento.");
+        }
+
         LocalDate startDate = request != null && request.startDate() != null ? request.startDate() : LocalDate.now();
         LocalDate endDate = startDate.plusMonths(1).minusDays(1);
 
@@ -326,8 +350,7 @@ public class SubscriptionService {
         StaffUser staffUser = staffUserRepository.findById(staffId).orElse(null);
         Gym gym = gymRepository.findById(gymId).orElseThrow();
 
-        // 9.90 EUR payment
-        BigDecimal stopAndGoPrice = new BigDecimal("9.90");
+        BigDecimal stopAndGoPrice = resolveStopAndGoPrice(gymId);
         Payment payment = Payment.builder()
             .gym(gym)
             .user(sub.getUser())
@@ -338,13 +361,27 @@ public class SubscriptionService {
             .method(request != null && request.paymentMethod() != null ? request.paymentMethod() : com.gymflow.app.payments.entity.PaymentMethod.CASH)
             .type(PaymentType.INCOME)
             .paymentDate(LocalDate.now())
-            .notes("Incasso Stop&Go 9,90€ - sospensione 1 mese per abbonamento annuale: " + sub.getSubscriptionType().getName())
+            .notes("Incasso Stop&Go " + stopAndGoPrice + "€ - sospensione 1 mese per abbonamento annuale: " + sub.getSubscriptionType().getName())
             .createdBy(staffUser)
             .build();
         paymentRepository.save(payment);
 
         auditService.log("STOP_AND_GO_APPLIED", "Subscription", saved.getId().toString());
         return saved;
+    }
+
+    private BigDecimal resolveStopAndGoPrice(UUID gymId) {
+        BigDecimal defaultPrice = new BigDecimal("9.90");
+        Object raw = gymSettingsService.getSettings(gymId).get("stopAndGoPrice");
+        if (raw == null) {
+            return defaultPrice;
+        }
+        try {
+            BigDecimal val = raw instanceof BigDecimal bd ? bd : new BigDecimal(raw.toString().trim());
+            return val.compareTo(BigDecimal.ZERO) >= 0 ? val : defaultPrice;
+        } catch (NumberFormatException e) {
+            return defaultPrice;
+        }
     }
 
 

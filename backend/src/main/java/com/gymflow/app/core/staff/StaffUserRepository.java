@@ -15,4 +15,7 @@ public interface StaffUserRepository extends JpaRepository<StaffUser, UUID> {
     boolean existsByEmail(String email);
     boolean existsByEmailIgnoreCase(String email);
     List<StaffUser> findByGymId(UUID gymId);
+    List<StaffUser> findByGymIdOrderByFirstNameAscLastNameAsc(UUID gymId);
+    long countByRoleIdAndGymId(Long roleId, UUID gymId);
+    long countByGymIdAndRoleNameAndActiveTrue(UUID gymId, String roleName);
 }

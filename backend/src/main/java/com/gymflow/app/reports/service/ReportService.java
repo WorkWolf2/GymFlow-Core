@@ -75,19 +75,29 @@ public class ReportService {
         validatePeriod(type, from, to);
         UUID gymId = currentGymId();
         Gym gym = gymRepository.findById(gymId).orElseThrow();
+        ReportExportHelper.GymHeaderInfo headerInfo = ReportExportHelper.GymHeaderInfo.from(gym);
         ReportData data = loadData(type, gymId, from, to);
 
         response.setContentType("application/pdf");
-        response.setHeader("Content-Disposition", "attachment; filename=\"" + filename(type, from, to) + "\"");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + filename(type, from, to, "pdf") + "\"");
 
         Document document = new Document(PageSize.A4.rotate(), 32, 32, 50, 38);
         PdfWriter writer = PdfWriter.getInstance(document, response.getOutputStream());
-        writer.setPageEvent(new Footer(gym.getName()));
+        writer.setPageEvent(new Footer(headerInfo.name()));
         document.open();
-        addHeader(document, gym, data.title(), data.periodLabel());
+        addHeader(document, headerInfo, data.title(), data.periodLabel());
         addSummary(document, data.rows().size());
         addTable(document, data.headers(), data.rows());
         document.close();
+    }
+
+    @Transactional(readOnly = true)
+    public void generateCsv(ReportType type, LocalDate from, LocalDate to,
+                            HttpServletResponse response) throws IOException {
+        validatePeriod(type, from, to);
+        UUID gymId = currentGymId();
+        ReportData data = loadData(type, gymId, from, to);
+        ReportExportHelper.writeCsv(response, filename(type, from, to, "csv"), data.headers(), data.rows());
     }
 
     private ReportData loadData(ReportType type, UUID gymId, LocalDate from, LocalDate to) {
@@ -167,21 +177,11 @@ public class ReportService {
             List.of("Data e ora", "Cliente", "Tag NFC", "Esito", "Motivo"), rows);
     }
 
-    private void addHeader(Document document, Gym gym, String title, String period) throws DocumentException {
+    private void addHeader(Document document, ReportExportHelper.GymHeaderInfo headerInfo, String title, String period) throws DocumentException {
         PdfPTable table = new PdfPTable(new float[]{1.2f, 1f});
         table.setWidthPercentage(100);
         
-        PdfPCell left = noBorder();
-        left.addElement(new Paragraph(gym.getName().toUpperCase(), font(13, Font.BOLD, COLOR_PRIMARY)));
-        if (gym.getAddress() != null && !gym.getAddress().isBlank()) {
-            left.addElement(new Paragraph(gym.getAddress(), font(9, Font.NORMAL, COLOR_MUTED)));
-        }
-        if (gym.getPhone() != null || gym.getEmail() != null) {
-            String contact = (gym.getPhone() != null ? gym.getPhone() : "") + 
-                             (gym.getPhone() != null && gym.getEmail() != null ? " | " : "") + 
-                             (gym.getEmail() != null ? gym.getEmail() : "");
-            left.addElement(new Paragraph(contact, font(8.5f, Font.NORMAL, COLOR_MUTED)));
-        }
+        PdfPCell left = ReportExportHelper.buildGymHeaderCell(headerInfo);
         table.addCell(left);
         
         PdfPCell right = noBorder();
@@ -302,9 +302,9 @@ public class ReportService {
         if (!c.getExpiryDate().isAfter(LocalDate.now().plusDays(30))) return "In scadenza";
         return "Valido";
     }
-    private static String filename(ReportType type, LocalDate from, LocalDate to) {
+    private static String filename(ReportType type, LocalDate from, LocalDate to, String ext) {
         String suffix = from != null && to != null ? "_" + from + "_" + to : "_" + LocalDate.now();
-        return "report_" + type.name().toLowerCase() + suffix + ".pdf";
+        return "report_" + type.name().toLowerCase() + suffix + "." + ext;
     }
 
     private record ReportData(String title, String periodLabel, List<String> headers, List<List<String>> rows) {}

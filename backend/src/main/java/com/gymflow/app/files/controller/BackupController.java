@@ -24,7 +24,7 @@ public class BackupController {
     private final DatabaseBackupService databaseBackupService;
 
     @PostMapping("/create")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
     public ResponseEntity<Resource> createAndDownloadBackup() {
         try {
             Path backupPath = databaseBackupService.createBackup();
@@ -48,7 +48,7 @@ public class BackupController {
     }
 
     @GetMapping("/status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
     public ResponseEntity<Map<String, Object>> getBackupStatus() {
         return ResponseEntity.ok(databaseBackupService.getBackupStatus());
     }

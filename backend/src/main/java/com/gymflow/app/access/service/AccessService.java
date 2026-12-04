@@ -11,6 +11,7 @@ import com.gymflow.app.access.dto.AccessResponse;
 import com.gymflow.app.shared.exception.BusinessException;
 import com.gymflow.app.access.repository.AccessRepository;
 import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.core.gym.GymSettingsService;
 import com.gymflow.app.access.repository.NfcTagRepository;
 import com.gymflow.app.access.nfc.NfcAccessValidator;
 import com.gymflow.app.access.nfc.AccessBridgeWebSocketHandler;
@@ -25,6 +26,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -37,6 +40,7 @@ public class AccessService {
 
     private final AccessRepository accessRepository;
     private final GymRepository gymRepository;
+    private final GymSettingsService gymSettingsService;
     private final NfcTagRepository nfcTagRepository;
     private final NfcAccessValidator accessValidator;
     private final AccessBridgeWebSocketHandler accessBridgeWebSocketHandler;
@@ -109,25 +113,70 @@ public class AccessService {
         nfcEventPublisher.publishAccessEvent(saved, result.user(), "manual", result.remainingEntries(), result.packageName());
 
         if (result.granted()) {
-            accessBridgeWebSocketHandler.sendOpenDoor(currentGymId(), bridgeRelaySeconds, "manual-validation");
+            UUID gymId = currentGymId();
+            accessBridgeWebSocketHandler.sendOpenDoor(gymId, resolveRelaySeconds(gymId), "manual-validation");
         }
 
         return AccessResponse.from(saved);
     }
 
     public boolean openDoor() {
-        return accessBridgeWebSocketHandler.sendOpenDoor(currentGymId(), bridgeRelaySeconds, "manual-open-door");
+        UUID gymId = currentGymId();
+        return accessBridgeWebSocketHandler.sendOpenDoor(gymId, resolveRelaySeconds(gymId), "manual-open-door");
+    }
+
+    private int resolveRelaySeconds(UUID gymId) {
+        if (gymId == null) {
+            return bridgeRelaySeconds;
+        }
+        Object raw = gymSettingsService.getSettings(gymId).get("nfcRelaySeconds");
+        if (raw == null) {
+            return bridgeRelaySeconds;
+        }
+        try {
+            int val = raw instanceof Number n ? n.intValue() : Integer.parseInt(raw.toString().trim());
+            return (val >= 1 && val <= 30) ? val : bridgeRelaySeconds;
+        } catch (NumberFormatException e) {
+            return bridgeRelaySeconds;
+        }
     }
 
     public boolean isValidBridgeApiKey(String apiKey) {
-        return bridgeApiKey != null
-            && !bridgeApiKey.isBlank()
-            && apiKey != null
-            && bridgeApiKey.equals(apiKey);
+        return constantTimeEquals(bridgeApiKey, apiKey);
+    }
+
+    public boolean isValidBridgeApiKey(UUID gymId, String apiKey) {
+        if (gymId != null) {
+            String gymKey = gymRepository.findById(gymId)
+                .map(Gym::getSettings)
+                .map(s -> s.get("bridgeApiKey"))
+                .map(Object::toString)
+                .filter(k -> !k.isBlank())
+                .orElse(null);
+            if (gymKey != null) {
+                return constantTimeEquals(gymKey, apiKey);
+            }
+        }
+        return constantTimeEquals(bridgeApiKey, apiKey);
+    }
+
+    private boolean constantTimeEquals(String expected, String provided) {
+        if (expected == null || expected.isBlank() || provided == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+            expected.getBytes(StandardCharsets.UTF_8),
+            provided.getBytes(StandardCharsets.UTF_8)
+        );
     }
 
     @Transactional
     public AccessBridgeResponse validateBridge(AccessBridgeRequest request) {
+        return validateBridge(request, null);
+    }
+
+    @Transactional
+    public AccessBridgeResponse validateBridge(AccessBridgeRequest request, UUID expectedGymId) {
         String tagUid = normalizeTag(request.tagUid());
         if (tagUid.isBlank()) {
             throw new BusinessException("Tag NFC non valido");
@@ -136,7 +185,10 @@ public class AccessService {
         String deviceId = normalizeDeviceValue(request.deviceId(), "local-bridge");
         String deviceIp = normalizeDeviceValue(request.deviceIp(), "local-pc");
         NfcAccessValidator.ValidationResult result = accessValidator.validate(tagUid);
-        Gym gym = resolveGym(result);
+        if (expectedGymId != null && result.gymId() != null && !result.gymId().equals(expectedGymId)) {
+            throw new BusinessException("Tag NFC non appartenente alla palestra del bridge");
+        }
+        Gym gym = resolveGym(result, expectedGymId);
 
         Access access = Access.builder()
             .gym(gym)
@@ -162,7 +214,7 @@ public class AccessService {
             command,
             result.denialReason(),
             message,
-            result.granted() ? bridgeRelaySeconds : null,
+            result.granted() ? resolveRelaySeconds(gym.getId()) : null,
             result.user() != null ? result.user().getId() : null,
             result.user() != null ? result.user().getClientCode() : null,
             result.user() != null ? result.user().getFullName() : null,
@@ -186,10 +238,10 @@ public class AccessService {
         return value == null || value.isBlank() ? fallback : value.trim();
     }
 
-    private Gym resolveGym(NfcAccessValidator.ValidationResult result) {
-        UUID gymId = result.gymId() != null
-            ? result.gymId()
-            : UUID.fromString(defaultGymId);
+    private Gym resolveGym(NfcAccessValidator.ValidationResult result, UUID expectedGymId) {
+        UUID gymId = expectedGymId != null
+            ? expectedGymId
+            : (result.gymId() != null ? result.gymId() : UUID.fromString(defaultGymId));
 
         return gymRepository.findById(gymId)
             .orElseThrow(() -> new BusinessException("Palestra non configurata per il bridge accessi"));
@@ -204,7 +256,7 @@ public class AccessService {
     ) {
         if (result.denialReason() == DenialReason.TAG_UNKNOWN) {
             saveUnknownTag(tagUid, gym);
-            nfcEventPublisher.publishUnknownTag(tagUid, deviceId);
+            nfcEventPublisher.publishUnknownTag(gym.getId(), tagUid, deviceId);
             return;
         }
 

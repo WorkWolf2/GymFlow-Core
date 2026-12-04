@@ -24,6 +24,20 @@ public class AuditService {
         log(action, entityType, entityId, null, null);
     }
 
+    public void logSystem(UUID gymId, String action, String entityType, String entityId) {
+        try {
+            AuditLog auditLog = AuditLog.builder()
+                .gymId(gymId)
+                .action(action)
+                .entityType(entityType)
+                .entityId(entityId)
+                .build();
+            auditLogRepository.save(auditLog);
+        } catch (Exception e) {
+            log.error("Failed to save system audit log", e);
+        }
+    }
+
     public void log(String action, String entityType, String entityId,
                     Map<String, Object> oldValue, Map<String, Object> newValue) {
         try {

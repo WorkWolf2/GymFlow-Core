@@ -28,7 +28,7 @@ public class SubscriptionController {
     private final RealtimeEventService realtimeEventService;
 
     @PostMapping
-    @PreAuthorize("hasAuthority('SUBSCRIPTION_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SUBSCRIPTION_WRITE')")
     public ResponseEntity<SubscriptionResponse> create(
         @AuthenticationPrincipal StaffUserDetails userDetails,
         @Valid @RequestBody SubscriptionRequest request
@@ -40,13 +40,13 @@ public class SubscriptionController {
     }
 
     @GetMapping("/user/{userId}")
-    @PreAuthorize("hasAuthority('SUBSCRIPTION_READ') or hasRole('TRAINER')")
+    @PreAuthorize("hasRole('ADMIN') or hasAnyAuthority('SUBSCRIPTION_READ', 'USER_READ')")
     public ResponseEntity<List<SubscriptionResponse>> listByUser(@PathVariable UUID userId) {
         return ResponseEntity.ok(subscriptionService.listByUser(userId).stream().map(subscriptionService::toResponse).toList());
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('SUBSCRIPTION_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SUBSCRIPTION_WRITE')")
     public ResponseEntity<SubscriptionResponse> update(
         @AuthenticationPrincipal StaffUserDetails userDetails,
         @PathVariable UUID id,
@@ -60,7 +60,7 @@ public class SubscriptionController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('SUBSCRIPTION_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SUBSCRIPTION_WRITE')")
     public ResponseEntity<Void> delete(
         @AuthenticationPrincipal StaffUserDetails userDetails,
         @PathVariable UUID id,
@@ -76,7 +76,7 @@ public class SubscriptionController {
     }
 
     @PostMapping("/{id}/stop-and-go")
-    @PreAuthorize("hasAuthority('SUBSCRIPTION_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SUBSCRIPTION_WRITE')")
     public ResponseEntity<SubscriptionResponse> applyStopAndGo(
         @AuthenticationPrincipal StaffUserDetails userDetails,
         @PathVariable UUID id,

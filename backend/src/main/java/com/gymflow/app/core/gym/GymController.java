@@ -31,7 +31,7 @@ public class GymController {
     }
 
     @PostMapping("/settings")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
     public ResponseEntity<Map<String, Object>> updateSettings(
             @AuthenticationPrincipal StaffUserDetails userDetails,
             @RequestBody Map<String, Object> settings) {
@@ -68,7 +68,7 @@ public class GymController {
     }
 
     @PostMapping("/settings/smtp")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
     public ResponseEntity<Map<String, Object>> updateSmtpSettings(
             @AuthenticationPrincipal StaffUserDetails userDetails,
             @RequestBody Map<String, Object> smtpSettings) {
@@ -99,7 +99,7 @@ public class GymController {
     }
 
     @PostMapping("/settings/smtp/test")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
     public ResponseEntity<Map<String, Object>> testSmtpSettings(
             @AuthenticationPrincipal StaffUserDetails userDetails,
             @RequestBody Map<String, Object> smtpSettings) {
@@ -145,7 +145,7 @@ public class GymController {
     }
 
     @PostMapping("/settings/smtp/send-test")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
     public ResponseEntity<Map<String, Object>> sendTestEmail(
             @AuthenticationPrincipal StaffUserDetails userDetails,
             @RequestBody Map<String, Object> request) {
@@ -186,7 +186,7 @@ public class GymController {
     }
 
     @PostMapping("/settings/email-templates")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
     public ResponseEntity<List<Map<String, Object>>> updateEmailTemplates(
             @AuthenticationPrincipal StaffUserDetails userDetails,
             @RequestBody List<Map<String, Object>> emailTemplates) {
@@ -206,7 +206,7 @@ public class GymController {
     }
 
     @PostMapping("/settings/expiration-templates")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
     public ResponseEntity<List<Map<String, Object>>> updateExpirationTemplates(
             @AuthenticationPrincipal StaffUserDetails userDetails,
             @RequestBody List<Map<String, Object>> expirationTemplates) {

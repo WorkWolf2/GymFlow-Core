@@ -34,6 +34,35 @@ public class PaymentReportService {
     private final GymRepository gymRepository;
 
     @Transactional(readOnly = true)
+    public void generateCsvReport(
+            LocalDate from,
+            LocalDate to,
+            PaymentType type,
+            PaymentMethod method,
+            HttpServletResponse response
+    ) throws IOException {
+        UUID gymId = currentGymId();
+        List<Payment> payments = loadFilteredPayments(gymId, from, to, type, method);
+
+        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        List<String> headers = List.of("Data", "Tipo", "Cliente", "Metodo", "Note", "Importo");
+        List<List<String>> rows = payments.stream().map(p -> {
+            String typeStr = p.getType() == PaymentType.EXPENSE ? "Uscita" : "Incasso";
+            String clientName = p.getUser() != null ? p.getUser().getFullName() : "—";
+            String methodStr = translateMethod(p.getMethod());
+            String notesStr = p.getNotes() != null && !p.getNotes().isBlank() ? p.getNotes() : "—";
+            BigDecimal signedAmount = p.getType() == PaymentType.EXPENSE
+                ? p.getAmount().negate()
+                : p.getAmount();
+            String amountStr = String.format(Locale.ITALY, "%.2f", signedAmount);
+            return List.of(p.getPaymentDate().format(dtf), typeStr, clientName, methodStr, notesStr, amountStr);
+        }).toList();
+
+        String filename = String.format("report_incassi_%s_%s.csv", from, to);
+        ReportExportHelper.writeCsv(response, filename, headers, rows);
+    }
+
+    @Transactional(readOnly = true)
     public void generatePdfReport(
             LocalDate from,
             LocalDate to,
@@ -43,17 +72,9 @@ public class PaymentReportService {
     ) throws IOException, DocumentException {
         UUID gymId = currentGymId();
         Gym gym = gymRepository.findById(gymId).orElseThrow();
-        
-        List<Payment> payments = paymentRepository.findByGymAndDateRange(gymId, from, to);
-        
-        // Filter by type
-        if (type != null) {
-            payments = payments.stream().filter(p -> p.getType() == type).toList();
-        }
-        // Filter by method
-        if (method != null) {
-            payments = payments.stream().filter(p -> p.getMethod() == method).toList();
-        }
+        ReportExportHelper.GymHeaderInfo headerInfo = ReportExportHelper.GymHeaderInfo.from(gym);
+
+        List<Payment> payments = loadFilteredPayments(gymId, from, to, type, method);
 
         // Set response headers for PDF download
         response.setContentType("application/pdf");
@@ -62,39 +83,24 @@ public class PaymentReportService {
 
         Document document = new Document(PageSize.A4, 36, 36, 54, 36);
         PdfWriter writer = PdfWriter.getInstance(document, response.getOutputStream());
-        writer.setPageEvent(new PDFHeaderFooter(gym));
+        writer.setPageEvent(new PDFHeaderFooter(headerInfo.name()));
         
         document.open();
         
         // Define beautiful fonts
         Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, new Color(15, 23, 42));
         Font subtitleFont = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, new Color(100, 116, 139));
-        Font gymFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13, new Color(79, 70, 229)); // GymFlow Indigo accent
         Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8.5f, Color.WHITE);
         Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 8.5f, new Color(30, 41, 59));
         Font totalFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9.5f, new Color(15, 23, 42));
         
-        // 1. Header Section (Gym Name and Info)
+        // 1. Header Section (Gym Name and Info from Settings)
         PdfPTable headerTable = new PdfPTable(2);
         headerTable.setWidthPercentage(100);
         headerTable.setSpacingAfter(8f);
-        
-        // Col widths
         headerTable.setWidths(new float[]{1.2f, 0.8f});
         
-        // Gym Cell
-        PdfPCell gymCell = new PdfPCell();
-        gymCell.setBorder(PdfPCell.NO_BORDER);
-        gymCell.addElement(new Paragraph(gym.getName().toUpperCase(), gymFont));
-        if (gym.getAddress() != null) {
-            gymCell.addElement(new Paragraph(gym.getAddress(), subtitleFont));
-        }
-        if (gym.getPhone() != null || gym.getEmail() != null) {
-            String contact = (gym.getPhone() != null ? gym.getPhone() : "") + 
-                             (gym.getPhone() != null && gym.getEmail() != null ? " | " : "") + 
-                             (gym.getEmail() != null ? gym.getEmail() : "");
-            gymCell.addElement(new Paragraph(contact, subtitleFont));
-        }
+        PdfPCell gymCell = ReportExportHelper.buildGymHeaderCell(headerInfo);
         headerTable.addCell(gymCell);
         
         // Title Cell
@@ -239,12 +245,7 @@ public class PaymentReportService {
             pdfTable.addCell(cClient);
             
             // Method
-            String methodStr = switch (p.getMethod()) {
-                case CASH -> "Contanti";
-                case CARD -> "Carta";
-                case TRANSFER -> "Bonifico";
-                case VOUCHER -> "Voucher";
-            };
+            String methodStr = translateMethod(p.getMethod());
             PdfPCell cMethod = new PdfPCell();
             cMethod.setBackgroundColor(rowBg);
             cMethod.setPadding(6.5f);
@@ -305,6 +306,27 @@ public class PaymentReportService {
         document.close();
     }
     
+    private List<Payment> loadFilteredPayments(UUID gymId, LocalDate from, LocalDate to,
+                                               PaymentType type, PaymentMethod method) {
+        List<Payment> payments = paymentRepository.findByGymAndDateRange(gymId, from, to);
+        if (type != null) {
+            payments = payments.stream().filter(p -> p.getType() == type).toList();
+        }
+        if (method != null) {
+            payments = payments.stream().filter(p -> p.getMethod() == method).toList();
+        }
+        return payments;
+    }
+
+    private static String translateMethod(PaymentMethod method) {
+        return switch (method) {
+            case CASH -> "Contanti";
+            case CARD -> "Carta";
+            case TRANSFER -> "Bonifico";
+            case VOUCHER -> "Voucher";
+        };
+    }
+
     private UUID currentGymId() {
         StaffUserDetails details = (StaffUserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         return details.getGymId();
@@ -312,11 +334,11 @@ public class PaymentReportService {
 
     // PDF Page Event Handler for Header & Footer
     private static class PDFHeaderFooter extends PdfPageEventHelper {
-        private final Gym gym;
+        private final String gymName;
         private final Font footerFont = FontFactory.getFont(FontFactory.HELVETICA, 8, new Color(156, 163, 175));
 
-        public PDFHeaderFooter(Gym gym) {
-            this.gym = gym;
+        public PDFHeaderFooter(String gymName) {
+            this.gymName = gymName;
         }
 
         @Override
@@ -332,7 +354,7 @@ public class PaymentReportService {
 
             // Footer text
             String footerText = String.format("%s - Generato il %s", 
-                gym.getName(), 
+                gymName, 
                 LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
             );
             String pageText = String.format("Pagina %d", writer.getPageNumber());

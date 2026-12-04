@@ -21,6 +21,8 @@ public interface NfcTagRepository extends JpaRepository<NfcTag, UUID> {
 
     List<NfcTag> findAllByUserIdAndActiveTrue(UUID userId);
 
+    List<NfcTag> findAllByUserIdAndGymId(UUID userId, UUID gymId);
+
     default Optional<NfcTag> findByUserIdAndActiveTrue(UUID userId) {
         return findFirstByUserIdAndActiveTrueOrderByCreatedAtDesc(userId);
     }

@@ -28,6 +28,14 @@
                     <i data-lucide="chevron-right" class="settings-nav-chevron hidden lg:block w-3.5 h-3.5 ml-auto opacity-40"></i>
                 </button>
 
+                <button type="button" class="settings-nav-btn" data-section="roles">
+                    <span class="settings-nav-icon bg-indigo-500/15 text-indigo-400">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </span>
+                    <span class="settings-nav-label">Ruoli &amp; Permessi</span>
+                    <i data-lucide="chevron-right" class="settings-nav-chevron hidden lg:block w-3.5 h-3.5 ml-auto opacity-40"></i>
+                </button>
+
                 <button type="button" class="settings-nav-btn" data-section="security">
                     <span class="settings-nav-icon bg-amber-500/15 text-amber-400">
                         <i data-lucide="lock" class="w-4 h-4"></i>
@@ -81,6 +89,17 @@
                     <span class="settings-nav-label">Backup</span>
                     <i data-lucide="chevron-right" class="settings-nav-chevron hidden lg:block w-3.5 h-3.5 ml-auto opacity-40"></i>
                 </button>
+
+                <div class="hidden lg:block my-1.5 border-t border-surface-border"></div>
+                <span class="hidden lg:block px-3 pt-1 pb-1 text-[10px] font-bold tracking-wider text-foreground-subtle uppercase select-none">Legale &amp; Privacy</span>
+
+                <button type="button" class="settings-nav-btn" data-section="gdpr">
+                    <span class="settings-nav-icon bg-cyan-500/15 text-cyan-400">
+                        <i data-lucide="scale" class="w-4 h-4"></i>
+                    </span>
+                    <span class="settings-nav-label">Termini &amp; GDPR</span>
+                    <i data-lucide="chevron-right" class="settings-nav-chevron hidden lg:block w-3.5 h-3.5 ml-auto opacity-40"></i>
+                </button>
             </nav>
         </aside>
 
@@ -120,6 +139,29 @@
                             <tr><td colspan="5" class="py-6 text-center text-foreground-muted">Caricamento operatori...</td></tr>
                         </tbody>
                     </table>
+                </div>
+            </section>
+
+            <!-- ===================== RUOLI & PERMESSI ===================== -->
+            <section id="section-roles" class="settings-section hidden card p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border pb-4">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="p-2.5 bg-indigo-500/10 text-indigo-400 rounded-xl shrink-0">
+                            <i data-lucide="key-round" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-base font-semibold text-foreground">Ruoli &amp; Permessi Modulari</h2>
+                            <p class="text-xs text-foreground-muted mt-0.5">Crea ruoli personalizzati e seleziona i permessi granulari per ogni modulo dell'applicazione.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-primary flex items-center gap-2 text-xs py-2 px-3.5 shrink-0" id="add-role-btn">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        Nuovo Ruolo
+                    </button>
+                </div>
+
+                <div id="roles-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="col-span-full py-8 text-center text-xs text-foreground-muted">Caricamento ruoli...</div>
                 </div>
             </section>
 
@@ -205,6 +247,10 @@
                         <div>
                             <label class="block text-xs font-medium text-foreground-muted mb-1" for="asd-affiliation">Affiliazione (EPS / FSN / CONI)</label>
                             <input type="text" id="asd-affiliation" class="input" placeholder="es. Affiliata a CSEN / FIPE" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-foreground-muted mb-1" for="asd-stop-and-go-price">Tariffa Stop &amp; Go (€)</label>
+                            <input type="number" step="0.01" min="0" id="asd-stop-and-go-price" class="input" placeholder="9.90" />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-medium text-foreground-muted mb-1" for="asd-tax-note">Dicitura / Clausola Fiscale Ricevuta</label>
@@ -297,14 +343,33 @@
                             <span class="ml-2.5 text-sm font-medium text-foreground">Abilita Gateway NFC</span>
                         </label>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1" for="nfc-ip">IP Gateway</label>
-                            <input type="text" id="nfc-ip" class="input" placeholder="0.0.0.0" required />
+                            <label class="block text-xs font-medium text-foreground-muted mb-1" for="nfc-ip">IP Gateway / Lettore</label>
+                            <input type="text" id="nfc-ip" class="input" placeholder="192.168.1.100" required />
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1" for="nfc-port">Porta Gateway</label>
+                            <label class="block text-xs font-medium text-foreground-muted mb-1" for="nfc-port">Porta Gateway / Lettore</label>
                             <input type="number" min="1" max="65535" id="nfc-port" class="input" placeholder="2167" required />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-foreground-muted mb-1" for="nfc-relay-seconds">Durata Relè (sec)</label>
+                            <input type="number" min="1" max="30" id="nfc-relay-seconds" class="input" placeholder="3" required />
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-medium text-foreground-muted" for="nfc-bridge-api-key">Chiave API Access Bridge (per palestra)</label>
+                            <span id="nfc-bridge-key-badge" class="hidden text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">Configurata</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-1">
+                                <input type="password" id="nfc-bridge-api-key" class="input pr-10 font-mono text-xs" placeholder="Lascia vuoto per usare la chiave globale o mantenere quella attuale" autocomplete="new-password" />
+                                <button type="button" id="toggle-bridge-key-visibility" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground">
+                                    <i data-lucide="eye" class="w-4 h-4" id="toggle-bridge-key-icon"></i>
+                                </button>
+                            </div>
+                            <button type="button" id="generate-bridge-key-btn" class="btn-ghost text-xs whitespace-nowrap">Genera</button>
                         </div>
                     </div>
                     <div class="pt-4 flex items-center justify-end gap-3 border-t border-surface-border">
@@ -471,6 +536,75 @@
                 </div>
             </section>
 
+            <!-- ===================== TERMINI & GDPR ===================== -->
+            <div id="section-gdpr" class="settings-section hidden space-y-6">
+                <form id="gdpr-form" class="space-y-6">
+                    <!-- Card 1: Conservazione Dati & Contatto Privacy (GDPR) -->
+                    <section class="card p-6 space-y-5">
+                        <div class="flex items-center gap-3 border-b border-surface-border pb-4">
+                            <div class="p-2.5 bg-cyan-500/10 text-cyan-400 rounded-xl shrink-0">
+                                <i data-lucide="scale" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-semibold text-foreground">Conservazione Dati &amp; Contatto Privacy (GDPR)</h2>
+                                <p class="text-xs text-foreground-muted mt-0.5">Configura il contatto del responsabile privacy e le regole di conservazione automatica dei dati personali.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-foreground-muted mb-1" for="gdpr-dpo-email">Email DPO / Contatto Privacy</label>
+                                <input type="email" id="gdpr-dpo-email" class="input" placeholder="privacy@palestra.it" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-foreground-muted mb-1" for="gdpr-retention-days">Giorni Conservazione Dati (Retention)</label>
+                                <input type="number" id="gdpr-retention-days" class="input" min="30" max="3650" value="365" placeholder="365" required />
+                                <p class="text-[11px] text-foreground-muted mt-1">Gli iscritti eliminati (soft-delete) vengono anonimizzati automaticamente dopo N giorni, preservando le ricevute fiscali come richiesto dalla legge.</p>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-info/10 border border-info/25 flex items-start gap-3 text-xs text-foreground-muted">
+                            <i data-lucide="info" class="w-4 h-4 text-info shrink-0 mt-0.5"></i>
+                            <div>
+                                <p class="font-medium text-foreground">Portabilità Dati &amp; Anonimizzazione Automatica Attive</p>
+                                <p class="mt-0.5">È disponibile l'esportazione completa dei dati dell'iscritto in formato portabile (<code class="text-[11px] text-cyan-400">GET /api/users/{id}/export</code>) e il job automatico di anonimizzazione al termine del periodo di conservazione.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Card 2: Termini di Servizio & Informativa GDPR -->
+                    <section class="card p-6 space-y-5">
+                        <div class="flex items-center gap-3 border-b border-surface-border pb-4">
+                            <div class="p-2.5 bg-cyan-500/10 text-cyan-400 rounded-xl shrink-0">
+                                <i data-lucide="file-text" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-semibold text-foreground">Termini di Servizio &amp; Informativa GDPR</h2>
+                                <p class="text-xs text-foreground-muted mt-0.5">Testi legali mostrati agli iscritti e nella pagina pubblica di prenotazione.</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-foreground-muted mb-1" for="gdpr-terms-text">Termini di Servizio</label>
+                                <textarea id="gdpr-terms-text" rows="6" class="input text-xs resize-y" placeholder="Inserisci i Termini e Condizioni di utilizzo dei servizi della palestra (es. regolamento interno, prenotazioni, cancellazioni, norme di accesso e sicurezza)..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-foreground-muted mb-1" for="gdpr-privacy-policy">Informativa Privacy (Art. 13 GDPR)</label>
+                                <textarea id="gdpr-privacy-policy" rows="6" class="input text-xs resize-y" placeholder="Inserisci l'informativa sul trattamento dei dati personali ai sensi del Regolamento UE 2016/679 (finalità, base giuridica, tempi di conservazione, diritti dell'interessato e contatti del Titolare)..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 flex items-center justify-end gap-3 border-t border-surface-border">
+                            <button type="submit" class="btn-primary flex items-center gap-2" id="save-gdpr-btn">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                Salva Termini &amp; GDPR
+                            </button>
+                        </div>
+                    </section>
+                </form>
+            </div>
+
         </div><!-- /content panels -->
     </div><!-- /settings layout -->
 
@@ -522,6 +656,49 @@
                     <button type="submit" class="btn-primary flex items-center gap-2" id="save-staff-btn">
                         <i data-lucide="save" class="w-4 h-4"></i>
                         Salva Operatore
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Gestione Ruoli & Permessi ===== -->
+    <div id="role-modal" role="dialog" aria-modal="true" aria-labelledby="role-modal-title" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-black/60 transition-opacity duration-150">
+        <div class="card w-full max-w-2xl max-h-[90vh] flex flex-col shadow-card border border-surface-border bg-surface p-6 transition-opacity duration-150">
+            <div class="flex items-center justify-between border-b border-surface-border pb-3 mb-4 shrink-0">
+                <h3 class="text-lg font-bold text-foreground" id="role-modal-title">Nuovo Ruolo</h3>
+                <button type="button" class="text-foreground-muted hover:text-foreground p-1 transition-colors" id="close-role-modal-btn" aria-label="Chiudi">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="role-form" class="flex flex-col min-h-0 flex-1 space-y-4">
+                <input type="hidden" id="role-id" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 shrink-0">
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground-muted mb-1" for="role-name">Nome Ruolo *</label>
+                        <input type="text" id="role-name" class="input" maxlength="50" placeholder="es. COORDINATORE" required />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-foreground-muted mb-1" for="role-description">Descrizione</label>
+                        <input type="text" id="role-description" class="input" maxlength="255" placeholder="es. Gestione clienti, abbonamenti e cassa" />
+                    </div>
+                </div>
+
+                <div class="flex flex-col min-h-0 flex-1 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-foreground-muted">Permessi Modulari</span>
+                        <span id="role-selected-count" class="text-[11px] font-medium text-accent tabular-nums">0 selezionati</span>
+                    </div>
+                    <div id="role-permissions-container" class="overflow-y-auto pr-1 space-y-3 min-h-[160px] max-h-[45vh]">
+                        <div class="py-6 text-center text-xs text-foreground-muted">Caricamento catalogo permessi...</div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-surface-border flex items-center justify-end gap-3 shrink-0">
+                    <button type="button" class="btn-ghost" id="cancel-role-modal-btn">Annulla</button>
+                    <button type="submit" class="btn-primary flex items-center gap-2" id="save-role-btn">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        Salva Ruolo
                     </button>
                 </div>
             </form>
@@ -689,31 +866,62 @@
             let expirationTemplates = [];
             let staffUsers = [];
             let staffRoles = [];
+            let rolesList = [];
+            let permissionsCatalog = [];
 
-            const roleDescriptions = {
-                'ADMIN':     'Accesso Completo: Tutte le pagine, incassi, report, configurazioni e gestione operatori.',
-                'RECEPTION': 'Operatore Desk: Accesso a Clienti, Prenotazioni, Abbonamenti, Incassi, Accessi, Email e Report.',
-                'TRAINER':   'Istruttore / Sala: Accesso limitato a Schede Clienti, Dossier e Registro Accessi.'
-            };
+            function escapeHtml(value) {
+                if (value === null || value === undefined) return '';
+                return String(value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function getPermLabel(permName) {
+                const found = permissionsCatalog.find(p => p.name === permName);
+                return found && found.label ? found.label : permName;
+            }
 
             // ── STAFF ─────────────────────────────────────────────────────────
-            function loadStaffRoles() {
-                $.ajax({
-                    url: '/api/staff/roles', type: 'GET',
-                    success: function(roles) {
-                        staffRoles = roles || [];
-                        const select = $('#staff-role');
-                        select.empty();
-                        staffRoles.forEach(r => select.append(`<option value="${r.id}">${r.name}</option>`));
-                        updateRoleDescription();
-                    }
+            function populateStaffRoleSelect() {
+                const select = $('#staff-role');
+                const prevVal = select.val();
+                select.empty();
+                staffRoles.forEach(r => {
+                    const isSys = Boolean(r.isSystem ?? r.system);
+                    const typeLabel = isSys ? 'Sistema' : 'Personalizzato';
+                    const opt = $('<option></option>')
+                        .attr('value', r.id)
+                        .text(`${r.name} (${typeLabel})`);
+                    select.append(opt);
                 });
+                if (prevVal && staffRoles.some(r => String(r.id) === String(prevVal))) {
+                    select.val(prevVal);
+                }
+                updateRoleDescription();
             }
 
             function updateRoleDescription() {
                 const roleObj = staffRoles.find(r => String(r.id) === String($('#staff-role').val()));
-                const roleName = roleObj ? roleObj.name : '';
-                $('#staff-role-desc').text(roleDescriptions[roleName] || 'Permessi associati al ruolo selezionato.');
+                const descEl = $('#staff-role-desc');
+                if (!roleObj) {
+                    descEl.html('<span>Seleziona un ruolo</span>');
+                    return;
+                }
+                const perms = Array.isArray(roleObj.permissions) ? roleObj.permissions : [];
+                const descText = escapeHtml(roleObj.description || 'Permessi associati al ruolo selezionato.');
+                const badgesHtml = perms.length
+                    ? perms.map(p => {
+                        const pName = typeof p === 'string' ? p : (p.name || '');
+                        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-surface border border-surface-border text-[10px] font-medium text-foreground-muted">${escapeHtml(getPermLabel(pName))}</span>`;
+                    }).join('')
+                    : '<span class="text-[10px] text-foreground-subtle">Nessun permesso assegnato</span>';
+                descEl.html(`
+                    <p class="text-foreground font-medium">${descText}</p>
+                    <div class="flex flex-wrap gap-1 mt-1.5">${badgesHtml}</div>
+                `);
             }
             $('#staff-role').change(updateRoleDescription);
 
@@ -743,25 +951,28 @@
                     return;
                 }
                 staffUsers.forEach(u => {
-                    const initials = ((u.firstName?.[0] || '') + (u.lastName?.[0] || '')).toUpperCase() || 'U';
+                    const initials = escapeHtml(((u.firstName?.[0] || '') + (u.lastName?.[0] || '')).toUpperCase() || 'U');
+                    const matchedRole = staffRoles.find(r => String(r.id) === String(u.roleId) || r.name === u.roleName);
+                    const isSysRole = matchedRole ? Boolean(matchedRole.isSystem ?? matchedRole.system) : (u.roleName === 'ADMIN');
                     const roleBadge = u.roleName === 'ADMIN'
                         ? 'bg-accent/15 text-accent border-accent/30'
-                        : u.roleName === 'RECEPTION'
-                            ? 'bg-warning/15 text-warning border-warning/30'
-                            : 'bg-success/15 text-success border-success/30';
+                        : isSysRole
+                            ? 'bg-sky-500/15 text-sky-400 border-sky-500/30'
+                            : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
                     const statusBadge = u.active
                         ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-success/10 text-success">Attivo</span>'
                         : '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-danger/10 text-danger">Disattivato</span>';
+                    const displayName = escapeHtml(u.fullName || ((u.firstName || '') + ' ' + (u.lastName || '')).trim());
                     tbody.append(`
                         <tr class="hover:bg-surface-hover/30 transition-colors">
                             <td class="py-3 px-3">
                                 <div class="flex items-center gap-2.5">
                                     <div class="w-7 h-7 rounded-full bg-accent/10 text-accent flex items-center justify-center font-bold text-xs shrink-0">${initials}</div>
-                                    <p class="font-medium text-foreground">${u.fullName || (u.firstName + ' ' + (u.lastName || ''))}</p>
+                                    <p class="font-medium text-foreground">${displayName}</p>
                                 </div>
                             </td>
-                            <td class="py-3 px-3 text-foreground-muted font-mono text-[11px]">${u.email}</td>
-                            <td class="py-3 px-3"><span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${roleBadge}">${u.roleName}</span></td>
+                            <td class="py-3 px-3 text-foreground-muted font-mono text-[11px]">${escapeHtml(u.email)}</td>
+                            <td class="py-3 px-3"><span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${roleBadge}">${escapeHtml(u.roleName)}</span></td>
                             <td class="py-3 px-3">${statusBadge}</td>
                             <td class="py-3 px-3 text-right">
                                 <div class="flex items-center justify-end gap-1.5">
@@ -859,6 +1070,333 @@
                 });
             });
 
+            // ── RUOLI & PERMESSI ──────────────────────────────────────────────
+            const MODULE_ORDER = ['DASHBOARD', 'CLIENTI', 'ABBONAMENTI', 'PAGAMENTI', 'ACCESSI', 'REPORT', 'SISTEMA'];
+            const MODULE_LABELS = {
+                DASHBOARD: 'Dashboard',
+                CLIENTI: 'Clienti',
+                ABBONAMENTI: 'Abbonamenti',
+                PAGAMENTI: 'Pagamenti & Cassa',
+                ACCESSI: 'Accessi & Tornelli',
+                REPORT: 'Report & Statistiche',
+                SISTEMA: 'Sistema & Impostazioni'
+            };
+
+            function loadPermissionsCatalog() {
+                return $.ajax({
+                    url: '/api/roles/permissions',
+                    type: 'GET',
+                    success: function(perms) {
+                        permissionsCatalog = Array.isArray(perms) ? perms : [];
+                        updateRoleDescription();
+                        renderRolesList();
+                    },
+                    error: function(xhr) {
+                        if (xhr.status !== 403) {
+                            $('#role-permissions-container').html('<div class="py-4 text-center text-xs text-danger">Errore nel caricamento del catalogo permessi.</div>');
+                        }
+                    }
+                });
+            }
+
+            function loadRoles() {
+                $('#roles-list').html('<div class="col-span-full py-8 text-center text-xs text-foreground-muted">Caricamento ruoli...</div>');
+                return $.ajax({
+                    url: '/api/roles',
+                    type: 'GET',
+                    success: function(roles) {
+                        rolesList = Array.isArray(roles) ? roles : [];
+                        staffRoles = rolesList;
+                        populateStaffRoleSelect();
+                        renderRolesList();
+                        renderStaffTable();
+                    },
+                    error: function(xhr) {
+                        if (xhr.status === 403) {
+                            $('[data-section="roles"]').addClass('hidden');
+                            $('#section-roles').addClass('hidden');
+                            if ($('[data-section="roles"]').hasClass('active')) {
+                                activateSection('security');
+                            }
+                        } else {
+                            $('#roles-list').html('<div class="col-span-full py-8 text-center text-xs text-danger">Errore nel caricamento dei ruoli.</div>');
+                            showToast('Errore nel caricamento dei ruoli', 'danger');
+                        }
+                    }
+                });
+            }
+
+            function renderRolesList() {
+                const container = $('#roles-list');
+                if (!container.length) return;
+                container.empty();
+                if (!rolesList.length) {
+                    container.html('<div class="col-span-full py-8 text-center text-xs text-foreground-muted">Nessun ruolo configurato.</div>');
+                    return;
+                }
+
+                rolesList.forEach(r => {
+                    const isSys = Boolean(r.isSystem ?? r.system);
+                    const perms = Array.isArray(r.permissions) ? r.permissions : [];
+                    const permNames = perms.map(p => typeof p === 'string' ? p : (p.name || ''));
+                    const assignedCount = Number(r.assignedUsersCount ?? 0);
+
+                    const typeBadge = isSys
+                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-accent/15 text-accent border border-accent/30">Sistema</span>'
+                        : '<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Personalizzato</span>';
+
+                    const permPills = permNames.length
+                        ? permNames.map(pName => `<span class="inline-flex items-center px-2 py-0.5 rounded bg-surface-hover/60 border border-surface-border text-[10px] font-medium text-foreground-muted">${escapeHtml(getPermLabel(pName))}</span>`).join('')
+                        : '<span class="text-[11px] text-foreground-subtle italic">Nessun permesso</span>';
+
+                    let actionsHtml = '';
+                    if (isSys) {
+                        actionsHtml = `
+                            <span class="inline-flex items-center gap-1 text-[11px] text-foreground-subtle" title="I ruoli di sistema non sono modificabili">
+                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                Sola lettura
+                            </span>`;
+                    } else {
+                        const deleteDisabled = assignedCount > 0;
+                        const deleteBtnClass = deleteDisabled
+                            ? 'btn-ghost py-1 px-2 text-xs flex items-center gap-1 text-foreground-subtle opacity-50 cursor-not-allowed'
+                            : 'btn-ghost delete-role-btn py-1 px-2 text-xs flex items-center gap-1 text-danger hover:bg-danger/10';
+                        const deleteTitle = deleteDisabled
+                            ? `Impossibile eliminare: assegnato a ${assignedCount} operator${assignedCount === 1 ? 'e' : 'i'}`
+                            : 'Elimina ruolo';
+                        actionsHtml = `
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" class="btn-ghost edit-role-btn py-1 px-2 text-xs flex items-center gap-1 text-foreground-muted hover:text-foreground" data-id="${r.id}">
+                                    <i data-lucide="edit-2" class="w-3.5 h-3.5"></i> Modifica
+                                </button>
+                                <button type="button" class="${deleteBtnClass}" data-id="${r.id}" ${deleteDisabled ? 'disabled' : ''} title="${escapeHtml(deleteTitle)}">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Elimina
+                                </button>
+                            </div>`;
+                    }
+
+                    container.append(`
+                        <div class="rounded-xl border border-surface-border bg-surface-hover/20 p-4 flex flex-col justify-between gap-3">
+                            <div class="space-y-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h3 class="text-sm font-bold text-foreground truncate">${escapeHtml(r.name)}</h3>
+                                            ${typeBadge}
+                                        </div>
+                                        <p class="text-xs text-foreground-muted mt-1">${escapeHtml(r.description || 'Nessuna descrizione.')}</p>
+                                    </div>
+                                    <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface border border-surface-border text-[10px] font-semibold text-foreground-muted tabular-nums" title="Operatori assegnati">
+                                        <i data-lucide="users" class="w-3 h-3"></i>
+                                        ${assignedCount}
+                                    </span>
+                                </div>
+                                <div class="space-y-1">
+                                    <p class="text-[10px] font-semibold uppercase tracking-wider text-foreground-subtle tabular-nums">Permessi (${permNames.length})</p>
+                                    <div class="flex flex-wrap gap-1">${permPills}</div>
+                                </div>
+                            </div>
+                            <div class="pt-2.5 border-t border-surface-border/70 flex items-center justify-between gap-2">
+                                <span class="text-[11px] text-foreground-subtle tabular-nums">${assignedCount} operator${assignedCount === 1 ? 'e' : 'i'} assegnat${assignedCount === 1 ? 'o' : 'i'}</span>
+                                ${actionsHtml}
+                            </div>
+                        </div>
+                    `);
+                });
+                if (window.lucide) lucide.createIcons();
+            }
+
+            function updateSelectedPermsCount() {
+                const count = $('.role-perm-checkbox:checked').length;
+                $('#role-selected-count').text(`${count} selezionat${count === 1 ? 'o' : 'i'}`);
+            }
+
+            function syncModuleToggle(moduleKey) {
+                const boxes = $(`.role-perm-checkbox[data-module="${moduleKey}"]`);
+                const checkedCount = boxes.filter(':checked').length;
+                const toggle = $(`.module-select-all[data-module="${moduleKey}"]`);
+                if (!toggle.length || !boxes.length) return;
+                toggle.prop('checked', checkedCount === boxes.length);
+                toggle.prop('indeterminate', checkedCount > 0 && checkedCount < boxes.length);
+            }
+
+            function renderPermissionGroups(selectedPerms = []) {
+                const container = $('#role-permissions-container');
+                container.empty();
+                if (!permissionsCatalog.length) {
+                    container.html('<div class="py-6 text-center text-xs text-foreground-muted">Nessun permesso disponibile nel catalogo.</div>');
+                    updateSelectedPermsCount();
+                    return;
+                }
+
+                const selectedSet = new Set(selectedPerms.map(p => typeof p === 'string' ? p : (p.name || '')));
+                const grouped = {};
+                permissionsCatalog.forEach(p => {
+                    const mod = (p.module || 'ALTRO').toUpperCase();
+                    if (!grouped[mod]) grouped[mod] = [];
+                    grouped[mod].push(p);
+                });
+
+                const orderedModules = [
+                    ...MODULE_ORDER.filter(m => grouped[m]),
+                    ...Object.keys(grouped).filter(m => !MODULE_ORDER.includes(m)).sort()
+                ];
+
+                orderedModules.forEach(mod => {
+                    const perms = grouped[mod];
+                    const modLabel = MODULE_LABELS[mod] || mod;
+                    const itemsHtml = perms.map(p => {
+                        const checked = selectedSet.has(p.name) ? 'checked' : '';
+                        return `
+                            <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-hover/40 cursor-pointer transition-colors">
+                                <input type="checkbox" class="checkbox role-perm-checkbox mt-0.5 shrink-0" value="${escapeHtml(p.name)}" data-module="${escapeHtml(mod)}" ${checked} />
+                                <div class="min-w-0">
+                                    <p class="text-xs font-medium text-foreground">${escapeHtml(p.label || p.name)}</p>
+                                    ${p.description ? `<p class="text-[11px] text-foreground-subtle leading-snug">${escapeHtml(p.description)}</p>` : ''}
+                                </div>
+                            </label>`;
+                    }).join('');
+
+                    container.append(`
+                        <div class="rounded-xl border border-surface-border bg-surface-hover/15 p-3 space-y-2">
+                            <div class="flex items-center justify-between border-b border-surface-border/60 pb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-foreground">${escapeHtml(modLabel)}</span>
+                                <label class="flex items-center gap-1.5 text-[11px] font-medium text-accent cursor-pointer select-none">
+                                    <input type="checkbox" class="checkbox module-select-all" data-module="${escapeHtml(mod)}" />
+                                    <span>Seleziona tutto</span>
+                                </label>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${itemsHtml}</div>
+                        </div>
+                    `);
+                    syncModuleToggle(mod);
+                });
+                updateSelectedPermsCount();
+            }
+
+            $(document).on('change', '.module-select-all', function() {
+                const mod = $(this).data('module');
+                const checked = $(this).is(':checked');
+                $(`.role-perm-checkbox[data-module="${mod}"]`).prop('checked', checked);
+                updateSelectedPermsCount();
+            });
+
+            $(document).on('change', '.role-perm-checkbox', function() {
+                syncModuleToggle($(this).data('module'));
+                updateSelectedPermsCount();
+            });
+
+            function openRoleModal(title, role = null) {
+                $('#role-modal-title').text(title);
+                if ($('#role-form')[0]) $('#role-form')[0].reset();
+                if (role) {
+                    $('#role-id').val(role.id || '');
+                    $('#role-name').val(role.name || '');
+                    $('#role-description').val(role.description || '');
+                    renderPermissionGroups(Array.isArray(role.permissions) ? role.permissions : []);
+                } else {
+                    $('#role-id').val('');
+                    renderPermissionGroups([]);
+                }
+                $('#role-modal').removeClass('hidden').addClass('flex opacity-0');
+                setTimeout(() => $('#role-modal').addClass('opacity-100'), 10);
+            }
+
+            function closeRoleModal() {
+                $('#role-modal').removeClass('opacity-100').addClass('opacity-0');
+                setTimeout(() => $('#role-modal').removeClass('flex').addClass('hidden'), 150);
+            }
+
+            $('#add-role-btn').click(() => {
+                if (!permissionsCatalog.length) {
+                    loadPermissionsCatalog().always(() => openRoleModal('Nuovo Ruolo'));
+                } else {
+                    openRoleModal('Nuovo Ruolo');
+                }
+            });
+            $('#close-role-modal-btn, #cancel-role-modal-btn').click(closeRoleModal);
+            $('#role-modal').click(function(e) { if (e.target === this) closeRoleModal(); });
+
+            $(document).on('click', '.edit-role-btn', function() {
+                const role = rolesList.find(r => String(r.id) === String($(this).data('id')));
+                if (!role) return;
+                if (!permissionsCatalog.length) {
+                    loadPermissionsCatalog().always(() => openRoleModal('Modifica Ruolo', role));
+                } else {
+                    openRoleModal('Modifica Ruolo', role);
+                }
+            });
+
+            $(document).on('click', '.delete-role-btn', function() {
+                const id = $(this).data('id');
+                const role = rolesList.find(r => String(r.id) === String(id));
+                const name = role ? role.name : 'questo ruolo';
+                showConfirm({
+                    title: `Eliminare il ruolo "${name}"?`,
+                    text: 'Questa operazione è irreversibile.',
+                    confirmButtonText: 'Sì, elimina',
+                    isDanger: true
+                }).then(ok => {
+                    if (!ok) return;
+                    $.ajax({
+                        url: `/api/roles/${id}`,
+                        type: 'DELETE',
+                        success: function() {
+                            showToast('Ruolo eliminato', 'success');
+                            loadRoles();
+                        },
+                        error: function(xhr) {
+                            const msg = xhr.responseJSON?.detail || xhr.responseJSON?.message || 'Errore durante l\'eliminazione del ruolo';
+                            showToast(msg, 'danger');
+                        }
+                    });
+                });
+            });
+
+            $('#role-form').submit(function(e) {
+                e.preventDefault();
+                const id = $('#role-id').val();
+                const selectedPermissions = $('.role-perm-checkbox:checked').map(function() {
+                    return $(this).val();
+                }).get();
+                const payload = {
+                    name: $('#role-name').val().trim(),
+                    description: $('#role-description').val().trim(),
+                    permissions: selectedPermissions
+                };
+                if (!payload.name) {
+                    showToast('Inserisci il nome del ruolo', 'warning');
+                    return;
+                }
+                if (selectedPermissions.length === 0) {
+                    showToast('Seleziona almeno un permesso', 'warning');
+                    return;
+                }
+                const isNew = !id;
+                $('#save-role-btn').prop('disabled', true).html('<div class="w-4 h-4 border-2 border-surface border-t-transparent rounded-full animate-spin"></div> Salvataggio...');
+                $.ajax({
+                    url: isNew ? '/api/roles' : `/api/roles/${id}`,
+                    type: isNew ? 'POST' : 'PUT',
+                    contentType: 'application/json',
+                    data: JSON.stringify(payload),
+                    success: function() {
+                        showToast(isNew ? 'Ruolo creato!' : 'Ruolo aggiornato!', 'success');
+                        closeRoleModal();
+                        loadRoles();
+                    },
+                    error: function(xhr) {
+                        const fields = xhr.responseJSON?.fields;
+                        const fieldMsg = fields ? Object.values(fields)[0] : null;
+                        const msg = fieldMsg || xhr.responseJSON?.detail || xhr.responseJSON?.message || (isNew ? 'Errore creazione ruolo' : 'Errore aggiornamento ruolo');
+                        showToast(msg, 'danger');
+                    },
+                    complete: function() {
+                        $('#save-role-btn').prop('disabled', false).html('<i data-lucide="save" class="w-4 h-4"></i> Salva Ruolo');
+                        if (window.lucide) lucide.createIcons();
+                    }
+                });
+            });
+
             // ── SETTINGS: load all ────────────────────────────────────────────
             function loadAllSettings() {
                 $.ajax({
@@ -870,6 +1408,7 @@
                         $('#asd-vat-number').val(data.asdVatNumber || '');
                         $('#asd-rasd-number').val(data.asdRasdNumber || '');
                         $('#asd-affiliation').val(data.asdAffiliation || '');
+                        $('#asd-stop-and-go-price').val(data.stopAndGoPrice != null ? data.stopAndGoPrice : '9.90');
                         $('#asd-tax-note').val(data.receiptTaxNote || '');
 
                         const bookingColor = /^#[0-9a-fA-F]{6}$/.test(data.publicBookingAccentColor || '')
@@ -879,6 +1418,9 @@
                         $('#nfc-enabled').prop('checked', data.nfcEnabled || false);
                         $('#nfc-ip').val(data.nfcIp || '0.0.0.0');
                         $('#nfc-port').val(data.nfcPort || 2167);
+                        $('#nfc-relay-seconds').val(data.nfcRelaySeconds || 3);
+                        $('#nfc-bridge-api-key').val('');
+                        $('#nfc-bridge-key-badge').toggleClass('hidden', !data.bridgeApiKey);
 
                         const pinEnabled = Boolean(data.pinEnabled);
                         $('#pin-enabled').prop('checked', pinEnabled);
@@ -893,6 +1435,11 @@
                             $('#pin-code').attr('placeholder', 'es. 0707');
                             $('#pin-hint').text('Inserisci un PIN a 4 cifre (es. 0707).');
                         }
+
+                        $('#gdpr-dpo-email').val(data.gdprDpoEmail || '');
+                        $('#gdpr-retention-days').val(data.gdprRetentionDays != null ? data.gdprRetentionDays : 365);
+                        $('#gdpr-terms-text').val(data.gdprTermsText || '');
+                        $('#gdpr-privacy-policy').val(data.gdprPrivacyPolicy || '');
                     },
                     error: function() { showToast('Errore nel caricamento impostazioni', 'danger'); }
                 });
@@ -1019,11 +1566,14 @@
             // ── ASD FORM ──────────────────────────────────────────────────────
             $('#asd-form').submit(function(e) {
                 e.preventDefault();
+                const stopGoRaw = parseFloat($('#asd-stop-and-go-price').val());
                 const payload = {
                     asdName: $('#asd-name').val().trim(), asdLegalAddress: $('#asd-legal-address').val().trim(),
                     asdFiscalCode: $('#asd-fiscal-code').val().trim().toUpperCase(),
                     asdVatNumber: $('#asd-vat-number').val().trim(), asdRasdNumber: $('#asd-rasd-number').val().trim(),
-                    asdAffiliation: $('#asd-affiliation').val().trim(), receiptTaxNote: $('#asd-tax-note').val().trim()
+                    asdAffiliation: $('#asd-affiliation').val().trim(),
+                    stopAndGoPrice: !isNaN(stopGoRaw) && stopGoRaw >= 0 ? stopGoRaw : 9.90,
+                    receiptTaxNote: $('#asd-tax-note').val().trim()
                 };
                 $('#asd-save-btn').prop('disabled', true).html('<div class="w-4 h-4 border-2 border-surface border-t-transparent rounded-full animate-spin"></div> Salvataggio...');
                 $.ajax({ url: '/api/gym/settings', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload),
@@ -1034,9 +1584,32 @@
             });
 
             // ── NFC FORM ──────────────────────────────────────────────────────
+            $('#toggle-bridge-key-visibility').click(function() {
+                const inp = $('#nfc-bridge-api-key'), isPwd = inp.attr('type') === 'password';
+                inp.attr('type', isPwd ? 'text' : 'password');
+                $('#toggle-bridge-key-icon').replaceWith(`<i data-lucide="${isPwd ? 'eye-off' : 'eye'}" class="w-4 h-4" id="toggle-bridge-key-icon"></i>`);
+                if (window.lucide) lucide.createIcons();
+            });
+            $('#generate-bridge-key-btn').click(function() {
+                const bytes = new Uint8Array(24);
+                crypto.getRandomValues(bytes);
+                const key = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+                $('#nfc-bridge-api-key').attr('type', 'text').val(key);
+                $('#toggle-bridge-key-icon').replaceWith('<i data-lucide="eye-off" class="w-4 h-4" id="toggle-bridge-key-icon"></i>');
+                if (window.lucide) lucide.createIcons();
+            });
             $('#nfc-form').submit(function(e) {
                 e.preventDefault();
-                const payload = { nfcEnabled: $('#nfc-enabled').is(':checked'), nfcIp: $('#nfc-ip').val(), nfcPort: parseInt($('#nfc-port').val(), 10) };
+                const payload = {
+                    nfcEnabled: $('#nfc-enabled').is(':checked'),
+                    nfcIp: ($('#nfc-ip').val() || '').trim(),
+                    nfcPort: parseInt($('#nfc-port').val(), 10),
+                    nfcRelaySeconds: parseInt($('#nfc-relay-seconds').val(), 10) || 3
+                };
+                const bridgeKey = ($('#nfc-bridge-api-key').val() || '').trim();
+                if (bridgeKey) {
+                    payload.bridgeApiKey = bridgeKey;
+                }
                 $('#nfc-save-btn').prop('disabled', true).html('<div class="w-4 h-4 border-2 border-surface border-t-transparent rounded-full animate-spin"></div> Salvataggio...');
                 $.ajax({ url: '/api/gym/settings', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload),
                     success: function() { showToast('Impostazioni NFC salvate!', 'success'); loadAllSettings(); },
@@ -1072,6 +1645,41 @@
                     },
                     error: function() { showToast('Errore nel salvataggio impostazioni PIN', 'danger'); },
                     complete: function() { $('#pin-save-btn').prop('disabled', false).html('<i data-lucide="save" class="w-4 h-4"></i> Salva PIN'); if (window.lucide) lucide.createIcons(); }
+                });
+            });
+
+            // ── GDPR & TERMINI FORM ───────────────────────────────────────────
+            $('#gdpr-form').submit(function(e) {
+                e.preventDefault();
+                const retentionRaw = parseInt($('#gdpr-retention-days').val(), 10);
+                if (isNaN(retentionRaw) || retentionRaw < 30 || retentionRaw > 3650) {
+                    showToast('I giorni di conservazione devono essere compresi tra 30 e 3650', 'warning');
+                    return;
+                }
+                const payload = {
+                    gdprDpoEmail: ($('#gdpr-dpo-email').val() || '').trim(),
+                    gdprRetentionDays: retentionRaw,
+                    gdprTermsText: ($('#gdpr-terms-text').val() || '').trim(),
+                    gdprPrivacyPolicy: ($('#gdpr-privacy-policy').val() || '').trim()
+                };
+                $('#save-gdpr-btn').prop('disabled', true).html('<div class="w-4 h-4 border-2 border-surface border-t-transparent rounded-full animate-spin"></div> Salvataggio...');
+                $.ajax({
+                    url: '/api/gym/settings',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(payload),
+                    success: function() {
+                        showToast('Impostazioni Termini & GDPR salvate con successo!', 'success');
+                        loadAllSettings();
+                    },
+                    error: function(xhr) {
+                        const msg = xhr.responseJSON?.detail || xhr.responseJSON?.message || 'Errore nel salvataggio impostazioni GDPR';
+                        showToast(msg, 'danger');
+                    },
+                    complete: function() {
+                        $('#save-gdpr-btn').prop('disabled', false).html('<i data-lucide="save" class="w-4 h-4"></i> Salva Termini &amp; GDPR');
+                        if (window.lucide) lucide.createIcons();
+                    }
                 });
             });
 
@@ -1241,7 +1849,8 @@
             function showToast(message, type = 'success') { return window.showToast(message, type); }
 
             // ── Init ──────────────────────────────────────────────────────────
-            loadStaffRoles();
+            loadPermissionsCatalog();
+            loadRoles();
             loadStaffUsers();
             loadAllSettings();
             loadBackupStatus();

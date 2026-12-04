@@ -22,6 +22,7 @@ import java.util.UUID;
 public class StaffUserController {
 
     private final StaffUserService staffUserService;
+    private final RoleService roleService;
 
     @GetMapping
     public ResponseEntity<List<StaffUserResponse>> list(@AuthenticationPrincipal StaffUserDetails userDetails) {
@@ -29,8 +30,8 @@ public class StaffUserController {
     }
 
     @GetMapping("/roles")
-    public ResponseEntity<List<RoleResponse>> listRoles() {
-        return ResponseEntity.ok(staffUserService.listRoles());
+    public ResponseEntity<List<RoleResponse>> listRoles(@AuthenticationPrincipal StaffUserDetails userDetails) {
+        return ResponseEntity.ok(roleService.listAvailableForGym(userDetails.getGymId()));
     }
 
     @PostMapping
@@ -48,7 +49,7 @@ public class StaffUserController {
         @PathVariable UUID id,
         @Valid @RequestBody StaffUserRequest request
     ) {
-        return ResponseEntity.ok(staffUserService.update(id, userDetails.getGymId(), request));
+        return ResponseEntity.ok(staffUserService.update(id, userDetails.getGymId(), userDetails.getUserId(), request));
     }
 
     @DeleteMapping("/{id}")
@@ -56,7 +57,7 @@ public class StaffUserController {
         @AuthenticationPrincipal StaffUserDetails userDetails,
         @PathVariable UUID id
     ) {
-        staffUserService.delete(id, userDetails.getGymId());
+        staffUserService.delete(id, userDetails.getGymId(), userDetails.getUserId());
         return ResponseEntity.noContent().build();
     }
 }

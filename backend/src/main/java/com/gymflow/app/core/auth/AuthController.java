@@ -5,8 +5,10 @@ import com.gymflow.app.core.staff.StaffUser;
 import com.gymflow.app.core.auth.dto.LoginRequest;
 import com.gymflow.app.core.auth.dto.AuthResponse;
 import com.gymflow.app.core.staff.StaffUserRepository;
+import io.jsonwebtoken.JwtException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -50,19 +52,36 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refresh(@RequestHeader("Authorization") String bearerToken) {
-        String token = bearerToken.substring(7);
-        String email = jwtService.extractUsername(token);
-
-        StaffUser staffUser = staffUserRepository.findByEmailIgnoreCaseAndActiveTrue(email)
-            .orElseThrow();
-        StaffUserDetails userDetails = new StaffUserDetails(staffUser);
-
-        if (jwtService.isTokenValid(token, userDetails)) {
-            String newAccess = jwtService.generateToken(userDetails);
-            String newRefresh = jwtService.generateRefreshToken(userDetails);
-            return ResponseEntity.ok(AuthResponse.of(newAccess, newRefresh, jwtService.getExpirationMs(), userDetails, staffUser.getFullName()));
+    public ResponseEntity<AuthResponse> refresh(
+        @RequestHeader(value = "Authorization", required = false) String bearerToken
+    ) {
+        if (bearerToken == null || !bearerToken.startsWith("Bearer ") || bearerToken.length() <= 7) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        return ResponseEntity.status(401).build();
+
+        String token = bearerToken.substring(7).trim();
+        try {
+            if (!jwtService.isRefreshToken(token)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            String email = jwtService.extractUsername(token);
+            StaffUser staffUser = staffUserRepository.findByEmailIgnoreCaseAndActiveTrue(email)
+                .orElse(null);
+            if (staffUser == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            StaffUserDetails userDetails = new StaffUserDetails(staffUser);
+            if (jwtService.isTokenValid(token, userDetails)) {
+                String newAccess = jwtService.generateToken(userDetails);
+                String newRefresh = jwtService.generateRefreshToken(userDetails);
+                return ResponseEntity.ok(AuthResponse.of(newAccess, newRefresh, jwtService.getExpirationMs(), userDetails, staffUser.getFullName()));
+            }
+        } catch (JwtException | IllegalArgumentException ex) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 }

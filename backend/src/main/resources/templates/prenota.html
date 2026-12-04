@@ -466,9 +466,19 @@
     </main>
 
     <!-- Footer -->
-    <footer class="mt-8 border-t border-surface-border py-6 px-4 lg:px-6 text-center text-xs text-foreground-subtle max-w-2xl lg:max-w-3xl mx-auto w-full">
+    <footer class="mt-8 border-t border-surface-border py-6 px-4 lg:px-6 text-center text-xs text-foreground-subtle max-w-2xl lg:max-w-3xl mx-auto w-full space-y-2.5">
         <p class="font-semibold text-foreground-muted text-sm" id="gym-name-footer">GymFlow</p>
-        <p class="text-xs text-foreground-subtle mt-1">Powered by <a href="https://github.com/WorkWolf2" class="text-foreground-muted hover:text-accent transition-colors">GymFlow System</a> &bull; Prenotazioni Aperte al Pubblico</p>
+        <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs">
+            <button type="button" id="open-terms-modal-btn" class="text-foreground-muted hover:text-accent underline underline-offset-4 transition-colors cursor-pointer">
+                Termini di Servizio
+            </button>
+            <span aria-hidden="true" class="text-surface-border">&bull;</span>
+            <button type="button" id="open-gdpr-modal-btn" class="text-foreground-muted hover:text-accent underline underline-offset-4 transition-colors cursor-pointer">
+                Informativa Privacy &amp; GDPR
+            </button>
+        </div>
+        <p id="footer-privacy-contact" class="text-[11px] text-foreground-subtle hidden"></p>
+        <p class="text-xs text-foreground-subtle">Powered by <a href="https://github.com/WorkWolf2" class="text-foreground-muted hover:text-accent transition-colors">GymFlow System</a> &bull; Prenotazioni Aperte al Pubblico</p>
     </footer>
 
     <!-- ========================================== -->
@@ -525,6 +535,32 @@
 
     <!-- Toast Notification Container -->
     <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-sm pointer-events-none space-y-2"></div>
+
+    <!-- Legal Modal (Termini di Servizio & GDPR) -->
+    <div id="legal-modal" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title" class="fixed inset-0 z-50 bg-background/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-lg rounded-xl bg-surface border border-surface-border shadow-2xl animate-pop-in overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-accent-muted text-accent flex items-center justify-center shrink-0">
+                        <i data-lucide="scale" class="w-4 h-4"></i>
+                    </div>
+                    <h3 id="legal-modal-title" class="text-sm font-semibold text-foreground truncate">Documento Legale</h3>
+                </div>
+                <button type="button" id="close-legal-modal-btn" aria-label="Chiudi" class="p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-3">
+                <div id="legal-modal-body" class="text-xs leading-relaxed text-foreground-muted whitespace-pre-wrap break-words"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-surface-border bg-background/40 flex items-center justify-between gap-3">
+                <span id="legal-modal-contact" class="text-[11px] text-foreground-subtle truncate"></span>
+                <button type="button" id="legal-modal-ok-btn" class="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer shrink-0">
+                    Chiudi
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- ========================================== -->
     <!-- INTERACTIVE SCRIPT                         -->
@@ -701,6 +737,10 @@
                         }
                         if (data && data.bookingAccentColor) {
                             applyAccentTheme(data.bookingAccentColor);
+                        }
+                        const contactEmail = data && (data.gdprDpoEmail || data.email);
+                        if (contactEmail) {
+                            $('#footer-privacy-contact').text(`Contatto Privacy: ${contactEmail}`).removeClass('hidden');
                         }
                     },
                     error: function() {
@@ -1157,6 +1197,50 @@
                 updateStepper();
 
                 window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            function openLegalModal(type) {
+                const gymName = (gymInfo && gymInfo.name) ? gymInfo.name : 'la Palestra';
+                const contactEmail = (gymInfo && (gymInfo.gdprDpoEmail || gymInfo.email)) ? (gymInfo.gdprDpoEmail || gymInfo.email) : null;
+                let title = '';
+                let body = '';
+
+                if (type === 'terms') {
+                    title = 'Termini di Servizio';
+                    body = (gymInfo && gymInfo.gdprTermsText) ? gymInfo.gdprTermsText :
+                        `Termini e Condizioni del servizio di prenotazione di ${gymName}:\n\n` +
+                        `1. Oggetto: Il servizio consente di prenotare una fascia oraria di accesso/allenamento presso ${gymName}.\n` +
+                        `2. Validità della prenotazione: La prenotazione è nominativa e valida esclusivamente per la data e la fascia oraria selezionate.\n` +
+                        `3. Cancellazioni e ritardi: In caso di impossibilità a partecipare, si prega di avvisare tempestivamente la segreteria della struttura.\n` +
+                        `4. Regolamento interno: L'accesso alla struttura resta subordinato al rispetto del regolamento interno e ai requisiti di idoneità/tesseramento vigenti.`;
+                } else {
+                    title = 'Informativa Privacy & GDPR (Art. 13 Reg. UE 2016/679)';
+                    body = (gymInfo && gymInfo.gdprPrivacyPolicy) ? gymInfo.gdprPrivacyPolicy :
+                        `Informativa sul trattamento dei dati personali ai sensi dell'Art. 13 del Regolamento (UE) 2016/679 (GDPR):\n\n` +
+                        `• Titolare del trattamento: ${gymName}` + (gymInfo && gymInfo.address ? ` (${gymInfo.address})` : '') + `.\n` +
+                        `• Dati raccolti e finalità: Nome, numero di telefono, eventuale email e note sono trattati esclusivamente per gestire la prenotazione richiesta e le comunicazioni operative correlate (Art. 6.1.b GDPR).\n` +
+                        `• Conservazione: I dati vengono conservati per il tempo necessario all'erogazione del servizio e, in caso di cancellazione dell'anagrafica, anonimizzati automaticamente al termine del periodo di retention configurato, fatti salvi gli obblighi di legge.\n` +
+                        `• Diritti dell'interessato: È possibile esercitare i diritti di accesso, portabilità (export), rettifica e cancellazione (Artt. 15–20 GDPR) contattando il Titolare.` +
+                        (contactEmail ? `\n• Contatto Privacy / DPO: ${contactEmail}` : '');
+                }
+
+                $('#legal-modal-title').text(title);
+                $('#legal-modal-body').text(body);
+                $('#legal-modal-contact').text(contactEmail ? `Privacy: ${contactEmail}` : '');
+                $('#legal-modal').removeClass('hidden');
+                if (window.lucide) lucide.createIcons();
+            }
+
+            $('#open-terms-modal-btn').click(() => openLegalModal('terms'));
+            $('#open-gdpr-modal-btn').click(() => openLegalModal('gdpr'));
+            $('#close-legal-modal-btn, #legal-modal-ok-btn').click(() => $('#legal-modal').addClass('hidden'));
+            $('#legal-modal').click(function(e) {
+                if (e.target === this) $('#legal-modal').addClass('hidden');
+            });
+            $(document).on('keydown', function(e) {
+                if (e.key === 'Escape' && !$('#legal-modal').hasClass('hidden')) {
+                    $('#legal-modal').addClass('hidden');
+                }
             });
         });
     </script>

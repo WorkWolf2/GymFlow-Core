@@ -23,6 +23,17 @@ public interface MedicalCertificateRepository extends JpaRepository<MedicalCerti
         """)
     List<MedicalCertificate> findActiveByUser(@Param("userId") UUID userId);
 
+    @Query("""
+        SELECT mc FROM MedicalCertificate mc
+        WHERE mc.user.id = :userId
+          AND mc.user.gym.id = :gymId
+          AND mc.deletedAt IS NULL
+        ORDER BY mc.expiryDate DESC
+        """)
+    List<MedicalCertificate> findActiveByUserAndGymId(@Param("userId") UUID userId, @Param("gymId") UUID gymId);
+
+    List<MedicalCertificate> findByUserIdAndUserGymId(UUID userId, UUID gymId);
+
     Optional<MedicalCertificate> findFirstByUser_IdAndDeletedAtIsNullOrderByExpiryDateDesc(UUID userId);
 
     @Query("""

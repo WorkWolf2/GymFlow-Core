@@ -32,6 +32,9 @@ public class RealtimeEventService {
     }
 
     public void publish(UUID gymId, String type, String action, String entityId, Map<String, Object> payload) {
+        if (gymId == null) {
+            return;
+        }
         RealtimeEvent event = new RealtimeEvent(
             type,
             action,
@@ -40,6 +43,6 @@ public class RealtimeEventService {
             payload != null ? payload : Map.of(),
             Instant.now()
         );
-        messagingTemplate.convertAndSend("/topic/realtime", event);
+        messagingTemplate.convertAndSend("/topic/realtime/" + gymId, event);
     }
 }

@@ -2,10 +2,11 @@ package com.gymflow.app.core.staff;
 
 import com.gymflow.app.core.audit.AuditService;
 import com.gymflow.app.core.gym.Gym;
-import com.gymflow.app.core.staff.dto.StaffUserRequest;
-import com.gymflow.app.core.staff.dto.RoleResponse;
-import com.gymflow.app.core.staff.dto.StaffUserResponse;
 import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.core.staff.dto.StaffUserRequest;
+import com.gymflow.app.core.staff.dto.StaffUserResponse;
+import com.gymflow.app.shared.exception.BusinessException;
+import com.gymflow.app.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class StaffUserService {
 
+    private static final String ADMIN_ROLE_NAME = "ADMIN";
+
     private final StaffUserRepository staffUserRepository;
     private final RoleRepository roleRepository;
     private final GymRepository gymRepository;
@@ -27,41 +30,29 @@ public class StaffUserService {
 
     @Transactional(readOnly = true)
     public List<StaffUserResponse> listByGym(UUID gymId) {
-        return staffUserRepository.findAll().stream()
-            .filter(u -> u.getGym() != null && u.getGym().getId().equals(gymId))
+        return staffUserRepository.findByGymIdOrderByFirstNameAscLastNameAsc(gymId).stream()
             .map(this::toResponse)
-            .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<RoleResponse> listRoles() {
-        return roleRepository.findAll().stream()
-            .map(r -> new RoleResponse(
-                r.getId(),
-                r.getName(),
-                r.getPermissions().stream().map(Permission::getName).collect(Collectors.toSet())
-            ))
             .toList();
     }
 
     @Transactional
     public StaffUserResponse create(UUID gymId, StaffUserRequest request) {
         if (request.password() == null || request.password().isBlank()) {
-            throw new IllegalArgumentException("La password è obbligatoria per i nuovi account");
+            throw new BusinessException("La password è obbligatoria per i nuovi account");
         }
-        if (staffUserRepository.existsByEmail(request.email().trim().toLowerCase())) {
-            throw new IllegalArgumentException("Un operatore con questa email esiste già");
+        String normalizedEmail = request.email().trim().toLowerCase();
+        if (staffUserRepository.existsByEmail(normalizedEmail)) {
+            throw new BusinessException("Un operatore con questa email esiste già");
         }
 
         Gym gym = gymRepository.findById(gymId)
-            .orElseThrow(() -> new IllegalArgumentException("Palestra non trovata"));
+            .orElseThrow(() -> ResourceNotFoundException.of("Palestra", gymId));
 
-        Role role = roleRepository.findById(request.roleId())
-            .orElseThrow(() -> new IllegalArgumentException("Ruolo non valido"));
+        Role role = resolveRoleForGym(request.roleId(), gymId);
 
         StaffUser staffUser = StaffUser.builder()
             .gym(gym)
-            .email(request.email().trim().toLowerCase())
+            .email(normalizedEmail)
             .passwordHash(passwordEncoder.encode(request.password()))
             .firstName(request.firstName().trim())
             .lastName(request.lastName() != null ? request.lastName().trim() : "")
@@ -75,21 +66,30 @@ public class StaffUserService {
     }
 
     @Transactional
-    public StaffUserResponse update(UUID staffUserId, UUID gymId, StaffUserRequest request) {
+    public StaffUserResponse update(UUID staffUserId, UUID gymId, UUID currentUserId, StaffUserRequest request) {
         StaffUser staffUser = staffUserRepository.findById(staffUserId)
-            .orElseThrow(() -> new IllegalArgumentException("Operatore non trovato"));
+            .orElseThrow(() -> new ResourceNotFoundException("Operatore non trovato"));
 
         if (!staffUser.getGym().getId().equals(gymId)) {
-            throw new IllegalArgumentException("Operazione non autorizzata per questa palestra");
+            throw new BusinessException("Operazione non autorizzata per questa palestra");
+        }
+
+        if (currentUserId != null && currentUserId.equals(staffUserId) && Boolean.FALSE.equals(request.active())) {
+            throw new BusinessException("Non puoi disattivare il tuo stesso account");
         }
 
         String normalizedEmail = request.email().trim().toLowerCase();
         if (!staffUser.getEmail().equalsIgnoreCase(normalizedEmail) && staffUserRepository.existsByEmail(normalizedEmail)) {
-            throw new IllegalArgumentException("Un operatore con questa email esiste già");
+            throw new BusinessException("Un operatore con questa email esiste già");
         }
 
-        Role role = roleRepository.findById(request.roleId())
-            .orElseThrow(() -> new IllegalArgumentException("Ruolo non valido"));
+        Role role = resolveRoleForGym(request.roleId(), gymId);
+
+        boolean willRemainActive = request.active() != null ? request.active() : staffUser.isActive();
+        boolean willRemainAdmin = ADMIN_ROLE_NAME.equalsIgnoreCase(role.getName());
+        if (!willRemainActive || !willRemainAdmin) {
+            ensureNotLastActiveAdmin(gymId, staffUser);
+        }
 
         staffUser.setEmail(normalizedEmail);
         staffUser.setFirstName(request.firstName().trim());
@@ -110,16 +110,38 @@ public class StaffUserService {
     }
 
     @Transactional
-    public void delete(UUID staffUserId, UUID gymId) {
+    public void delete(UUID staffUserId, UUID gymId, UUID currentUserId) {
+        if (currentUserId != null && currentUserId.equals(staffUserId)) {
+            throw new BusinessException("Non puoi eliminare il tuo stesso account");
+        }
+
         StaffUser staffUser = staffUserRepository.findById(staffUserId)
-            .orElseThrow(() -> new IllegalArgumentException("Operatore non trovato"));
+            .orElseThrow(() -> new ResourceNotFoundException("Operatore non trovato"));
 
         if (!staffUser.getGym().getId().equals(gymId)) {
-            throw new IllegalArgumentException("Operazione non autorizzata per questa palestra");
+            throw new BusinessException("Operazione non autorizzata per questa palestra");
         }
+
+        ensureNotLastActiveAdmin(gymId, staffUser);
 
         staffUserRepository.delete(staffUser);
         auditService.log("STAFF_USER_DELETED", "StaffUser", staffUserId.toString());
+    }
+
+    private Role resolveRoleForGym(Long roleId, UUID gymId) {
+        return roleRepository.findByIdAndGymIsNullOrGymId(roleId, gymId)
+            .orElseThrow(() -> new BusinessException("Ruolo non valido o non appartenente a questa palestra"));
+    }
+
+    private void ensureNotLastActiveAdmin(UUID gymId, StaffUser target) {
+        if (target.getRole() != null
+            && ADMIN_ROLE_NAME.equalsIgnoreCase(target.getRole().getName())
+            && target.isActive()) {
+            long activeAdmins = staffUserRepository.countByGymIdAndRoleNameAndActiveTrue(gymId, ADMIN_ROLE_NAME);
+            if (activeAdmins <= 1) {
+                throw new BusinessException("Impossibile rimuovere o disattivare l'ultimo amministratore attivo della palestra");
+            }
+        }
     }
 
     private StaffUserResponse toResponse(StaffUser u) {

@@ -2,6 +2,7 @@ package com.gymflow.app.files.service;
 
 import io.minio.*;
 import io.minio.http.Method;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.UUID;
@@ -36,8 +38,17 @@ public class FileStorageService {
     @Value("${storage.local.dir:uploads}")
     private String localDir;
 
-    @Value("${jwt.secret:gymsaas-super-secret-key-change-in-production-minimum-256-bits}")
+    @Value("${jwt.secret:}")
     private String hmacSecret;
+
+    @PostConstruct
+    void initHmacSecret() {
+        if (hmacSecret == null || hmacSecret.isBlank()) {
+            byte[] randomBytes = new byte[32];
+            new SecureRandom().nextBytes(randomBytes);
+            hmacSecret = Base64.getEncoder().encodeToString(randomBytes);
+        }
+    }
 
     public String store(MultipartFile file, String prefix) {
         String ext = getExtension(file.getOriginalFilename());
