@@ -9,6 +9,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -65,7 +67,9 @@ class AuthControllerTest {
     void refreshRejectsAccessToken() {
         String accessToken = jwtService.generateToken(userDetails);
 
-        ResponseEntity<AuthResponse> response = authController.refresh("Bearer " + accessToken);
+        ResponseEntity<AuthResponse> response = authController.refresh(
+            "Bearer " + accessToken, new MockHttpServletRequest(), new MockHttpServletResponse()
+        );
 
         assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
     }
@@ -74,7 +78,9 @@ class AuthControllerTest {
     void refreshAcceptsValidRefreshToken() {
         String refreshToken = jwtService.generateRefreshToken(userDetails);
 
-        ResponseEntity<AuthResponse> response = authController.refresh("Bearer " + refreshToken);
+        ResponseEntity<AuthResponse> response = authController.refresh(
+            "Bearer " + refreshToken, new MockHttpServletRequest(), new MockHttpServletResponse()
+        );
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -84,9 +90,11 @@ class AuthControllerTest {
 
     @Test
     void refreshRejectsMissingOrMalformedBearerHeader() {
-        assertEquals(HttpStatus.UNAUTHORIZED, authController.refresh(null).getStatusCode());
-        assertEquals(HttpStatus.UNAUTHORIZED, authController.refresh("Basic abc").getStatusCode());
-        assertEquals(HttpStatus.UNAUTHORIZED, authController.refresh("Bearer ").getStatusCode());
-        assertEquals(HttpStatus.UNAUTHORIZED, authController.refresh("Bearer not-a-jwt").getStatusCode());
+        MockHttpServletRequest req = new MockHttpServletRequest();
+        MockHttpServletResponse res = new MockHttpServletResponse();
+        assertEquals(HttpStatus.UNAUTHORIZED, authController.refresh(null, req, res).getStatusCode());
+        assertEquals(HttpStatus.UNAUTHORIZED, authController.refresh("Basic abc", req, res).getStatusCode());
+        assertEquals(HttpStatus.UNAUTHORIZED, authController.refresh("Bearer ", req, res).getStatusCode());
+        assertEquals(HttpStatus.UNAUTHORIZED, authController.refresh("Bearer not-a-jwt", req, res).getStatusCode());
     }
 }

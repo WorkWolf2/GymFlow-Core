@@ -520,12 +520,8 @@
                         url += '&method=' + method;
                     }
                     
-                    const token = localStorage.getItem('jwt_token');
-                    fetch(url, {
-                        method: 'GET',
-                        headers: {
-                            'Authorization': 'Bearer ' + token
-                        }
+                    window.gfFetch(url, {
+                        method: 'GET'
                     })
                     .then(response => {
                         if (!response.ok) throw new Error(`Errore nella generazione del ${format.toUpperCase()}`);

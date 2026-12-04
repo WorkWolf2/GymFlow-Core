@@ -177,7 +177,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between bg-background text-foreground selection:bg-accent/50 selection:text-white antialiased">
+<body th:attr="data-gym-slug=${gymSlug}" class="min-h-screen flex flex-col justify-between bg-background text-foreground selection:bg-accent/50 selection:text-white antialiased">
 
     <!-- Top Sticky Navigation Bar -->
     <header class="sticky top-0 z-40 border-b border-surface-border glass-header px-4 sm:px-6 lg:px-8 py-3.5">
@@ -721,12 +721,23 @@
                 root.setProperty('--accent-subtitle', sub);
             }
 
+            function resolveBookingQuery() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const gymId = urlParams.get('gymId');
+                const slug = $('body').attr('data-gym-slug') || urlParams.get('slug');
+                if (gymId) return 'gymId=' + encodeURIComponent(gymId);
+                if (slug) return 'slug=' + encodeURIComponent(slug);
+                return '';
+            }
+
             // ==========================================
             // 1. Load Gym Info
             // ==========================================
             function loadGymInfo() {
+                const qs = resolveBookingQuery();
+                const url = qs ? `/api/public/reservations/gym?${qs}` : '/api/public/reservations/gym';
                 $.ajax({
-                    url: '/api/public/reservations/gym',
+                    url: url,
                     type: 'GET',
                     success: function(data) {
                         gymInfo = data;
@@ -743,8 +754,11 @@
                             $('#footer-privacy-contact').text(`Contatto Privacy: ${contactEmail}`).removeClass('hidden');
                         }
                     },
-                    error: function() {
-                        // Keep default fallback
+                    error: function(xhr) {
+                        const msg = xhr.status === 422
+                            ? 'Palestra momentaneamente sospesa. Contatta la segreteria.'
+                            : 'Palestra non trovata. Verifica il link di prenotazione.';
+                        $('#slots-grid').html(`<div class="col-span-full py-8 text-center text-red-400 text-sm font-medium">${msg}</div>`);
                     }
                 });
             }
@@ -854,8 +868,10 @@
                 `);
                 if (window.lucide) lucide.createIcons();
 
+                const qs = resolveBookingQuery();
+                const availUrl = `/api/public/reservations/availability?date=${dateIso}` + (qs ? `&${qs}` : '');
                 $.ajax({
-                    url: `/api/public/reservations/availability?date=${dateIso}`,
+                    url: availUrl,
                     type: 'GET',
                     success: function(data) {
                         availabilityCache[dateIso] = data;
@@ -1123,8 +1139,10 @@
                     notes: notes || null
                 };
 
+                const qs = resolveBookingQuery();
+                const postUrl = qs ? `/api/public/reservations?${qs}` : '/api/public/reservations';
                 $.ajax({
-                    url: '/api/public/reservations',
+                    url: postUrl,
                     type: 'POST',
                     contentType: 'application/json',
                     data: JSON.stringify(payload),

@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -128,6 +129,7 @@ class TenantIsolationIntegrationTest {
     void crossTenantIdorsAreBlocked() throws Exception {
         // 1. EmailController cannot send email to Gym B user
         mockMvc.perform(post("/api/emails/send")
+                .with(csrf())
                 .header("Authorization", "Bearer " + tokenAdminA)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -137,6 +139,7 @@ class TenantIsolationIntegrationTest {
 
         // 2. NfcController cannot unassign Gym B tag
         mockMvc.perform(delete("/api/nfc/DEAD1234/unassign")
+                .with(csrf())
                 .header("Authorization", "Bearer " + tokenAdminA))
             .andExpect(status().isNotFound());
 
@@ -186,5 +189,17 @@ class TenantIsolationIntegrationTest {
         assertThrows(BusinessException.class, () ->
             entitlementService.requireFeature(gymA.getId(), "BULK_EMAIL")
         );
+    }
+
+    @Test
+    void authMeAndSuspendedRouteWork() throws Exception {
+        mockMvc.perform(get("/api/auth/me")
+                .header("Authorization", "Bearer " + tokenAdminA))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.gymId").value(gymA.getId().toString()))
+            .andExpect(jsonPath("$.gymName").value("Gym Alpha"));
+
+        mockMvc.perform(get("/suspended"))
+            .andExpect(status().isOk());
     }
 }

@@ -5,12 +5,12 @@
             <div class="size-9 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center shrink-0 shadow-inner">
                 <img th:src="@{/images/logo.png}" alt="Logo" class="w-5 h-5 object-contain">
             </div>
-            <div class="sidebar-text flex flex-col">
+            <div class="sidebar-text flex flex-col min-w-0">
                 <div class="flex items-center gap-1.5">
-                    <span class="font-bold tracking-tight text-foreground text-sm">GymFlow</span>
-                    <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-accent/15 text-accent border border-accent/25">LEGION</span>
+                    <span id="sidebar-gym-name" class="font-bold tracking-tight text-foreground text-sm truncate" th:text="${currentGymName != null ? currentGymName : 'GymFlow'}">GymFlow</span>
+                    <span id="sidebar-gym-badge" class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-accent/15 text-accent border border-accent/25 uppercase" th:text="${currentGymSlug != null and !#strings.isEmpty(currentGymSlug) ? currentGymSlug : 'SAAS'}">SAAS</span>
                 </div>
-                <span class="text-[11px] text-foreground-subtle leading-tight">Fitness Manager</span>
+                <span class="text-[11px] text-foreground-subtle leading-tight">GymFlow Manager</span>
             </div>
         </div>
     </div>
@@ -198,39 +198,31 @@
             });
 
             // Handle Logout
-            $('#logout-btn').click(function() {
-                localStorage.removeItem('jwt_token');
-                localStorage.removeItem('refresh_token');
+            $('#logout-btn').click(async function() {
+                try {
+                    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+                } catch (e) {}
+                const gid = $('meta[name="gym-id"]').attr('content') || localStorage.getItem('current_gym_id') || '';
                 localStorage.removeItem('user_full_name');
                 localStorage.removeItem('user_role');
                 localStorage.removeItem('user_permissions');
-                sessionStorage.removeItem('gymflow_pin_unlocked_dashboard');
-                sessionStorage.removeItem('gymflow_pin_unlocked_payments');
-                sessionStorage.removeItem('gymflow_pin_unlocked_settings');
-                // Rimuovi il cookie JWT usato per l'autenticazione delle rotte UI
-                document.cookie = 'gf_access=; path=/; max-age=0; SameSite=Strict';
+                localStorage.removeItem('current_gym_id');
+                localStorage.removeItem('current_gym_name');
+                localStorage.removeItem('current_gym_slug');
+                if (gid) {
+                    sessionStorage.removeItem(`gymflow_pin_unlocked_${gid}_dashboard`);
+                    sessionStorage.removeItem(`gymflow_pin_unlocked_${gid}_payments`);
+                    sessionStorage.removeItem(`gymflow_pin_unlocked_${gid}_settings`);
+                }
                 $('#logout-form').submit();
             });
             
-            // Load user info if token exists
-            const token = localStorage.getItem('jwt_token');
-            if (token) {
-                let role = localStorage.getItem('user_role') || 'Staff';
-                let fullName = localStorage.getItem('user_full_name') || 'Utente';
-                let permissions = [];
-                try {
-                    permissions = JSON.parse(localStorage.getItem('user_permissions') || '[]');
-                    if (!Array.isArray(permissions)) permissions = [];
-                } catch(e) {
-                    permissions = [];
-                }
-
-                $('#current-user-name').text(fullName);
-                $('#current-user-role').text(role);
+            function applySidebarPermissions(role, fullName, permissions) {
+                $('#current-user-name').text(fullName || 'Utente');
+                $('#current-user-role').text(role || 'Staff');
 
                 const isAdmin = role === 'ADMIN' || permissions.includes('ROLE_ADMIN');
 
-                // Filter Sidebar Nav Links
                 $('#sidebar-nav a').each(function() {
                     const reqRole = $(this).data('role');
                     const reqPerm = $(this).data('perm');
@@ -239,19 +231,16 @@
                         $(this).removeClass('hidden');
                         return;
                     }
-
                     if (reqRole && reqRole !== role) {
                         $(this).remove();
                         return;
                     }
-
                     if (reqPerm && !permissions.includes(reqPerm)) {
                         $(this).remove();
                         return;
                     }
                 });
 
-                // Page Route Guard: If on a restricted page without permission, redirect
                 const currentPath = window.location.pathname;
                 const fallbackRoute = (isAdmin || permissions.includes('DASHBOARD_READ')) ? '/' : '/clients';
                 if (!isAdmin && (currentPath === '/' || currentPath === '/dashboard') && !permissions.includes('DASHBOARD_READ')) {
@@ -277,12 +266,42 @@
                         window.location.href = fallbackRoute;
                     }
                 }
-
-            } else {
-                if (window.location.pathname !== '/login') {
-                    window.location.href = '/login';
-                }
             }
+
+            // Sync user & multi-gym switcher from /api/auth/me (cookie HttpOnly auth)
+            $.ajax({
+                url: '/api/auth/me',
+                type: 'GET',
+                success: function(me) {
+                    if (!me) return;
+                    localStorage.setItem('user_full_name', me.fullName || '');
+                    localStorage.setItem('user_role', me.role || '');
+                    localStorage.setItem('user_permissions', JSON.stringify(me.permissions || []));
+                    if (me.gymId) localStorage.setItem('current_gym_id', me.gymId);
+                    if (me.gymName) $('#sidebar-gym-name').text(me.gymName);
+                    if (me.gymSlug) $('#sidebar-gym-badge').text(me.gymSlug.toUpperCase());
+
+                    applySidebarPermissions(me.role, me.fullName, me.permissions || []);
+
+                    if (Array.isArray(me.gyms) && me.gyms.length > 1 && $('#gym-switcher').length) {
+                        const switcher = $('#gym-switcher').empty();
+                        me.gyms.forEach(g => {
+                            const opt = $('<option>').val(g.gymId).text(`${g.name} (${g.role})`);
+                            if (g.gymId === me.gymId) opt.prop('selected', true);
+                            if (!g.active) opt.prop('disabled', true);
+                            switcher.append(opt);
+                        });
+                        $('#gym-switcher-container').removeClass('hidden');
+                    }
+                },
+                error: function() {
+                    const role = localStorage.getItem('user_role') || 'Staff';
+                    const fullName = localStorage.getItem('user_full_name') || 'Utente';
+                    let permissions = [];
+                    try { permissions = JSON.parse(localStorage.getItem('user_permissions') || '[]'); } catch(e) {}
+                    applySidebarPermissions(role, fullName, Array.isArray(permissions) ? permissions : []);
+                }
+            });
         });
     </script>
 </div>

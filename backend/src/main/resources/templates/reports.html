@@ -118,9 +118,7 @@
                 const original = button.html();
                 button.prop('disabled', true).text('Generazione Excel...');
                 try {
-                    const response = await fetch('/api/reports/clients-detailed/excel', {
-                        headers: {'Authorization': 'Bearer ' + localStorage.getItem('jwt_token')}
-                    });
+                    const response = await window.gfFetch('/api/reports/clients-detailed/excel');
                     if (!response.ok) throw new Error('HTTP ' + response.status);
                     const blob = await response.blob();
                     const downloadUrl = URL.createObjectURL(blob);
@@ -170,7 +168,7 @@
                 const original = button.html();
                 button.prop('disabled', true).text('Generazione...');
                 try {
-                    const response = await fetch(url, {headers: {'Authorization': 'Bearer ' + localStorage.getItem('jwt_token')}});
+                    const response = await window.gfFetch(url);
                     if (!response.ok) throw new Error('HTTP ' + response.status);
                     const blob = await response.blob();
                     const downloadUrl = URL.createObjectURL(blob);

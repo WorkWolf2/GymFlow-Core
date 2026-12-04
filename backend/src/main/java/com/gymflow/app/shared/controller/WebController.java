@@ -1,6 +1,11 @@
 package com.gymflow.app.shared.controller;
 
+import com.gymflow.app.core.auth.StaffUserDetails;
+import com.gymflow.app.core.gym.Gym;
+import com.gymflow.app.core.gym.GymRepository;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,15 +15,34 @@ import org.springframework.web.bind.annotation.PathVariable;
 @Controller
 public class WebController {
 
+    @Autowired(required = false)
+    private GymRepository gymRepository;
+
     @ModelAttribute
-    public void addCurrentPath(Model model, HttpServletRequest request) {
+    public void addCurrentPath(Model model, HttpServletRequest request, Authentication authentication) {
         model.addAttribute("currentPath", request.getRequestURI());
+        if (authentication != null && authentication.getPrincipal() instanceof StaffUserDetails details) {
+            model.addAttribute("currentGymId", details.getGymId().toString());
+            if (gymRepository != null) {
+                Gym gym = gymRepository.findById(details.getGymId()).orElse(null);
+                if (gym != null) {
+                    model.addAttribute("currentGymName", gym.getName());
+                    model.addAttribute("currentGymSlug", gym.getSlug());
+                }
+            }
+        }
     }
 
     @GetMapping("/login")
     public String loginPage(Model model) {
         model.addAttribute("title", "Login");
         return "login";
+    }
+
+    @GetMapping("/suspended")
+    public String suspendedPage(Model model) {
+        model.addAttribute("title", "Palestra Sospesa");
+        return "suspended";
     }
 
     @GetMapping({"/prenota", "/booking", "/public/reservations"})

@@ -3070,10 +3070,8 @@
                     const originalHtml = btn.html();
                     btn.prop('disabled', true);
 
-                    const token = localStorage.getItem('jwt_token');
-                    fetch('/api/users/' + clientId + '/sheet/pdf', {
-                        method: 'GET',
-                        headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+                    window.gfFetch('/api/users/' + clientId + '/sheet/pdf', {
+                        method: 'GET'
                     })
                         .then(function (response) {
                             if (!response.ok) {
@@ -3610,12 +3608,10 @@
                     params.append('includePrograms', $('#pdf-programs').is(':checked'));
                     params.append('includeNotes', $('#pdf-notes').is(':checked'));
 
-                    const token = localStorage.getItem('jwt_token');
                     const url = '/api/users/' + clientId + '/dossier/pdf?' + params.toString();
 
-                    fetch(url, {
-                        method: 'GET',
-                        headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+                    window.gfFetch(url, {
+                        method: 'GET'
                     })
                     .then(function(response) {
                         if (!response.ok) throw new Error('Errore durante la generazione del PDF (status ' + response.status + ')');

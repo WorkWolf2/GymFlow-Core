@@ -88,20 +88,13 @@
                         data: JSON.stringify({ email: email, password: password }),
                         success: async function(response) {
                             if (response.accessToken) {
-                                localStorage.setItem('jwt_token', response.accessToken);
-
-                                // Cookie per autenticare le rotte UI Thymeleaf senza sessione Spring
-                                // SameSite=Strict, non-HttpOnly (serve al JS per il refresh)
-                                const maxAge = Math.floor((response.expiresIn || 2592000000) / 1000);
-                                document.cookie = `gf_access=${response.accessToken}; path=/; max-age=${maxAge}; SameSite=Strict`;
-
-                                if (response.refreshToken) {
-                                    localStorage.setItem('refresh_token', response.refreshToken);
-                                }
-
+                                // HttpOnly cookies gf_access / gf_refresh are set by the server
                                 localStorage.setItem('user_full_name', response.fullName || '');
                                 localStorage.setItem('user_role', response.role || '');
                                 localStorage.setItem('user_permissions', JSON.stringify(response.permissions || []));
+                                if (response.gymId) {
+                                    localStorage.setItem('current_gym_id', response.gymId);
+                                }
 
                                 // Establish Spring Security session for Thymeleaf UI routes
                                 try {
@@ -129,7 +122,7 @@
                                     showError("Errore di rete durante l'avvio della sessione");
                                 }
                             } else {
-                                showError("Token non ricevuto dal server");
+                                showError("Autenticazione non riuscita");
                             }
                         },
                         error: function() {

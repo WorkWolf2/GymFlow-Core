@@ -10,6 +10,11 @@
     </div>
 
     <div class="flex items-center gap-3">
+        <!-- Multi-gym switcher (shown only if staff belongs to >1 gym) -->
+        <div id="gym-switcher-container" class="hidden flex items-center gap-2">
+            <select id="gym-switcher" aria-label="Cambia palestra" class="text-xs bg-surface border border-surface-border rounded-lg px-2.5 py-1.5 text-foreground focus:outline-none focus:border-accent">
+            </select>
+        </div>
         <!-- Denied counter pill (dynamically updated via jQuery) -->
         <span id="denied-counter" class="badge-danger text-xs px-2.5 py-1 rounded-full hidden flex items-center gap-1.5 shadow-sm">
             <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>

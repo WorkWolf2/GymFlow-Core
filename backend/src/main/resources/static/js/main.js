@@ -82,87 +82,118 @@
     };
 })();
 
-$(document).ready(function() {
-    // Sync JWT cookie for UI routes if localStorage already has a token
-    const existingToken = localStorage.getItem('jwt_token');
-    if (existingToken && !document.cookie.split('; ').some(c => c.startsWith('gf_access='))) {
-        document.cookie = `gf_access=${existingToken}; path=/; max-age=2592000; SameSite=Strict`;
-    }
+function getCsrfToken() {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+}
 
-    // 1. AJAX Setup: Attach JWT token to every request automatically
+window.gfFetch = async function(url, options = {}, retried = false) {
+    const opts = Object.assign({ credentials: 'same-origin' }, options);
+    const headers = new Headers(opts.headers || {});
+    const method = (opts.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+        const csrf = getCsrfToken();
+        if (csrf && !headers.has('X-XSRF-TOKEN')) {
+            headers.set('X-XSRF-TOKEN', csrf);
+        }
+    }
+    opts.headers = headers;
+
+    const resp = await fetch(url, opts);
+    if (resp.status === 401 && !retried && !url.includes('/api/auth/refresh')) {
+        const refreshResp = await fetch('/api/auth/refresh', {
+            method: 'POST',
+            credentials: 'same-origin'
+        });
+        if (refreshResp.ok) {
+            return window.gfFetch(url, options, true);
+        }
+        window.location.href = '/login';
+    }
+    return resp;
+};
+
+$(document).ready(function() {
+    // 1. AJAX Setup: Send HttpOnly cookies and CSRF header automatically
     $.ajaxSetup({
-        beforeSend: function(xhr) {
-            const token = localStorage.getItem('jwt_token');
-            if (token) {
-                xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+        xhrFields: { withCredentials: true },
+        beforeSend: function(xhr, settings) {
+            const method = (settings.type || 'GET').toUpperCase();
+            if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+                const csrf = getCsrfToken();
+                if (csrf) {
+                    xhr.setRequestHeader('X-XSRF-TOKEN', csrf);
+                }
             }
         }
     });
 
-    // Global 401 handler: attempt token refresh before redirecting to login
+    // Gym switcher handler
+    $(document).on('change', '#gym-switcher', function() {
+        const targetGymId = $(this).val();
+        if (!targetGymId) return;
+        $.ajax({
+            url: `/api/auth/switch-gym/${targetGymId}`,
+            type: 'POST',
+            success: function(res) {
+                if (window.GymFlowRealtimeClient) {
+                    try { window.GymFlowRealtimeClient.deactivate(); } catch (e) {}
+                }
+                if (res && res.gymId) localStorage.setItem('current_gym_id', res.gymId);
+                window.location.reload();
+            },
+            error: function() {
+                window.showToast('Impossibile cambiare palestra (licenza sospesa o non valida)', 'error');
+            }
+        });
+    });
+
+    // Global 401 handler: attempt cookie-based token refresh before redirecting to login
     $(document).ajaxError(function(event, jqXHR, settings) {
         if (jqXHR.status === 401) {
-            // Avoid infinite loop on the refresh endpoint itself
-            if (settings.url && settings.url.includes('/api/auth/refresh')) {
-                console.warn("Refresh token expired. Redirecting to login...");
+            if (settings.url && (settings.url.includes('/api/auth/refresh') || settings.url.includes('/api/auth/login'))) {
+                if (settings.url.includes('/api/auth/refresh')) {
+                    _clearAuthAndRedirect();
+                }
+                return;
+            }
+            if (settings._gfRetried) {
                 _clearAuthAndRedirect();
                 return;
             }
 
-            const refreshToken = localStorage.getItem('refresh_token');
-            if (refreshToken) {
-                console.info("Access token expired (401). Attempting refresh...");
-                $.ajax({
-                    url: '/api/auth/refresh',
-                    type: 'POST',
-                    headers: { 'Authorization': 'Bearer ' + refreshToken },
-                    success: function(response) {
-                        if (response.accessToken) {
-                            localStorage.setItem('jwt_token', response.accessToken);
-                            const maxAge = Math.floor((response.expiresIn || 2592000000) / 1000);
-                            document.cookie = `gf_access=${response.accessToken}; path=/; max-age=${maxAge}; SameSite=Strict`;
-                            if (response.refreshToken) {
-                                localStorage.setItem('refresh_token', response.refreshToken);
-                            }
-                            // Retry the original failed request with new token
-                            $.ajax({
-                                url: settings.url,
-                                type: settings.type,
-                                data: settings.data,
-                                contentType: settings.contentType,
-                                headers: { 'Authorization': 'Bearer ' + response.accessToken }
-                            });
-                            console.info("Token refreshed successfully.");
-                        } else {
-                            _clearAuthAndRedirect();
-                        }
-                    },
-                    error: function() {
-                        console.warn("Token refresh failed. Redirecting to login...");
+            $.ajax({
+                url: '/api/auth/refresh',
+                type: 'POST',
+                success: function(response) {
+                    if (response && response.accessToken) {
+                        const retrySettings = Object.assign({}, settings, { _gfRetried: true });
+                        $.ajax(retrySettings);
+                    } else {
                         _clearAuthAndRedirect();
                     }
-                });
-            } else {
-                console.warn("No refresh token available (401). Redirecting to login...");
-                _clearAuthAndRedirect();
-            }
+                },
+                error: function() {
+                    _clearAuthAndRedirect();
+                }
+            });
         } else if (jqXHR.status === 403) {
-            console.warn("Forbidden (403): Permessi insufficienti per questa specifica risorsa.");
+            console.warn("Forbidden (403): Permessi insufficienti o licenza palestra sospesa.");
         }
     });
 
     function _clearAuthAndRedirect() {
-        localStorage.removeItem('jwt_token');
-        localStorage.removeItem('refresh_token');
+        const gid = currentGymId() || '';
         localStorage.removeItem('user_full_name');
         localStorage.removeItem('user_role');
         localStorage.removeItem('user_permissions');
-        sessionStorage.removeItem('gymflow_pin_unlocked_dashboard');
-        sessionStorage.removeItem('gymflow_pin_unlocked_payments');
-        sessionStorage.removeItem('gymflow_pin_unlocked_settings');
-        // Rimuovi il cookie JWT per le rotte UI
-        document.cookie = 'gf_access=; path=/; max-age=0; SameSite=Strict';
-        if (window.location.pathname !== '/login') {
+        localStorage.removeItem('current_gym_id');
+        if (gid) {
+            sessionStorage.removeItem(`gymflow_pin_unlocked_${gid}_dashboard`);
+            sessionStorage.removeItem(`gymflow_pin_unlocked_${gid}_payments`);
+            sessionStorage.removeItem(`gymflow_pin_unlocked_${gid}_settings`);
+        }
+        if (window.location.pathname !== '/login' && window.location.pathname !== '/suspended') {
             window.location.href = '/login';
         }
     }
@@ -212,21 +243,19 @@ $(document).ready(function() {
 // ==========================================
 function setupPinProtection() {
     const currentPath = window.location.pathname;
+    const gymId = currentGymId() || 'default';
     let sessionKey = null;
     if (currentPath === '/' || currentPath === '/dashboard') {
-        sessionKey = 'gymflow_pin_unlocked_dashboard';
+        sessionKey = `gymflow_pin_unlocked_${gymId}_dashboard`;
     } else if (currentPath === '/payments' || currentPath.startsWith('/payments/')) {
-        sessionKey = 'gymflow_pin_unlocked_payments';
+        sessionKey = `gymflow_pin_unlocked_${gymId}_payments`;
     } else if (currentPath === '/settings' || currentPath.startsWith('/settings/')) {
-        sessionKey = 'gymflow_pin_unlocked_settings';
+        sessionKey = `gymflow_pin_unlocked_${gymId}_settings`;
     }
 
-    if (!sessionKey) {
+    if (!sessionKey || currentPath === '/login' || currentPath === '/suspended') {
         return;
     }
-
-    const token = localStorage.getItem('jwt_token');
-    if (!token) return;
 
     if (sessionStorage.getItem(sessionKey) === 'true') {
         return;
@@ -322,7 +351,7 @@ function setupPinProtection() {
 // (JWT header is set once via $.ajaxSetup beforeSend above)
 
 function setupNfcRealtime() {
-    if (window.location.pathname === '/login' || !localStorage.getItem('jwt_token')) {
+    if (window.location.pathname === '/login' || window.location.pathname === '/suspended') {
         return;
     }
 
@@ -333,17 +362,13 @@ function setupNfcRealtime() {
         return;
     }
 
-    const token = localStorage.getItem('jwt_token');
     const gymId = currentGymId();
-    if (!token || !gymId) {
+    if (!gymId) {
         return;
     }
 
     const client = new StompJs.Client({
         webSocketFactory: () => new SockJS('/ws'),
-        connectHeaders: {
-            Authorization: 'Bearer ' + token
-        },
         reconnectDelay: 5000,
         debug: () => {}
     });
@@ -445,16 +470,11 @@ function isCurrentGymEvent(event) {
 }
 
 function currentGymId() {
-    const token = localStorage.getItem('jwt_token');
-    if (!token) return null;
-
-    try {
-        const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        const payload = JSON.parse(decodeURIComponent(escape(atob(base64))));
-        return payload.gymId || null;
-    } catch (e) {
-        return null;
+    const metaGymId = $('meta[name="gym-id"]').attr('content');
+    if (metaGymId && metaGymId.trim()) {
+        return metaGymId.trim();
     }
+    return localStorage.getItem('current_gym_id') || null;
 }
 
 function ensureNfcUi() {

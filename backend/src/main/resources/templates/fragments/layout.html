@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${title != null ? title + ' - GymFlow' : 'GymFlow'}">GymFlow</title>
+    <meta name="gym-id" th:if="${currentGymId != null}" th:content="${currentGymId}">
+    <title th:text="${(title != null ? title + ' - ' : '') + (currentGymName != null ? currentGymName : 'GymFlow')}">GymFlow</title>
     
     <!-- Tailwind CSS -->
     <link rel="stylesheet" th:href="@{/css/styles.css}">

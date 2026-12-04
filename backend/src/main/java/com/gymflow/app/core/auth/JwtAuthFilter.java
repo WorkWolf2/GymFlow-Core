@@ -90,8 +90,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     /**
      * Estrae il JWT token nell'ordine di priorità:
      * 1. Authorization: Bearer <token>  (chiamate API con header esplicito)
-     * 2. Cookie gf_access               (navigazione browser su rotte UI Thymeleaf)
-     * 3. Query param ?token=            (compat. legacy / download link)
+     * 2. Cookie HttpOnly gf_access      (navigazione browser e API same-origin)
      */
     private String extractToken(HttpServletRequest request) {
         // 1. Header Authorization
@@ -100,7 +99,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return authHeader.substring(7);
         }
 
-        // 2. Cookie JWT per le rotte UI
+        // 2. Cookie JWT HttpOnly
         if (request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
                 if (JWT_COOKIE_NAME.equals(cookie.getName())) {
@@ -110,25 +109,22 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             }
         }
 
-        // 3. Query parameter (legacy / file download)
-        String tokenParam = request.getParameter("token");
-        if (tokenParam != null && !tokenParam.isBlank()) {
-            return tokenParam.trim();
-        }
-
         return null;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        // Salta solo risorse statiche e il processo di login (per evitare loop)
+        // Salta risorse statiche, login e pagina sospensione
         return path.startsWith("/css")
                 || path.startsWith("/js")
                 || path.startsWith("/images")
                 || path.equals("/favicon.png")
                 || path.equals("/favicon.ico")
                 || path.startsWith("/api/auth/login")
-                || path.startsWith("/login");
+                || path.startsWith("/api/auth/refresh")
+                || path.startsWith("/api/auth/logout")
+                || path.startsWith("/login")
+                || path.equals("/suspended");
     }
 }

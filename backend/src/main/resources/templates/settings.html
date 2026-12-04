@@ -1837,8 +1837,7 @@
             $('#backup-download-btn').click(function() {
                 const btn = $(this);
                 btn.prop('disabled', true).html('<div class="w-4 h-4 border-2 border-surface border-t-transparent rounded-full animate-spin"></div> Creazione backup...');
-                const token = localStorage.getItem('jwt_token');
-                fetch('/api/backup/create', { method: 'POST', headers: token ? { 'Authorization': 'Bearer ' + token } : {} })
+                window.gfFetch('/api/backup/create', { method: 'POST' })
                     .then(r => { if (!r.ok) throw new Error('Backup fallito'); const d = r.headers.get('Content-Disposition'); let fn = 'backup.db'; if (d?.includes('filename=')) fn = d.split('filename=')[1].replace(/"/g,'').trim(); return r.blob().then(b => ({ blob: b, filename: fn })); })
                     .then(res => { const u = URL.createObjectURL(res.blob), a = Object.assign(document.createElement('a'), { href: u, download: res.filename }); document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(u); showToast('Backup creato e scaricato!', 'success'); loadBackupStatus(); })
                     .catch(err => showToast('Errore backup: ' + err.message, 'danger'))
