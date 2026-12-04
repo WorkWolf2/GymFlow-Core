@@ -8,6 +8,7 @@ import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.gymflow.app.shared.exception.ResourceNotFoundException;
+import com.gymflow.app.shared.tenant.TenantContext;
 import com.gymflow.app.communications.repository.EmailNotificationLogRepository;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
@@ -56,7 +57,7 @@ public class EmailNotificationService {
                 continue;
             }
             try {
-                sendExpirationNoticesForGym(gym, today);
+                TenantContext.runInTenant(gym.getId(), () -> sendExpirationNoticesForGym(gym, today));
             } catch (Exception e) {
                 log.error("Errore durante l'invio automatico delle scadenze per la palestra {}", gym.getId(), e);
             }

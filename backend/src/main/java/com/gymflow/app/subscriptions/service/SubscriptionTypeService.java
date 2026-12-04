@@ -42,7 +42,7 @@ public class SubscriptionTypeService {
     }
 
     @Transactional(readOnly = true)
-    @Cacheable(value = "subscriptionType", key = "#id.toString()")
+    @Cacheable(value = "subscriptionType", key = "#gymId.toString() + '-' + #id.toString()")
     public SubscriptionTypeResponse getById(UUID id, UUID gymId) {
         log.debug("Fetching subscription type from DB for id={} and gymId={}", id, gymId);
         return SubscriptionTypeResponse.from(findOwned(id, gymId));
@@ -50,8 +50,10 @@ public class SubscriptionTypeService {
 
     @Transactional
     @Caching(evict = {
-        @CacheEvict(value = "subscriptionTypes", allEntries = true),
-        @CacheEvict(value = "subscriptionType", allEntries = true)
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-ALL'"),
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-ABBONAMENTO'"),
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-ASSICURAZIONE'"),
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-PACCHETTO'")
     })
     public SubscriptionTypeResponse create(UUID gymId, SubscriptionTypeRequest request) {
         SubscriptionType type = new SubscriptionType();
@@ -64,8 +66,11 @@ public class SubscriptionTypeService {
 
     @Transactional
     @Caching(evict = {
-        @CacheEvict(value = "subscriptionTypes", allEntries = true),
-        @CacheEvict(value = "subscriptionType", allEntries = true)
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-ALL'"),
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-ABBONAMENTO'"),
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-ASSICURAZIONE'"),
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-PACCHETTO'"),
+        @CacheEvict(value = "subscriptionType", key = "#gymId.toString() + '-' + #id.toString()")
     })
     public SubscriptionTypeResponse update(UUID id, UUID gymId, SubscriptionTypeRequest request) {
         SubscriptionType type = findOwned(id, gymId);
@@ -77,8 +82,11 @@ public class SubscriptionTypeService {
 
     @Transactional
     @Caching(evict = {
-        @CacheEvict(value = "subscriptionTypes", allEntries = true),
-        @CacheEvict(value = "subscriptionType", allEntries = true)
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-ALL'"),
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-ABBONAMENTO'"),
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-ASSICURAZIONE'"),
+        @CacheEvict(value = "subscriptionTypes", key = "#gymId.toString() + '-PACCHETTO'"),
+        @CacheEvict(value = "subscriptionType", key = "#gymId.toString() + '-' + #id.toString()")
     })
     public void delete(UUID id, UUID gymId) {
         SubscriptionType type = findOwned(id, gymId);

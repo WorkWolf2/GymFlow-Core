@@ -12,6 +12,7 @@ import com.gymflow.app.members.entity.MedicalCertificate;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.members.repository.MedicalCertificateRepository;
 import com.gymflow.app.members.repository.UserRepository;
+import com.gymflow.app.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,20 +57,28 @@ public class GdprAnonymizationService {
 
         List<Gym> gyms = gymRepository.findAll();
         for (Gym gym : gyms) {
-            int retentionDays = resolveRetentionDays(gym);
-            LocalDateTime cutoff = LocalDateTime.now().minusDays(retentionDays);
-            List<User> candidates = userRepository.findByGymIdAndDeletedAtBeforeAndAnonymizedAtIsNull(gym.getId(), cutoff);
-            if (candidates.isEmpty()) {
-                continue;
+            try {
+                TenantContext.runInTenant(gym.getId(), () -> processGymAnonymization(gym));
+            } catch (Exception e) {
+                log.error("GDPR anonymization failed for gym={}", gym.getId(), e);
             }
-            log.info("GDPR anonymization: found {} expired deleted users for gym={} (retentionDays={})",
-                candidates.size(), gym.getId(), retentionDays);
-            for (User user : candidates) {
-                try {
-                    anonymizeUser(user);
-                } catch (Exception e) {
-                    log.error("GDPR anonymization failed for user={} in gym={}", user.getId(), gym.getId(), e);
-                }
+        }
+    }
+
+    private void processGymAnonymization(Gym gym) {
+        int retentionDays = resolveRetentionDays(gym);
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(retentionDays);
+        List<User> candidates = userRepository.findByGymIdAndDeletedAtBeforeAndAnonymizedAtIsNull(gym.getId(), cutoff);
+        if (candidates.isEmpty()) {
+            return;
+        }
+        log.info("GDPR anonymization: found {} expired deleted users for gym={} (retentionDays={})",
+            candidates.size(), gym.getId(), retentionDays);
+        for (User user : candidates) {
+            try {
+                anonymizeUser(user);
+            } catch (Exception e) {
+                log.error("GDPR anonymization failed for user={} in gym={}", user.getId(), gym.getId(), e);
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.gymflow.app.core.auth;
 
 import com.gymflow.app.core.auth.ratelimit.RateLimitingFilter;
+import com.gymflow.app.shared.tenant.TenantFilter;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -96,6 +97,7 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider())
                 .addFilterAfter(rateLimitingFilter, CorsFilter.class)
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(tenantFilter(), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 
@@ -145,7 +147,13 @@ public class SecurityConfig {
                 .addFilterAfter(rateLimitingFilter, CorsFilter.class)
                 // JwtAuthFilter ora protegge anche le rotte UI tramite cookie gf_access
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(tenantFilter(), UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    @Bean
+    public TenantFilter tenantFilter() {
+        return new TenantFilter();
     }
 
     @Bean

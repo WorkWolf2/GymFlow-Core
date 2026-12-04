@@ -244,4 +244,32 @@ class CacheDeclarativeTest {
         assertTrue(cf2.isPresent());
         assertEquals(cf1.get(), cf2.get());
     }
+
+    @Test
+    void testSubscriptionTypeCacheIsIsolatedAcrossTenants() {
+        UUID otherGymId = UUID.randomUUID();
+        Gym otherGym = new Gym();
+        otherGym.setId(otherGymId);
+        otherGym.setName("Other Gym");
+        when(gymRepository.findById(otherGymId)).thenReturn(Optional.of(otherGym));
+
+        // Populate cache for gymId
+        subscriptionTypeService.list(gymId, null);
+        subscriptionTypeService.getById(subTypeId, gymId);
+        verify(subscriptionTypeRepository, times(1)).findByGymIdAndActiveTrueOrderByNameAsc(gymId);
+        verify(subscriptionTypeRepository, times(1)).findByIdAndGymId(subTypeId, gymId);
+
+        // Mutate otherGymId -> must NOT evict gymId cache
+        SubscriptionTypeRequest req = new SubscriptionTypeRequest(
+            "Mensile B", SubscriptionTypeEnum.ABBONAMENTO, BigDecimal.valueOf(60),
+            30, null, null, "Desc", "#000000", true
+        );
+        subscriptionTypeService.create(otherGymId, req);
+
+        // gymId cache should still be warm
+        subscriptionTypeService.list(gymId, null);
+        subscriptionTypeService.getById(subTypeId, gymId);
+        verify(subscriptionTypeRepository, times(1)).findByGymIdAndActiveTrueOrderByNameAsc(gymId);
+        verify(subscriptionTypeRepository, times(1)).findByIdAndGymId(subTypeId, gymId);
+    }
 }
