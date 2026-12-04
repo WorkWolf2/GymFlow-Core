@@ -2,6 +2,7 @@ package com.gymflow.app.access.controller;
 
 import com.gymflow.app.access.dto.AccessBridgeRequest;
 import com.gymflow.app.access.dto.AccessBridgeResponse;
+import com.gymflow.app.access.entity.GymDevice;
 import com.gymflow.app.access.service.AccessService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,11 +33,8 @@ public class AccessBridgeController {
         @RequestHeader(value = "X-Access-Bridge-Key", required = false) String apiKey,
         @Valid @RequestBody AccessBridgeRequest request
     ) {
-        if (!accessService.isValidBridgeApiKey(apiKey)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid bridge key");
-        }
-
-        return ResponseEntity.ok(accessService.validateBridge(request));
+        GymDevice device = authenticateDevice(apiKey);
+        return ResponseEntity.ok(accessService.validateBridge(request, device.getGym().getId()));
     }
 
     @GetMapping("/cards")
@@ -44,11 +42,16 @@ public class AccessBridgeController {
         @RequestHeader(value = "X-Access-Bridge-Key", required = false) String apiKey,
         @RequestParam(value = "gymId", required = false) UUID gymId
     ) {
-        if (!accessService.isValidBridgeApiKey(apiKey)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid bridge key");
+        GymDevice device = authenticateDevice(apiKey);
+        UUID deviceGymId = device.getGym().getId();
+        if (gymId != null && !gymId.equals(deviceGymId)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bridge key does not match requested gym");
         }
+        return ResponseEntity.ok(accessService.getCardsForBridgeSync(deviceGymId));
+    }
 
-        UUID targetGymId = gymId != null ? gymId : UUID.fromString(accessService.getDefaultGymId());
-        return ResponseEntity.ok(accessService.getCardsForBridgeSync(targetGymId));
+    private GymDevice authenticateDevice(String apiKey) {
+        return accessService.authenticateBridgeDevice(apiKey)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid bridge key"));
     }
 }

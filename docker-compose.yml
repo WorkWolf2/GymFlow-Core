@@ -59,9 +59,7 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_USER:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_PASSWORD:-minioadmin123}
       MINIO_BUCKET: gymsaas
-      NFC_TCP_PORT: 2169
-      NFC_ENABLED: true
-      NFC_DEFAULT_GYM_ID: 00000000-0000-0000-0000-000000000001
+      NFC_ENABLED: ${NFC_ENABLED:-false}
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USER: ${MAIL_USER:-}
@@ -69,7 +67,6 @@ services:
       SERVER_PORT: 8080
     ports:
       - "8080:8080"
-      - "2169:2169"
     volumes:
       - backup_data:/app/database-backups
     healthcheck:

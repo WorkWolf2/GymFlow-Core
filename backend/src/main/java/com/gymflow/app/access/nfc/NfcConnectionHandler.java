@@ -31,9 +31,6 @@ public class NfcConnectionHandler {
     private static final String CMD_OPEN = "OPEN\n";
     private final ConcurrentMap<String, OutputStream> activeOutputs = new ConcurrentHashMap<>();
 
-    @Value("${nfc.default-gym-id:00000000-0000-0000-0000-000000000001}")
-    private String defaultGymId;
-
     private final NfcFrameParser frameParser;
     private final NfcAccessValidator accessValidator;
     private final NfcEventPublisher eventPublisher;
@@ -66,11 +63,6 @@ public class NfcConnectionHandler {
 
     public boolean openDoor() {
         activeOutputs.values().removeIf(out -> !writeCommand(out, CMD_OPEN));
-        try {
-            er750Service.openDoor(UUID.fromString(defaultGymId));
-        } catch (Exception e) {
-            log.error("Failed to open ER750 door", e);
-        }
         return true;
     }
 
@@ -156,10 +148,10 @@ public class NfcConnectionHandler {
     }
 
     private Gym resolveGym(NfcAccessValidator.ValidationResult result) {
-        UUID gymId = result.gymId() != null
-            ? result.gymId()
-            : UUID.fromString(defaultGymId);
-        return gymRepository.findById(gymId).orElse(null);
+        if (result.gymId() == null) {
+            return null;
+        }
+        return gymRepository.findById(result.gymId()).orElse(null);
     }
 
     private boolean writeCommand(OutputStream out, String command) {

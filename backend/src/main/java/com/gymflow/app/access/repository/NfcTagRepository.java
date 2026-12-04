@@ -14,6 +14,8 @@ import java.util.UUID;
 public interface NfcTagRepository extends JpaRepository<NfcTag, UUID> {
     Optional<NfcTag> findByTagUid(String tagUid);
 
+    Optional<NfcTag> findByTagUidAndGymId(String tagUid, UUID gymId);
+
     @EntityGraph(attributePaths = {"user", "gym"})
     Optional<NfcTag> findByTagUidAndActiveTrue(String tagUid);
 

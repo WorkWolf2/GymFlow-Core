@@ -14,6 +14,11 @@ import java.net.SocketTimeoutException;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * @deprecated Legacy direct TCP integration for on-premise ER750 readers.
+ * In multi-tenant cloud SaaS mode, door commands MUST go through {@link com.gymflow.app.access.nfc.AccessBridgeWebSocketHandler}.
+ */
+@Deprecated(forRemoval = true)
 @Service
 @RequiredArgsConstructor
 @Slf4j

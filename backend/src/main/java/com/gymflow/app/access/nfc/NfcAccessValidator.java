@@ -62,13 +62,24 @@ public class NfcAccessValidator {
         }
     }
 
+    /**
+     * @deprecated Legacy single-tenant TCP path only. Use {@link #validate(String, UUID)} with explicit gymId.
+     */
+    @Deprecated(forRemoval = true)
     @Transactional
     public ValidationResult validate(String tagUid) {
-        return validate(tagUid, null);
+        return validateInternal(tagUid, null);
     }
 
     @Transactional
     public ValidationResult validate(String tagUid, UUID expectedGymId) {
+        if (expectedGymId == null) {
+            throw new IllegalArgumentException("gymId obbligatorio per validazione NFC");
+        }
+        return validateInternal(tagUid, expectedGymId);
+    }
+
+    private ValidationResult validateInternal(String tagUid, UUID expectedGymId) {
         // 1. find NFC tag (scoped to expectedGymId when provided)
         Optional<NfcTag> tagOpt = expectedGymId != null
             ? nfcTagRepository.findByTagUidAndGymIdAndActiveTrue(tagUid, expectedGymId)
