@@ -1,6 +1,8 @@
 package com.gymflow.app.core.auth;
 
-
+import com.gymflow.app.core.gym.Gym;
+import com.gymflow.app.core.staff.Permission;
+import com.gymflow.app.core.staff.Role;
 import com.gymflow.app.core.staff.StaffUser;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
@@ -21,20 +23,32 @@ public class StaffUserDetails implements UserDetails {
     private final String email;
     private final String passwordHash;
     private final String roleName;
+    private final long tokenVersion;
     private final Set<GrantedAuthority> authorities;
     private final boolean active;
+    private final boolean gymActive;
+    private final boolean licenseValid;
 
     public StaffUserDetails(StaffUser staffUser) {
+        this(staffUser, staffUser.getGym(), staffUser.getRole(), true);
+    }
+
+    public StaffUserDetails(StaffUser staffUser, Gym gym, Role role, boolean licenseValid) {
         this.userId = staffUser.getId();
-        this.gymId = staffUser.getGym().getId();
+        this.gymId = gym.getId();
         this.email = staffUser.getEmail();
         this.passwordHash = staffUser.getPasswordHash();
-        this.roleName = staffUser.getRole().getName();
+        this.roleName = role.getName();
+        this.tokenVersion = staffUser.getTokenVersion();
         this.active = staffUser.isActive();
+        this.gymActive = gym.isActive()
+            && !"SUSPENDED".equalsIgnoreCase(gym.getStatus())
+            && !"ARCHIVED".equalsIgnoreCase(gym.getStatus());
+        this.licenseValid = licenseValid;
 
         this.authorities = Stream.concat(
             Stream.of(new SimpleGrantedAuthority("ROLE_" + roleName)),
-            staffUser.getPermissionNames().stream().map(SimpleGrantedAuthority::new)
+            role.getPermissions().stream().map(Permission::getName).map(SimpleGrantedAuthority::new)
         ).collect(Collectors.toSet());
     }
 
@@ -44,5 +58,5 @@ public class StaffUserDetails implements UserDetails {
     @Override public boolean isAccountNonExpired() { return true; }
     @Override public boolean isAccountNonLocked() { return active; }
     @Override public boolean isCredentialsNonExpired() { return true; }
-    @Override public boolean isEnabled() { return active; }
+    @Override public boolean isEnabled() { return active && gymActive && licenseValid; }
 }

@@ -2,22 +2,13 @@ package com.gymflow.app.core.auth.ratelimit;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+/**
+ * Resolves the client IP from {@link HttpServletRequest#getRemoteAddr()}.
+ * Reverse-proxy headers ({@code X-Forwarded-For}) are handled exclusively by Spring/Tomcat
+ * when {@code server.forward-headers-strategy=framework} and trusted proxies are configured,
+ * preventing client-side header spoofing.
+ */
 public final class ClientIpResolver {
-
-    private static final String[] IP_HEADER_CANDIDATES = {
-        "X-Forwarded-For",
-        "X-Real-IP",
-        "Proxy-Client-IP",
-        "WL-Proxy-Client-IP",
-        "HTTP_X_FORWARDED_FOR",
-        "HTTP_X_FORWARDED",
-        "HTTP_X_CLUSTER_CLIENT_IP",
-        "HTTP_CLIENT_IP",
-        "HTTP_FORWARDED_FOR",
-        "HTTP_FORWARDED",
-        "HTTP_VIA",
-        "REMOTE_ADDR"
-    };
 
     private ClientIpResolver() {
     }
@@ -26,20 +17,11 @@ public final class ClientIpResolver {
         if (request == null) {
             return "unknown";
         }
-
-        for (String header : IP_HEADER_CANDIDATES) {
-            String ipList = request.getHeader(header);
-            if (ipList != null && !ipList.isBlank() && !"unknown".equalsIgnoreCase(ipList)) {
-                // In case of multiple proxies, the first IP is the original client IP
-                String firstIp = ipList.split(",")[0].trim();
-                if (!firstIp.isBlank() && !"unknown".equalsIgnoreCase(firstIp)) {
-                    return cleanIp(firstIp);
-                }
-            }
-        }
-
         String remoteAddr = request.getRemoteAddr();
-        return remoteAddr != null ? cleanIp(remoteAddr) : "unknown";
+        if (remoteAddr == null || remoteAddr.isBlank()) {
+            return "unknown";
+        }
+        return cleanIp(remoteAddr.trim());
     }
 
     private static String cleanIp(String ip) {

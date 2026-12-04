@@ -199,12 +199,12 @@ class RateLimiterTest {
     }
 
     @Test
-    void testXForwardedForHeaderResolution() throws ServletException, IOException {
+    void testXForwardedForHeaderIsIgnoredByClientIpResolver() throws ServletException, IOException {
         MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/auth/login");
         req.addHeader("X-Forwarded-For", "203.0.113.195, 70.41.3.18, 150.172.238.178");
         req.setRemoteAddr("127.0.0.1");
 
         String resolvedIp = ClientIpResolver.resolveClientIp(req);
-        assertEquals("203.0.113.195", resolvedIp);
+        assertEquals("127.0.0.1", resolvedIp);
     }
 }

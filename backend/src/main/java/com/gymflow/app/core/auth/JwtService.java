@@ -94,9 +94,24 @@ public class JwtService {
             .claim("userId", userDetails.getUserId().toString())
             .claim("gymId", userDetails.getGymId().toString())
             .claim("role", userDetails.getRoleName())
+            .claim("tv", userDetails.getTokenVersion())
+            .claim("scope", "TENANT")
             .claim("refresh", isRefresh)
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + expiration))
+            .signWith(getKey())
+            .compact();
+    }
+
+    public String generatePlatformToken(UUID adminId, String email, String role) {
+        return Jwts.builder()
+            .subject(email)
+            .claim("adminId", adminId.toString())
+            .claim("role", role)
+            .claim("scope", "PLATFORM")
+            .claim("refresh", false)
+            .issuedAt(new Date())
+            .expiration(new Date(System.currentTimeMillis() + expirationMs))
             .signWith(getKey())
             .compact();
     }
@@ -106,16 +121,41 @@ public class JwtService {
     }
 
     public UUID extractGymId(String token) {
-        return UUID.fromString(extractClaim(token, claims -> claims.get("gymId", String.class)));
+        String gymId = extractClaim(token, claims -> claims.get("gymId", String.class));
+        return gymId != null ? UUID.fromString(gymId) : null;
     }
 
     public UUID extractUserId(String token) {
-        return UUID.fromString(extractClaim(token, claims -> claims.get("userId", String.class)));
+        String userId = extractClaim(token, claims -> claims.get("userId", String.class));
+        return userId != null ? UUID.fromString(userId) : null;
+    }
+
+    public long extractTokenVersion(String token) {
+        Number tv = extractClaim(token, claims -> claims.get("tv", Number.class));
+        return tv != null ? tv.longValue() : 0L;
+    }
+
+    public boolean isPlatformToken(String token) {
+        return "PLATFORM".equals(extractClaim(token, claims -> claims.get("scope", String.class)));
     }
 
     public boolean isTokenValid(String token, StaffUserDetails userDetails) {
         final String username = extractUsername(token);
         return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+    }
+
+    public boolean isAccessTokenValid(String token, StaffUserDetails userDetails) {
+        return !isRefreshToken(token)
+            && !isPlatformToken(token)
+            && isTokenValid(token, userDetails)
+            && extractTokenVersion(token) == userDetails.getTokenVersion();
+    }
+
+    public boolean isRefreshTokenValid(String token, StaffUserDetails userDetails) {
+        return isRefreshToken(token)
+            && !isPlatformToken(token)
+            && isTokenValid(token, userDetails)
+            && extractTokenVersion(token) == userDetails.getTokenVersion();
     }
 
     public boolean isRefreshToken(String token) {

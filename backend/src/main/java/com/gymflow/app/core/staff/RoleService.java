@@ -27,7 +27,9 @@ import java.util.stream.Collectors;
 @Slf4j
 public class RoleService {
 
-    private static final Set<String> RESERVED_ROLE_NAMES = Set.of("ADMIN", "RECEPTION", "TRAINER");
+    private static final Set<String> RESERVED_ROLE_NAMES = Set.of(
+        "ADMIN", "RECEPTION", "TRAINER", "SUPERADMIN", "SUPER_ADMIN", "PLATFORM_ADMIN", "SYSTEM", "ROOT"
+    );
 
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
@@ -45,7 +47,8 @@ public class RoleService {
 
     @Transactional(readOnly = true)
     public List<PermissionResponse> listPermissionsCatalog() {
-        return permissionRepository.findAllByOrderByModuleAscIdAsc().stream()
+        return permissionRepository.findByScopeOrderByModuleAscIdAsc("TENANT").stream()
+            .filter(p -> "TENANT".equalsIgnoreCase(p.getScope()))
             .map(PermissionResponse::from)
             .toList();
     }
@@ -150,7 +153,9 @@ public class RoleService {
             throw new BusinessException("Seleziona almeno un permesso valido");
         }
 
-        List<Permission> resolved = permissionRepository.findByNameIn(normalized);
+        List<Permission> resolved = permissionRepository.findByNameIn(normalized).stream()
+            .filter(p -> p.getScope() == null || "TENANT".equalsIgnoreCase(p.getScope()))
+            .toList();
         if (resolved.size() != normalized.size()) {
             Set<String> foundNames = resolved.stream().map(Permission::getName).collect(Collectors.toSet());
             List<String> unknown = normalized.stream().filter(n -> !foundNames.contains(n)).sorted().toList();

@@ -9,5 +9,6 @@ import java.util.List;
 @Repository
 public interface PermissionRepository extends JpaRepository<Permission, Long> {
     List<Permission> findAllByOrderByModuleAscIdAsc();
+    List<Permission> findByScopeOrderByModuleAscIdAsc(String scope);
     List<Permission> findByNameIn(Collection<String> names);
 }

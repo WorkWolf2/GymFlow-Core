@@ -2,6 +2,8 @@ package com.gymflow.app.communications.service;
 
 import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.shared.security.SecretCryptoService;
+import com.gymflow.app.shared.security.SsrfValidator;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
     private final GymRepository gymRepository;
+    private final SecretCryptoService secretCryptoService;
 
     private int parsePort(Object portObj) {
         if (portObj == null) {
@@ -103,9 +106,11 @@ public class EmailService {
 
         if (host != null && !host.isBlank() && username != null && !username.isBlank()) {
             try {
+                SsrfValidator.validatePublicHost(host.trim());
                 int port = parsePort(settings.get("smtpPort"));
                 boolean starttls = Boolean.parseBoolean(String.valueOf(settings.getOrDefault("smtpStarttls", true)));
-                String cleanPwd = cleanPassword(host, password);
+                String decryptedPwd = secretCryptoService.decrypt(password);
+                String cleanPwd = cleanPassword(host, decryptedPwd);
 
                 JavaMailSenderImpl dynamicSender = new JavaMailSenderImpl();
                 configureSender(dynamicSender, host.trim(), port, username.trim(), cleanPwd, starttls);
@@ -209,8 +214,10 @@ public class EmailService {
             }
 
             String cleanHost = host.trim();
+            SsrfValidator.validatePublicHost(cleanHost);
             String cleanUsername = username.trim();
-            String cleanPwd = cleanPassword(cleanHost, password);
+            String decryptedPwd = secretCryptoService.decrypt(password);
+            String cleanPwd = cleanPassword(cleanHost, decryptedPwd);
 
             JavaMailSenderImpl testSender = new JavaMailSenderImpl();
             configureSender(testSender, cleanHost, port, cleanUsername, cleanPwd, starttls);

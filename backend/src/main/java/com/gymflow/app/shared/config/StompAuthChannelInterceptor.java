@@ -55,9 +55,15 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
 
         String token = authHeader.substring(7).trim();
         try {
+            if (jwtService.isRefreshToken(token) || jwtService.isPlatformToken(token)) {
+                throw new AccessDeniedException("Token JWT WebSocket non valido");
+            }
             String username = jwtService.extractUsername(token);
-            StaffUserDetails userDetails = (StaffUserDetails) userDetailsService.loadUserByUsername(username);
-            if (!userDetails.isEnabled() || !jwtService.isTokenValid(token, userDetails)) {
+            UUID gymId = jwtService.extractGymId(token);
+            StaffUserDetails userDetails = gymId != null
+                ? userDetailsService.loadUserByEmailAndGymId(username, gymId)
+                : (StaffUserDetails) userDetailsService.loadUserByUsername(username);
+            if (!userDetails.isEnabled() || !jwtService.isAccessTokenValid(token, userDetails)) {
                 throw new AccessDeniedException("Token JWT WebSocket non valido");
             }
             UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
@@ -76,6 +82,9 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         Principal principal = accessor.getUser();
         if (!(principal instanceof Authentication auth) || !(auth.getPrincipal() instanceof StaffUserDetails details)) {
             throw new AccessDeniedException("Sessione WebSocket non autenticata");
+        }
+        if (!details.isEnabled()) {
+            throw new AccessDeniedException("Tenant sospeso o disabilitato");
         }
 
         String destination = accessor.getDestination();

@@ -1,6 +1,7 @@
 package com.gymflow.app.access.service;
 
 import com.gymflow.app.core.gym.GymSettingsService;
+import com.gymflow.app.shared.security.SsrfValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -125,6 +126,7 @@ public class Er750Service {
         if (!ip.matches("^[a-zA-Z0-9.:-]+$")) {
             throw new IllegalArgumentException("Indirizzo IP/host lettore ER750 non valido: " + ip);
         }
+        SsrfValidator.validateHardwareHost(ip);
         return ip;
     }
 

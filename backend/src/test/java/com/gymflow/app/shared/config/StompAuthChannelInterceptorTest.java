@@ -67,7 +67,7 @@ class StompAuthChannelInterceptorTest {
     void connect_authenticatesValidJwt() {
         when(jwtService.extractUsername("valid.jwt")).thenReturn("admin@gyma.it");
         when(userDetailsService.loadUserByUsername("admin@gyma.it")).thenReturn(userDetails);
-        when(jwtService.isTokenValid("valid.jwt", userDetails)).thenReturn(true);
+        when(jwtService.isAccessTokenValid("valid.jwt", userDetails)).thenReturn(true);
 
         StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.CONNECT);
         accessor.setLeaveMutable(true);

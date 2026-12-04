@@ -101,7 +101,7 @@ class RoleServiceTest {
 
     @Test
     void listPermissionsCatalog_returnsOrderedCatalog() {
-        when(permissionRepository.findAllByOrderByModuleAscIdAsc()).thenReturn(List.of(userRead, subRead));
+        when(permissionRepository.findByScopeOrderByModuleAscIdAsc("TENANT")).thenReturn(List.of(userRead, subRead));
 
         List<PermissionResponse> catalog = roleService.listPermissionsCatalog();
 

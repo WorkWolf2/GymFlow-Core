@@ -2,6 +2,7 @@ package com.gymflow.app.core.gym;
 
 import com.gymflow.app.core.auth.StaffUserDetails;
 import com.gymflow.app.communications.service.EmailService;
+import com.gymflow.app.shared.security.SecretCryptoService;
 import com.gymflow.app.shared.service.RealtimeEventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ public class GymController {
     private final EmailService emailService;
     private final RealtimeEventService realtimeEventService;
     private final GymSettingsService gymSettingsService;
+    private final SecretCryptoService secretCryptoService;
 
     @GetMapping("/settings")
     @PreAuthorize("hasAuthority('USER_READ')")
@@ -84,7 +86,7 @@ public class GymController {
         
         String newPassword = (String) smtpSettings.get("smtpPassword");
         if (newPassword != null && !newPassword.isBlank() && !newPassword.equals("********")) {
-            currentSettings.put("smtpPassword", newPassword.trim());
+            currentSettings.put("smtpPassword", secretCryptoService.encrypt(newPassword.trim()));
         }
         
         gym.setSettings(currentSettings);
