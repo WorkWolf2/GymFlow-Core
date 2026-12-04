@@ -23,17 +23,23 @@ import com.gymflow.app.platform.repository.TenantPlanRepository;
 import com.gymflow.app.shared.exception.BusinessException;
 import com.gymflow.app.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 @Service
 @RequiredArgsConstructor
@@ -50,6 +56,7 @@ public class PlatformTenantService {
     private final PlatformAdminRepository platformAdminRepository;
     private final PlatformAuditLogRepository platformAuditLogRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
     public record CreateTenantRequest(
         String name,
@@ -328,6 +335,73 @@ public class PlatformTenantService {
             "totalActiveMembers", totalActiveMembers,
             "recentAudit", recentAudit
         );
+    }
+
+    @Transactional
+    public byte[] exportTenantZip(UUID gymId, UUID platformAdminId) {
+        Gym gym = gymRepository.findById(gymId)
+            .orElseThrow(() -> new ResourceNotFoundException("Palestra non trovata: " + gymId));
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(baos, StandardCharsets.UTF_8)) {
+            writeZipCsv(zos, "gym-info.csv",
+                "SELECT id, name, slug, email, phone, address, status, active, created_at FROM gyms WHERE id = ?",
+                gymId);
+            writeZipCsv(zos, "users.csv",
+                "SELECT * FROM users WHERE gym_id = ?",
+                gymId);
+            writeZipCsv(zos, "subscriptions.csv",
+                "SELECT * FROM subscriptions WHERE gym_id = ?",
+                gymId);
+            writeZipCsv(zos, "payments.csv",
+                "SELECT * FROM payments WHERE gym_id = ?",
+                gymId);
+            writeZipCsv(zos, "receipts.csv",
+                "SELECT * FROM receipts WHERE gym_id = ?",
+                gymId);
+            writeZipCsv(zos, "audit-logs.csv",
+                "SELECT * FROM audit_logs WHERE gym_id = ? ORDER BY created_at DESC",
+                gymId);
+        } catch (IOException e) {
+            throw new IllegalStateException("Errore generazione export GDPR tenant", e);
+        }
+
+        audit(platformAdminId, gym, "TENANT_GDPR_EXPORTED", Map.of("slug", gym.getSlug()));
+        return baos.toByteArray();
+    }
+
+    @Transactional
+    public void purgeTenant(UUID gymId, String confirmSlug, UUID platformAdminId) {
+        Gym gym = gymRepository.findById(gymId)
+            .orElseThrow(() -> new ResourceNotFoundException("Palestra non trovata: " + gymId));
+        if (confirmSlug == null || !confirmSlug.trim().equalsIgnoreCase(gym.getSlug())) {
+            throw new BusinessException("Conferma slug non valida per eliminazione definitiva tenant");
+        }
+        String slug = gym.getSlug();
+        String name = gym.getName();
+        audit(platformAdminId, null, "TENANT_GDPR_PURGED", Map.of("gymId", gymId.toString(), "slug", slug, "name", name));
+        gymRepository.delete(gym);
+    }
+
+    private void writeZipCsv(ZipOutputStream zos, String filename, String sql, UUID gymId) throws IOException {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, gymId);
+        zos.putNextEntry(new ZipEntry(filename));
+        if (!rows.isEmpty()) {
+            List<String> cols = List.copyOf(rows.get(0).keySet());
+            zos.write((String.join(",", cols) + "\n").getBytes(StandardCharsets.UTF_8));
+            for (Map<String, Object> row : rows) {
+                String line = cols.stream()
+                    .map(c -> csvEscape(row.get(c)))
+                    .collect(java.util.stream.Collectors.joining(","));
+                zos.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        zos.closeEntry();
+    }
+
+    private String csvEscape(Object val) {
+        if (val == null) return "";
+        return "\"" + val.toString().replace("\"", "\"\"") + "\"";
     }
 
     private String normalizeSlug(String slug) {

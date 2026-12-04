@@ -56,7 +56,6 @@ public class EmailService {
         String propertyPrefix = "mail." + protocol + ".";
         props.put("mail.transport.protocol", protocol);
         props.put(propertyPrefix + "auth", "true");
-        props.put(propertyPrefix + "ssl.trust", "*");
         // JavaMail keeps separate property namespaces for smtp and smtps. In
         // particular, port 465 must use mail.smtps.* or a connect can wait forever.
         props.put(propertyPrefix + "connectiontimeout", "8000");

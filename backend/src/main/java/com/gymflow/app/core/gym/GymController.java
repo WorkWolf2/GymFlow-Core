@@ -1,15 +1,21 @@
 package com.gymflow.app.core.gym;
 
+import com.gymflow.app.core.audit.AuditService;
 import com.gymflow.app.core.auth.StaffUserDetails;
+import com.gymflow.app.core.auth.ratelimit.ClientIpResolver;
 import com.gymflow.app.communications.service.EmailService;
+import com.gymflow.app.shared.exception.BusinessException;
 import com.gymflow.app.shared.security.SecretCryptoService;
 import com.gymflow.app.shared.service.RealtimeEventService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,11 +31,13 @@ public class GymController {
     private final RealtimeEventService realtimeEventService;
     private final GymSettingsService gymSettingsService;
     private final SecretCryptoService secretCryptoService;
+    private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     @GetMapping("/settings")
     @PreAuthorize("hasAuthority('USER_READ')")
     public ResponseEntity<Map<String, Object>> getSettings(@AuthenticationPrincipal StaffUserDetails userDetails) {
-        return ResponseEntity.ok(gymSettingsService.getSettings(userDetails.getGymId()));
+        return ResponseEntity.ok(maskSensitiveSettings(gymSettingsService.getSettings(userDetails.getGymId())));
     }
 
     @PostMapping("/settings")
@@ -39,7 +47,25 @@ public class GymController {
             @RequestBody Map<String, Object> settings) {
         Map<String, Object> updated = gymSettingsService.updateSettings(userDetails.getGymId(), settings);
         realtimeEventService.publish(userDetails.getGymId(), "SETTINGS", "UPDATED");
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(maskSensitiveSettings(updated));
+    }
+
+    private Map<String, Object> maskSensitiveSettings(Map<String, Object> settings) {
+        if (settings == null || settings.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Object> copy = new HashMap<>(settings);
+        if (copy.containsKey("smtpPassword")) {
+            Object pwd = copy.get("smtpPassword");
+            copy.put("hasSmtpPassword", pwd != null && !pwd.toString().isBlank());
+            copy.put("smtpPassword", "");
+        }
+        if (copy.containsKey("pinCode")) {
+            Object pin = copy.get("pinCode");
+            copy.put("hasPin", pin != null && !pin.toString().isBlank());
+            copy.put("pinCode", "");
+        }
+        return copy;
     }
 
     @GetMapping("/settings/smtp")
@@ -229,23 +255,48 @@ public class GymController {
             return ResponseEntity.ok(Map.of("valid", true, "pinRequired", false));
         }
 
-        boolean valid = configuredPin.equals(inputPin);
+        boolean valid = configuredPin.startsWith("$2")
+            ? passwordEncoder.matches(inputPin, configuredPin)
+            : configuredPin.equals(inputPin);
         return ResponseEntity.ok(Map.of("valid", valid, "pinRequired", true));
     }
 
     @PostMapping("/onboarding/complete")
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('SETTINGS_WRITE')")
-    public ResponseEntity<Map<String, Object>> completeOnboarding(@AuthenticationPrincipal StaffUserDetails userDetails) {
+    public ResponseEntity<Map<String, Object>> completeOnboarding(
+            @AuthenticationPrincipal StaffUserDetails userDetails,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest httpRequest) {
+        if (body != null && !Boolean.TRUE.equals(body.get("termsAccepted"))) {
+            throw new BusinessException("Devi accettare i Termini di Servizio e il DPA (Art. 28 GDPR)");
+        }
+        String dpaVersion = body != null && body.get("dpaVersion") != null
+            ? body.get("dpaVersion").toString().trim()
+            : "2026.1";
+
         Gym gym = gymRepository.findById(userDetails.getGymId()).orElseThrow();
         Map<String, Object> settings = gym.getSettings() != null
             ? new HashMap<>(gym.getSettings())
             : new HashMap<>();
         settings.put("onboardingCompleted", true);
+        settings.put("termsAcceptedAt", OffsetDateTime.now().toString());
+        settings.put("dpaVersion", dpaVersion);
+        settings.put("termsAcceptedByStaffId", userDetails.getUserId() != null ? userDetails.getUserId().toString() : null);
+        settings.put("termsAcceptedIp", ClientIpResolver.resolveClientIp(httpRequest));
+
         gym.setSettings(settings);
         if ("ONBOARDING".equalsIgnoreCase(gym.getStatus())) {
             gym.setStatus("ACTIVE");
         }
         gymRepository.save(gym);
-        return ResponseEntity.ok(Map.of("onboardingCompleted", true, "status", gym.getStatus()));
+
+        auditService.log("ONBOARDING_TERMS_ACCEPTED", "Gym", gym.getId().toString(), null,
+            Map.of("dpaVersion", dpaVersion, "acceptedAt", settings.get("termsAcceptedAt")));
+
+        return ResponseEntity.ok(Map.of(
+            "onboardingCompleted", true,
+            "status", gym.getStatus(),
+            "dpaVersion", dpaVersion
+        ));
     }
 }

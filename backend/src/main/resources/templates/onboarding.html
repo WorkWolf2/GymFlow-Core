@@ -36,6 +36,11 @@
                 <input id="ob-accent" type="color" value="#6366f1" class="h-9 w-20 rounded border border-surface-border bg-transparent cursor-pointer">
             </div>
 
+            <label class="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer pt-1">
+                <input id="ob-terms" type="checkbox" required class="mt-0.5 rounded border-surface-border">
+                <span>Accetto i <strong>Termini di Servizio</strong> e il <strong>DPA (Art. 28 GDPR)</strong> per il trattamento dei dati dei soci e dei certificati medici.</span>
+            </label>
+
             <div class="pt-2 flex justify-end gap-2">
                 <button type="submit" class="btn-primary px-5 py-2.5 text-sm font-semibold rounded-lg">Salva e Attiva Palestra</button>
             </div>
@@ -69,7 +74,14 @@
                 });
             }
 
-            const done = await window.gfFetch('/api/gym/onboarding/complete', { method: 'POST' });
+            const done = await window.gfFetch('/api/gym/onboarding/complete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    termsAccepted: $('#ob-terms').is(':checked'),
+                    dpaVersion: '2026.1'
+                })
+            });
             if (done.ok) {
                 window.location.href = '/';
             }

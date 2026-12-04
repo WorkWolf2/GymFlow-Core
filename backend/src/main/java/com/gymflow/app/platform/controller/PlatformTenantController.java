@@ -4,7 +4,9 @@ import com.gymflow.app.platform.auth.PlatformUserDetails;
 import com.gymflow.app.platform.entity.TenantPlan;
 import com.gymflow.app.platform.service.PlatformTenantService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -97,5 +99,27 @@ public class PlatformTenantController {
     @GetMapping("/usage")
     public ResponseEntity<Map<String, Object>> usage() {
         return ResponseEntity.ok(platformTenantService.getUsageSummary());
+    }
+
+    @GetMapping("/tenants/{gymId}/export")
+    public ResponseEntity<byte[]> exportTenant(
+        @PathVariable UUID gymId,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        byte[] zip = platformTenantService.exportTenantZip(gymId, admin != null ? admin.getAdminId() : null);
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"tenant-" + gymId + "-gdpr-export.zip\"")
+            .contentType(MediaType.APPLICATION_OCTET_STREAM)
+            .body(zip);
+    }
+
+    @DeleteMapping("/tenants/{gymId}/purge")
+    public ResponseEntity<Void> purgeTenant(
+        @PathVariable UUID gymId,
+        @RequestParam String confirmSlug,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        platformTenantService.purgeTenant(gymId, confirmSlug, admin != null ? admin.getAdminId() : null);
+        return ResponseEntity.noContent().build();
     }
 }

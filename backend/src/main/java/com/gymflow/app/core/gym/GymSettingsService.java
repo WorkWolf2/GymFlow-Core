@@ -3,9 +3,12 @@ import com.gymflow.app.shared.service.RealtimeEventService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +24,9 @@ public class GymSettingsService {
 
     private final GymRepository gymRepository;
     private final RealtimeEventService realtimeEventService;
+
+    @Autowired(required = false)
+    private PasswordEncoder passwordEncoder;
 
     public static final String WELCOME_TEMPLATE_ID = "client-welcome";
     public static final String SUBSCRIPTION_EXPIRATION_ID = "subscription-expiration";
@@ -50,6 +56,20 @@ public class GymSettingsService {
             updated.putAll(settings);
         } else {
             updated = new HashMap<>(settings);
+        }
+        if (settings.containsKey("pinCode")) {
+            Object rawPinObj = settings.get("pinCode");
+            String rawPin = rawPinObj != null ? rawPinObj.toString().trim() : "";
+            if ("********".equals(rawPin)) {
+                if (currentSettings != null && currentSettings.containsKey("pinCode")) {
+                    updated.put("pinCode", currentSettings.get("pinCode"));
+                } else {
+                    updated.remove("pinCode");
+                }
+            } else if (!rawPin.isEmpty() && !rawPin.startsWith("$2")) {
+                PasswordEncoder encoder = passwordEncoder != null ? passwordEncoder : new BCryptPasswordEncoder(12);
+                updated.put("pinCode", encoder.encode(rawPin));
+            }
         }
         gym.setSettings(updated);
         gymRepository.save(gym);
