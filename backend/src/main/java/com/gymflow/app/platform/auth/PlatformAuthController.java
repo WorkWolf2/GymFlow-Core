@@ -50,6 +50,10 @@ public class PlatformAuthController {
         platformAdminRepository.save(admin);
 
         String token = jwtService.generatePlatformToken(admin.getId(), admin.getEmail(), admin.getRole());
+        var existingSession = httpRequest.getSession(false);
+        if (existingSession != null) {
+            existingSession.invalidate();
+        }
         boolean secure = httpRequest.isSecure() || "https".equalsIgnoreCase(httpRequest.getHeader("X-Forwarded-Proto"));
         httpResponse.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(JwtAuthFilter.JWT_COOKIE_NAME, token)
             .httpOnly(true).secure(secure).sameSite("Lax").path("/")

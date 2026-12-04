@@ -50,8 +50,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 }
 
                 String email = jwtService.extractUsername(jwt);
-                if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                    if (jwtService.isPlatformToken(jwt) && platformAdminRepository != null) {
+                var existingAuth = SecurityContextHolder.getContext().getAuthentication();
+                boolean isPlatformJwt = jwtService.isPlatformToken(jwt);
+                if (email != null && (existingAuth == null || (isPlatformJwt && !(existingAuth.getPrincipal() instanceof PlatformUserDetails)))) {
+                    if (isPlatformJwt && platformAdminRepository != null) {
                         platformAdminRepository.findByEmailIgnoreCaseAndActiveTrue(email.trim())
                             .filter(admin -> !jwtService.isTokenExpired(jwt))
                             .map(PlatformUserDetails::new)
