@@ -17,9 +17,14 @@ public interface NfcTagRepository extends JpaRepository<NfcTag, UUID> {
     @EntityGraph(attributePaths = {"user", "gym"})
     Optional<NfcTag> findByTagUidAndActiveTrue(String tagUid);
 
+    @EntityGraph(attributePaths = {"user", "gym"})
+    Optional<NfcTag> findByTagUidAndGymIdAndActiveTrue(String tagUid, UUID gymId);
+
     Optional<NfcTag> findFirstByUserIdAndActiveTrueOrderByCreatedAtDesc(UUID userId);
 
     List<NfcTag> findAllByUserIdAndActiveTrue(UUID userId);
+
+    List<NfcTag> findAllByUserIdAndGymIdAndActiveTrue(UUID userId, UUID gymId);
 
     List<NfcTag> findAllByUserIdAndGymId(UUID userId, UUID gymId);
 

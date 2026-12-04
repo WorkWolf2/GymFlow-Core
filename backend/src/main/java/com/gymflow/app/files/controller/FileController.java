@@ -138,8 +138,8 @@ public class FileController {
     }
 
     private boolean hasTenantAccessToFile(Authentication authentication, String path) {
-        // Superadmin can access files across all gyms
-        if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_SUPERADMIN"))) {
+        // Platform admin can access files across all gyms
+        if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_PLATFORM_ADMIN"))) {
             return true;
         }
 
@@ -160,6 +160,16 @@ public class FileController {
 
         String prefix = parts[0];
         String identifier = parts[1];
+
+        // 0. Tenant-prefixed objects: gyms/{gymId}/{category}/...
+        if ("gyms".equalsIgnoreCase(prefix)) {
+            try {
+                UUID gymIdFromPath = UUID.fromString(identifier);
+                return staffGymId.equals(gymIdFromPath);
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
+        }
 
         // 1. Receipts: receipts/{gymId}/{year}/...
         if ("receipts".equalsIgnoreCase(prefix)) {

@@ -18,6 +18,8 @@ public interface ReceiptRepository extends JpaRepository<Receipt, UUID> {
 
     Optional<Receipt> findFirstBySubscriptionIdAndDeletedAtIsNullOrderByCreatedAtDesc(UUID subscriptionId);
 
+    Optional<Receipt> findFirstBySubscriptionIdAndGymIdAndDeletedAtIsNullOrderByCreatedAtDesc(UUID subscriptionId, UUID gymId);
+
     List<Receipt> findBySubscriptionIdAndDeletedAtIsNull(UUID subscriptionId);
 
     List<Receipt> findByUserIdAndDeletedAtIsNullOrderByIssueDateDescReceiptNumberDesc(UUID userId);

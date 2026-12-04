@@ -123,15 +123,30 @@ public class ReservationService {
         "19:00", "20:00", "21:00", "22:00"
     );
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.gymflow.app.core.auth.TenantLicenseValidator tenantLicenseValidator;
+
     @Transactional(readOnly = true)
     public com.gymflow.app.bookings.dto.PublicGymInfoResponse getPublicGym(UUID gymId) {
-        Gym gym = resolveGym(gymId);
+        return getPublicGym(gymId, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public com.gymflow.app.bookings.dto.PublicGymInfoResponse getPublicGym(UUID gymId, String slug, String host) {
+        Gym gym = resolvePublicGym(gymId, slug, host);
         return com.gymflow.app.bookings.dto.PublicGymInfoResponse.from(gym);
     }
 
     @Transactional(readOnly = true)
     public com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse getPublicAvailability(LocalDate date, UUID gymId) {
-        Gym gym = resolveGym(gymId);
+        return getPublicAvailability(date, gymId, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse getPublicAvailability(
+        LocalDate date, UUID gymId, String slug, String host
+    ) {
+        Gym gym = resolvePublicGym(gymId, slug, host);
         LocalDate targetDate = date != null ? date : LocalDate.now();
         LocalDate today = LocalDate.now();
         LocalTime nowTime = LocalTime.now();
@@ -181,7 +196,14 @@ public class ReservationService {
 
     @Transactional
     public ReservationResponse createPublic(com.gymflow.app.bookings.dto.PublicReservationRequest request) {
-        Gym gym = resolveGym(request.gymId());
+        return createPublic(request, null, null);
+    }
+
+    @Transactional
+    public ReservationResponse createPublic(
+        com.gymflow.app.bookings.dto.PublicReservationRequest request, String slug, String host
+    ) {
+        Gym gym = resolvePublicGym(request.gymId(), slug, host);
 
         if (request.reservationDate().isBefore(LocalDate.now())) {
             throw new BusinessException("Non è possibile effettuare prenotazioni per una data passata.");
@@ -234,16 +256,51 @@ public class ReservationService {
         }
     }
 
-    private Gym resolveGym(UUID gymId) {
+    private Gym resolvePublicGym(UUID gymId, String slug, String host) {
+        Gym gym = null;
         if (gymId != null) {
-            return gymRepository.findById(gymId)
+            gym = gymRepository.findById(gymId)
                 .orElseThrow(() -> ResourceNotFoundException.of("Gym", gymId));
+        } else if (slug != null && !slug.isBlank()) {
+            gym = gymRepository.findBySlugIgnoreCase(slug.trim())
+                .orElseThrow(() -> new ResourceNotFoundException("Palestra non trovata: " + slug));
+        } else if (host != null && !host.isBlank()) {
+            String cleanHost = host.split(":")[0].trim().toLowerCase();
+            gym = gymRepository.findByCustomDomainIgnoreCase(cleanHost).orElse(null);
+            if (gym == null) {
+                String extractedSlug = extractSubdomainSlug(cleanHost);
+                if (extractedSlug != null) {
+                    gym = gymRepository.findBySlugIgnoreCase(extractedSlug).orElse(null);
+                }
+            }
         }
-        return gymRepository.findAll().stream()
-            .filter(Gym::isActive)
-            .findFirst()
-            .or(() -> gymRepository.findAll().stream().findFirst())
-            .orElseThrow(() -> new BusinessException("Nessuna palestra attiva configurata nel sistema."));
+
+        if (gym == null) {
+            throw new ResourceNotFoundException("Palestra non specificata o non trovata.");
+        }
+
+        boolean active = tenantLicenseValidator != null
+            ? tenantLicenseValidator.isGymAndLicenseActive(gym)
+            : (gym.isActive() && !"SUSPENDED".equalsIgnoreCase(gym.getStatus()) && !"ARCHIVED".equalsIgnoreCase(gym.getStatus()));
+        if (!active) {
+            throw new BusinessException("Palestra non attiva o momentaneamente sospesa.");
+        }
+        return gym;
+    }
+
+    private String extractSubdomainSlug(String host) {
+        if (host == null || host.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$") || "localhost".equals(host)) {
+            return null;
+        }
+        String[] parts = host.split("\\.");
+        if (parts.length < 3) {
+            return null;
+        }
+        String sub = parts[0];
+        if ("www".equals(sub) || "admin".equals(sub) || "prenota".equals(sub) || "booking".equals(sub) || "app".equals(sub)) {
+            return null;
+        }
+        return sub;
     }
 
     private String getNextHour(String slot) {

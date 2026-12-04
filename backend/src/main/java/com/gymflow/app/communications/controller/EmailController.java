@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import com.gymflow.app.shared.exception.ResourceNotFoundException;
 import com.gymflow.app.shared.service.RealtimeEventService;
 
 import java.util.ArrayList;
@@ -40,15 +41,12 @@ public class EmailController {
         String recipientName = "Cliente";
 
         if (request.userId() != null) {
-            Optional<User> opt = userRepository.findById(request.userId());
+            User user = userRepository.findByIdAndGymIdAndDeletedAtIsNull(request.userId(), userDetails.getGymId())
+                .orElseThrow(() -> ResourceNotFoundException.of("User", request.userId()));
 
-            if (opt.isPresent()) {
-                User user = opt.get();
-
-                if (user.getEmail() != null && !user.getEmail().isBlank()) {
-                    recipientEmail = user.getEmail();
-                    recipientName = user.getFullName();
-                }
+            if (user.getEmail() != null && !user.getEmail().isBlank()) {
+                recipientEmail = user.getEmail();
+                recipientName = user.getFullName();
             }
         }
 

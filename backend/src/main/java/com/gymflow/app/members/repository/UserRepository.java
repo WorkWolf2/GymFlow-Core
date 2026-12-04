@@ -265,6 +265,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByClientCodeAndDeletedAtIsNull(Long clientCode);
 
+    Optional<User> findByClientCodeAndGymIdAndDeletedAtIsNull(Long clientCode, UUID gymId);
+
     @Query("SELECT COALESCE(MAX(u.clientCode), 0) + 1 FROM User u")
     Long nextClientCode();
 

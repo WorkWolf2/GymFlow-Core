@@ -29,8 +29,10 @@ import com.gymflow.app.core.gym.*;
 import com.gymflow.app.core.staff.*;
 import com.gymflow.app.core.audit.*;
 import com.gymflow.app.core.auth.StaffUserDetails;
+import com.gymflow.app.platform.service.EntitlementService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +61,12 @@ public class UserService {
     private final FileStorageService fileStorageService;
     private final AuditService auditService;
     private final FiscalCodeService fiscalCodeService;
+
+    @Autowired(required = false)
+    private GymCounterService gymCounterService;
+
+    @Autowired(required = false)
+    private EntitlementService entitlementService;
 
     @Transactional(readOnly = true)
     public Page<UserResponse> list(String search, Pageable pageable) {
@@ -163,11 +171,18 @@ public class UserService {
     @Transactional
     public UserResponse create(UserRequest request) {
         UUID gymId = currentGymId();
+        if (entitlementService != null) {
+            entitlementService.checkActiveMemberQuota(gymId);
+        }
         Gym gym = gymRepository.findById(gymId)
             .orElseThrow(() -> ResourceNotFoundException.of("Gym", gymId));
 
+        long clientCode = gymCounterService != null
+            ? gymCounterService.nextClientCode(gymId)
+            : userRepository.nextClientCode();
+
         User user = User.builder()
-            .clientCode(userRepository.nextClientCode())
+            .clientCode(clientCode)
             .gym(gym)
             .firstName(normalizePersonName(request.firstName()))
             .lastName(normalizePersonName(request.lastName()))
@@ -226,7 +241,7 @@ public class UserService {
     @Transactional
     public UserResponse uploadAvatar(UUID id, MultipartFile file) {
         User user = findUser(id);
-        String path = fileStorageService.store(file, "avatars/" + id);
+        String path = fileStorageService.store(file, fileStorageService.tenantPrefix(user.getGym().getId(), "avatars", id));
         user.setAvatarPath(path);
         auditService.log("USER_AVATAR_UPDATED", "User", id.toString());
         return toResponse(userRepository.save(user));
@@ -235,7 +250,7 @@ public class UserService {
     @Transactional
     public UserResponse saveSignature(UUID id, MultipartFile signaturePng) {
         User user = findUser(id);
-        String path = fileStorageService.store(signaturePng, "signatures/" + id);
+        String path = fileStorageService.store(signaturePng, fileStorageService.tenantPrefix(user.getGym().getId(), "signatures", id));
         user.setSignaturePath(path);
         auditService.log("USER_SIGNATURE_UPDATED", "User", id.toString());
         return toResponse(userRepository.save(user));

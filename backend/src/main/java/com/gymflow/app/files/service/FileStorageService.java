@@ -38,8 +38,12 @@ public class FileStorageService {
     @Value("${storage.local.dir:uploads}")
     private String localDir;
 
-    @Value("${jwt.secret:}")
+    @Value("${file.hmac.secret:${jwt.secret:}}")
     private String hmacSecret;
+
+    public String tenantPrefix(UUID gymId, String category, UUID entityId) {
+        return "gyms/" + gymId + "/" + category + "/" + entityId;
+    }
 
     @PostConstruct
     void initHmacSecret() {

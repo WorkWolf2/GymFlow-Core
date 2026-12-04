@@ -62,7 +62,7 @@ public class AccessService {
 
     @Transactional(readOnly = true)
     public List<Access> listByUser(UUID userId) {
-        return accessRepository.findByUserIdOrderByAccessTimeDesc(userId, PageRequest.of(0, 50));
+        return accessRepository.findByUserIdAndGymIdOrderByAccessTimeDesc(userId, currentGymId());
     }
 
     @Transactional(readOnly = true)
@@ -94,9 +94,10 @@ public class AccessService {
             throw new BusinessException("Inserisci ID cliente o tag NFC");
         }
 
+        UUID gymId = currentGymId();
         String identifier = accessId.trim().toUpperCase();
-        NfcAccessValidator.ValidationResult result = accessValidator.validate(identifier);
-        Gym gym = gymRepository.findById(currentGymId())
+        NfcAccessValidator.ValidationResult result = accessValidator.validate(identifier, gymId);
+        Gym gym = gymRepository.findById(gymId)
             .orElseThrow(() -> new BusinessException("Palestra non trovata"));
 
         Access access = Access.builder()
@@ -113,7 +114,6 @@ public class AccessService {
         nfcEventPublisher.publishAccessEvent(saved, result.user(), "manual", result.remainingEntries(), result.packageName());
 
         if (result.granted()) {
-            UUID gymId = currentGymId();
             accessBridgeWebSocketHandler.sendOpenDoor(gymId, resolveRelaySeconds(gymId), "manual-validation");
         }
 
@@ -184,7 +184,7 @@ public class AccessService {
 
         String deviceId = normalizeDeviceValue(request.deviceId(), "local-bridge");
         String deviceIp = normalizeDeviceValue(request.deviceIp(), "local-pc");
-        NfcAccessValidator.ValidationResult result = accessValidator.validate(tagUid);
+        NfcAccessValidator.ValidationResult result = accessValidator.validate(tagUid, expectedGymId);
         if (expectedGymId != null && result.gymId() != null && !result.gymId().equals(expectedGymId)) {
             throw new BusinessException("Tag NFC non appartenente alla palestra del bridge");
         }

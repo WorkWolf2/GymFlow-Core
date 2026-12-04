@@ -64,16 +64,23 @@ public class NfcAccessValidator {
 
     @Transactional
     public ValidationResult validate(String tagUid) {
-        // 1. find NFC tag
-        Optional<NfcTag> tagOpt = nfcTagRepository.findByTagUidAndActiveTrue(tagUid);
+        return validate(tagUid, null);
+    }
+
+    @Transactional
+    public ValidationResult validate(String tagUid, UUID expectedGymId) {
+        // 1. find NFC tag (scoped to expectedGymId when provided)
+        Optional<NfcTag> tagOpt = expectedGymId != null
+            ? nfcTagRepository.findByTagUidAndGymIdAndActiveTrue(tagUid, expectedGymId)
+            : nfcTagRepository.findByTagUidAndActiveTrue(tagUid);
 
         if (tagOpt.isEmpty()) {
-            Optional<User> userByCode = findUserByClientCode(tagUid);
+            Optional<User> userByCode = findUserByClientCode(tagUid, expectedGymId);
             if (userByCode.isPresent()) {
                 return validateUser(userByCode.get(), tagUid);
             }
 
-            log.info("Unknown NFC tag: {}", tagUid);
+            log.info("Unknown NFC tag: {} (gym={})", tagUid, expectedGymId);
             return ValidationResult.unknownTag(tagUid);
         }
 
@@ -87,7 +94,7 @@ public class NfcAccessValidator {
         return validateUser(user, tagUid);
     }
 
-    private Optional<User> findUserByClientCode(String value) {
+    private Optional<User> findUserByClientCode(String value, UUID expectedGymId) {
         if (value == null || !value.matches("\\d+")) {
             return Optional.empty();
         }
@@ -99,7 +106,9 @@ public class NfcAccessValidator {
             return Optional.empty();
         }
 
-        return userRepository.findByClientCodeAndDeletedAtIsNull(clientCode);
+        return expectedGymId != null
+            ? userRepository.findByClientCodeAndGymIdAndDeletedAtIsNull(clientCode, expectedGymId)
+            : userRepository.findByClientCodeAndDeletedAtIsNull(clientCode);
     }
 
     private ValidationResult validateUser(User user, String tagUid) {

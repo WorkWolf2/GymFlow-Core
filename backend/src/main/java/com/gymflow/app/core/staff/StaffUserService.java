@@ -28,6 +28,9 @@ public class StaffUserService {
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.gymflow.app.platform.service.EntitlementService entitlementService;
+
     @Transactional(readOnly = true)
     public List<StaffUserResponse> listByGym(UUID gymId) {
         return staffUserRepository.findByGymIdOrderByFirstNameAscLastNameAsc(gymId).stream()
@@ -37,6 +40,9 @@ public class StaffUserService {
 
     @Transactional
     public StaffUserResponse create(UUID gymId, StaffUserRequest request) {
+        if (entitlementService != null) {
+            entitlementService.checkStaffUserQuota(gymId);
+        }
         if (request.password() == null || request.password().isBlank()) {
             throw new BusinessException("La password è obbligatoria per i nuovi account");
         }

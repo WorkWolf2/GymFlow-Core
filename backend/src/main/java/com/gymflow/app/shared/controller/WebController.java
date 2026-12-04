@@ -22,8 +22,19 @@ public class WebController {
     }
 
     @GetMapping({"/prenota", "/booking", "/public/reservations"})
-    public String publicBookingPage(Model model) {
+    public String publicBookingPage(HttpServletRequest request, Model model) {
         model.addAttribute("title", "Prenotazione Palestra");
+        String slug = extractSubdomainSlug(request.getHeader("Host"));
+        if (slug != null) {
+            model.addAttribute("gymSlug", slug);
+        }
+        return "prenota";
+    }
+
+    @GetMapping({"/prenota/{slug}", "/p/{slug}/prenota"})
+    public String publicBookingPageBySlug(@PathVariable String slug, Model model) {
+        model.addAttribute("title", "Prenotazione Palestra");
+        model.addAttribute("gymSlug", slug);
         return "prenota";
     }
 
@@ -39,6 +50,25 @@ public class WebController {
         }
         model.addAttribute("title", "Dashboard");
         return "dashboard";
+    }
+
+    private String extractSubdomainSlug(String host) {
+        if (host == null || host.isBlank()) {
+            return null;
+        }
+        String cleanHost = host.split(":")[0].trim().toLowerCase();
+        if (cleanHost.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$") || "localhost".equals(cleanHost)) {
+            return null;
+        }
+        String[] parts = cleanHost.split("\\.");
+        if (parts.length < 3) {
+            return null;
+        }
+        String sub = parts[0];
+        if ("www".equals(sub) || "admin".equals(sub) || "prenota".equals(sub) || "booking".equals(sub) || "app".equals(sub)) {
+            return null;
+        }
+        return sub;
     }
 
     @GetMapping("/clients/new")

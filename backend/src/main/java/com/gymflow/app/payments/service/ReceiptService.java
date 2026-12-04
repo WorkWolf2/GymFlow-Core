@@ -52,15 +52,23 @@ public class ReceiptService {
     private final ReceiptPdfService receiptPdfService;
     private final AuditService auditService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.gymflow.app.core.gym.GymCounterService gymCounterService;
+
     @Transactional
-    public synchronized Receipt createReceiptForSubscription(Subscription subscription, Payment payment) {
+    public Receipt createReceiptForSubscription(Subscription subscription, Payment payment) {
         Gym gym = subscription.getUser().getGym();
         User user = subscription.getUser();
         LocalDate today = payment != null && payment.getPaymentDate() != null ? payment.getPaymentDate() : LocalDate.now();
         int year = today.getYear();
 
-        Integer maxNumber = receiptRepository.findMaxReceiptNumberByGymIdAndYear(gym.getId(), year);
-        int nextNumber = (maxNumber != null ? maxNumber : 0) + 1;
+        int nextNumber;
+        if (gymCounterService != null) {
+            nextNumber = gymCounterService.nextReceiptNumber(gym.getId(), year);
+        } else {
+            Integer maxNumber = receiptRepository.findMaxReceiptNumberByGymIdAndYear(gym.getId(), year);
+            nextNumber = (maxNumber != null ? maxNumber : 0) + 1;
+        }
         String formattedNumber = nextNumber + "/" + year;
 
         BigDecimal amount = payment != null ? payment.getAmount() : subscription.getPrice();
@@ -157,12 +165,16 @@ public class ReceiptService {
 
     @Transactional(readOnly = true)
     public Optional<Receipt> getBySubscriptionId(UUID subscriptionId) {
-        return receiptRepository.findFirstBySubscriptionIdAndDeletedAtIsNullOrderByCreatedAtDesc(subscriptionId);
+        return receiptRepository.findFirstBySubscriptionIdAndGymIdAndDeletedAtIsNullOrderByCreatedAtDesc(
+            subscriptionId, currentGymId()
+        );
     }
 
     @Transactional(readOnly = true)
     public List<Receipt> listByUser(UUID userId) {
-        return receiptRepository.findByUserIdAndDeletedAtIsNullOrderByIssueDateDescReceiptNumberDesc(userId);
+        return receiptRepository.findByUserIdAndGymIdAndDeletedAtIsNullOrderByIssueDateDescReceiptNumberDesc(
+            userId, currentGymId()
+        );
     }
 
     @Transactional(readOnly = true)

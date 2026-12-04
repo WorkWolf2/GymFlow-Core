@@ -34,7 +34,7 @@ public class NfcService {
         UUID gymId = currentGymId();
 
         // deactivate existing tags on this user
-        nfcTagRepository.findAllByUserIdAndActiveTrue(userId).forEach(existing -> {
+        nfcTagRepository.findAllByUserIdAndGymIdAndActiveTrue(userId, gymId).forEach(existing -> {
             existing.setActive(false);
             nfcTagRepository.save(existing);
         });
@@ -44,7 +44,7 @@ public class NfcService {
 
         Gym gym = gymRepository.findById(gymId).orElseThrow();
 
-        NfcTag tag = nfcTagRepository.findByTagUidAndActiveTrue(tagUid)
+        NfcTag tag = nfcTagRepository.findByTagUidAndGymIdAndActiveTrue(tagUid, gymId)
             .orElseGet(() -> NfcTag.builder()
                 .gym(gym)
                 .tagUid(tagUid.toUpperCase())
@@ -66,7 +66,7 @@ public class NfcService {
 
     @Transactional
     public UUID unassignTag(String tagUid) {
-        NfcTag tag = nfcTagRepository.findByTagUidAndActiveTrue(tagUid)
+        NfcTag tag = nfcTagRepository.findByTagUidAndGymIdAndActiveTrue(tagUid, currentGymId())
             .orElseThrow(() -> ResourceNotFoundException.of("NfcTag", tagUid));
         UUID userId = tag.getUser() != null ? tag.getUser().getId() : null;
         tag.setUser(null);
@@ -78,7 +78,7 @@ public class NfcService {
 
     @Transactional
     public void unassignUserTag(UUID userId) {
-        List<NfcTag> tags = nfcTagRepository.findAllByUserIdAndActiveTrue(userId);
+        List<NfcTag> tags = nfcTagRepository.findAllByUserIdAndGymIdAndActiveTrue(userId, currentGymId());
         for (NfcTag tag : tags) {
             tag.setUser(null);
             tag.setAssignedAt(null);
@@ -89,7 +89,7 @@ public class NfcService {
 
     @Transactional
     public void deactivateTag(String tagUid) {
-        NfcTag tag = nfcTagRepository.findByTagUidAndActiveTrue(tagUid)
+        NfcTag tag = nfcTagRepository.findByTagUidAndGymIdAndActiveTrue(tagUid, currentGymId())
             .orElseThrow(() -> ResourceNotFoundException.of("NfcTag", tagUid));
         tag.setActive(false);
         nfcTagRepository.save(tag);
