@@ -27,4 +27,8 @@ public class Permission {
 
     @Column(name = "description", length = 255)
     private String description;
+
+    @Column(name = "scope", nullable = false, length = 20)
+    @Builder.Default
+    private String scope = "TENANT";
 }

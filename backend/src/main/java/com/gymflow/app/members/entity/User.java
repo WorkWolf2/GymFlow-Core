@@ -21,7 +21,7 @@ public class User extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "client_code", nullable = false, unique = true, updatable = false)
+    @Column(name = "client_code", nullable = false, updatable = false)
     private Long clientCode;
 
     @ManyToOne(fetch = FetchType.LAZY)

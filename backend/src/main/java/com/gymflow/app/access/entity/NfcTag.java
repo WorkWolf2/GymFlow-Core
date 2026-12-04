@@ -25,7 +25,7 @@ public class NfcTag extends BaseEntity {
     @JoinColumn(name = "gym_id", nullable = false)
     private Gym gym;
 
-    @Column(name = "tag_uid", unique = true, nullable = false)
+    @Column(name = "tag_uid", nullable = false)
     private String tagUid;
 
     @ManyToOne(fetch = FetchType.LAZY)
