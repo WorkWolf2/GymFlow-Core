@@ -179,7 +179,36 @@ class PlatformAndOnboardingIntegrationTest {
                 .header("Authorization", "Bearer " + newGymToken))
             .andExpect(status().isOk());
 
-        // 10. Usage KPI endpoint
+        // 10. Create custom plan, verify duplicate rejected, and change tenant plan
+        mockMvc.perform(post("/api/platform/plans")
+                .with(csrf())
+                .header("Authorization", "Bearer " + platformToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"code":"CUSTOM_VIP","name":"VIP Custom","monthlyPrice":149.00,"annualPrice":1490.00,"maxActiveMembers":500,"maxStaffUsers":20,"active":true}
+                    """))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.code").value("CUSTOM_VIP"));
+
+        mockMvc.perform(post("/api/platform/plans")
+                .with(csrf())
+                .header("Authorization", "Bearer " + platformToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"code":"custom_vip","name":"Duplicate","monthlyPrice":10.00}
+                    """))
+            .andExpect(status().isUnprocessableEntity());
+
+        mockMvc.perform(post("/api/platform/tenants/" + createdGymId + "/plan")
+                .with(csrf())
+                .header("Authorization", "Bearer " + platformToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"planCode\":\"CUSTOM_VIP\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.planCode").value("CUSTOM_VIP"))
+            .andExpect(jsonPath("$.licenseCode").value(org.hamcrest.Matchers.startsWith("LIC-")));
+
+        // 11. Usage KPI endpoint
         MvcResult usageRes = mockMvc.perform(get("/api/platform/usage")
                 .header("Authorization", "Bearer " + platformToken))
             .andExpect(status().isOk())

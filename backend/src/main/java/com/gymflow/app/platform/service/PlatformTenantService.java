@@ -22,6 +22,11 @@ import com.gymflow.app.platform.repository.SaasSubscriptionRepository;
 import com.gymflow.app.platform.repository.TenantPlanRepository;
 import com.gymflow.app.shared.exception.BusinessException;
 import com.gymflow.app.shared.exception.ResourceNotFoundException;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -75,6 +80,21 @@ public class PlatformTenantService {
 
     public record ExtendLicenseRequest(Integer months, OffsetDateTime expiresAt) {}
 
+    public record ChangePlanRequest(@NotBlank String planCode) {}
+
+    public record CreatePlanRequest(
+        @NotBlank @Size(max = 50) @Pattern(regexp = "^[A-Za-z0-9_-]{2,50}$") String code,
+        @NotBlank @Size(max = 100) String name,
+        @DecimalMin("0.00") BigDecimal monthlyPrice,
+        @DecimalMin("0.00") BigDecimal annualPrice,
+        @Min(1) Integer maxActiveMembers,
+        @Min(1) Integer maxStaffUsers,
+        @Min(1) Integer maxStorageMb,
+        @Min(0) Integer maxBridges,
+        Map<String, Object> features,
+        Boolean active
+    ) {}
+
     public record UpdatePlanRequest(
         String name,
         BigDecimal monthlyPrice,
@@ -89,11 +109,14 @@ public class PlatformTenantService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listTenants() {
+        OffsetDateTime now = OffsetDateTime.now();
         return gymRepository.findAll().stream()
             .map(gym -> {
                 SaasSubscription sub = saasSubscriptionRepository.findTopByGymIdOrderByCreatedAtDesc(gym.getId()).orElse(null);
                 long activeMembers = userRepository.countByGymIdAndActiveTrueAndDeletedAtIsNull(gym.getId());
                 long staffCount = staffUserRepository.findByGymId(gym.getId()).size();
+                boolean onboardingCompleted = gym.getSettings() != null
+                    && Boolean.TRUE.equals(gym.getSettings().get("onboardingCompleted"));
 
                 Map<String, Object> row = new HashMap<>();
                 row.put("id", gym.getId());
@@ -103,11 +126,18 @@ public class PlatformTenantService {
                 row.put("status", gym.getStatus());
                 row.put("active", gym.isActive());
                 row.put("activeMembers", activeMembers);
+                row.put("activeMembersCount", activeMembers);
+                row.put("maxActiveMembers", sub != null && sub.getPlan() != null ? sub.getPlan().getMaxActiveMembers() : null);
                 row.put("staffCount", staffCount);
+                row.put("onboardingCompleted", onboardingCompleted);
+                row.put("subscriptionId", sub != null ? sub.getId() : null);
+                row.put("licenseCode", formatLicenseCode(sub));
+                row.put("licenseStatus", resolveLicenseStatus(gym, sub, now));
                 row.put("planCode", sub != null ? sub.getPlan().getCode() : "NONE");
                 row.put("planName", sub != null ? sub.getPlan().getName() : "Nessuno");
                 row.put("subscriptionStatus", sub != null ? sub.getStatus() : "NONE");
                 row.put("currentPeriodEnd", sub != null ? sub.getCurrentPeriodEnd() : null);
+                row.put("expiresAt", sub != null ? sub.getCurrentPeriodEnd() : null);
                 row.put("trialEndsAt", sub != null ? sub.getTrialEndsAt() : null);
                 row.put("createdAt", gym.getCreatedAt());
                 return row;
@@ -239,16 +269,39 @@ public class PlatformTenantService {
 
     @Transactional
     public Map<String, Object> changePlan(UUID gymId, String planCode, UUID platformAdminId) {
+        if (planCode == null || planCode.isBlank()) {
+            throw new BusinessException("Codice piano obbligatorio");
+        }
         Gym gym = gymRepository.findById(gymId).orElseThrow(() -> ResourceNotFoundException.of("Gym", gymId));
-        TenantPlan plan = tenantPlanRepository.findByCodeIgnoreCase(planCode)
-            .orElseThrow(() -> new ResourceNotFoundException("Piano non trovato: " + planCode));
+        String normalizedCode = planCode.trim().toUpperCase(Locale.ROOT);
+        TenantPlan plan = tenantPlanRepository.findByCodeIgnoreCase(normalizedCode)
+            .orElseThrow(() -> new ResourceNotFoundException("Piano non trovato: " + normalizedCode));
+        if (!plan.isActive()) {
+            throw new BusinessException("Piano non attivo: " + plan.getCode());
+        }
         SaasSubscription sub = saasSubscriptionRepository.findTopByGymIdOrderByCreatedAtDesc(gymId)
             .orElseThrow(() -> new ResourceNotFoundException("Abbonamento SaaS non trovato"));
 
+        String previousPlanCode = sub.getPlan() != null ? sub.getPlan().getCode() : null;
         sub.setPlan(plan);
         saasSubscriptionRepository.save(sub);
-        audit(platformAdminId, gym, "PLAN_CHANGED", Map.of("planCode", plan.getCode()));
-        return Map.of("gymId", gymId, "planCode", plan.getCode());
+        audit(platformAdminId, gym, "PLAN_CHANGED", Map.of(
+            "previousPlanCode", previousPlanCode != null ? previousPlanCode : "NONE",
+            "planCode", plan.getCode(),
+            "planName", plan.getName()
+        ));
+        Map<String, Object> res = new HashMap<>();
+        res.put("gymId", gymId);
+        res.put("subscriptionId", sub.getId());
+        res.put("licenseCode", formatLicenseCode(sub));
+        res.put("planCode", plan.getCode());
+        res.put("planName", plan.getName());
+        res.put("licenseStatus", resolveLicenseStatus(gym, sub, OffsetDateTime.now()));
+        res.put("subscriptionStatus", sub.getStatus());
+        res.put("currentPeriodEnd", sub.getCurrentPeriodEnd());
+        res.put("expiresAt", sub.getCurrentPeriodEnd());
+        res.put("trialEndsAt", sub.getTrialEndsAt());
+        return res;
     }
 
     @Transactional
@@ -288,6 +341,33 @@ public class PlatformTenantService {
     @Transactional(readOnly = true)
     public List<TenantPlan> listPlans() {
         return tenantPlanRepository.findAll();
+    }
+
+    @Transactional
+    public TenantPlan createPlan(CreatePlanRequest req, UUID platformAdminId) {
+        String code = req.code().trim().toUpperCase(Locale.ROOT);
+        if (tenantPlanRepository.findByCodeIgnoreCase(code).isPresent()) {
+            throw new BusinessException("Codice piano già esistente: " + code);
+        }
+        TenantPlan plan = TenantPlan.builder()
+            .code(code)
+            .name(req.name().trim())
+            .monthlyPrice(req.monthlyPrice() != null ? req.monthlyPrice() : BigDecimal.ZERO)
+            .annualPrice(req.annualPrice() != null ? req.annualPrice() : BigDecimal.ZERO)
+            .maxActiveMembers(req.maxActiveMembers())
+            .maxStaffUsers(req.maxStaffUsers())
+            .maxStorageMb(req.maxStorageMb())
+            .maxBridges(req.maxBridges())
+            .features(req.features() != null ? req.features() : Map.of())
+            .active(req.active() == null || req.active())
+            .build();
+        TenantPlan saved = tenantPlanRepository.save(plan);
+        audit(platformAdminId, null, "PLAN_CREATED", Map.of(
+            "planId", saved.getId().toString(),
+            "code", saved.getCode(),
+            "name", saved.getName()
+        ));
+        return saved;
     }
 
     @Transactional
@@ -402,6 +482,29 @@ public class PlatformTenantService {
     private String csvEscape(Object val) {
         if (val == null) return "";
         return "\"" + val.toString().replace("\"", "\"\"") + "\"";
+    }
+
+    private String formatLicenseCode(SaasSubscription sub) {
+        if (sub == null || sub.getId() == null) {
+            return null;
+        }
+        return "LIC-" + sub.getId().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+    }
+
+    private String resolveLicenseStatus(Gym gym, SaasSubscription sub, OffsetDateTime now) {
+        if (sub == null) {
+            return "NONE";
+        }
+        if (!gym.isActive() || "SUSPENDED".equalsIgnoreCase(gym.getStatus()) || "SUSPENDED".equalsIgnoreCase(sub.getStatus())) {
+            return "SUSPENDED";
+        }
+        if ("TRIAL".equalsIgnoreCase(sub.getStatus())) {
+            return (sub.getTrialEndsAt() != null && sub.getTrialEndsAt().isBefore(now)) ? "EXPIRED" : "TRIAL";
+        }
+        if (sub.getCurrentPeriodEnd() != null && sub.getCurrentPeriodEnd().isBefore(now)) {
+            return "EXPIRED";
+        }
+        return sub.getStatus();
     }
 
     private String normalizeSlug(String slug) {

@@ -3,6 +3,7 @@ package com.gymflow.app.platform.controller;
 import com.gymflow.app.platform.auth.PlatformUserDetails;
 import com.gymflow.app.platform.entity.TenantPlan;
 import com.gymflow.app.platform.service.PlatformTenantService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -52,11 +53,11 @@ public class PlatformTenantController {
     @PostMapping("/tenants/{gymId}/plan")
     public ResponseEntity<Map<String, Object>> changePlan(
         @PathVariable UUID gymId,
-        @RequestBody Map<String, String> body,
+        @Valid @RequestBody PlatformTenantService.ChangePlanRequest body,
         @AuthenticationPrincipal PlatformUserDetails admin
     ) {
         return ResponseEntity.ok(
-            platformTenantService.changePlan(gymId, body.get("planCode"), admin != null ? admin.getAdminId() : null)
+            platformTenantService.changePlan(gymId, body.planCode(), admin != null ? admin.getAdminId() : null)
         );
     }
 
@@ -83,6 +84,15 @@ public class PlatformTenantController {
     @GetMapping("/plans")
     public ResponseEntity<List<TenantPlan>> listPlans() {
         return ResponseEntity.ok(platformTenantService.listPlans());
+    }
+
+    @PostMapping("/plans")
+    public ResponseEntity<TenantPlan> createPlan(
+        @Valid @RequestBody PlatformTenantService.CreatePlanRequest request,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(platformTenantService.createPlan(request, admin != null ? admin.getAdminId() : null));
     }
 
     @PutMapping("/plans/{planId}")

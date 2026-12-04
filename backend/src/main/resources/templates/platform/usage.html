@@ -1,56 +1,97 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Uso & Audit - GymFlow Platform</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script th:src="@{/js/main.js}"></script>
-</head>
-<body class="bg-background text-foreground min-h-dvh font-sans antialiased">
-    <header class="border-b border-surface-border bg-background-secondary px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-accent/15 text-accent border border-accent/25">PLATFORM</span>
-            <h1 class="font-bold text-base">GymFlow Super Admin</h1>
+<head th:replace="~{platform/layout :: head('Telemetria & Audit')}"></head>
+<body th:replace="~{platform/layout :: shell('usage', ~{::section})}">
+<section class="space-y-5">
+    <div class="page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="page-title">Telemetria &amp; Audit Piattaforma</h1>
+            <p class="page-subtitle">Metriche globali SaaS e registro delle operazioni Super Admin.</p>
         </div>
-        <nav class="flex items-center gap-4 text-xs font-medium">
-            <a th:href="@{/platform/tenants}" class="text-foreground-muted hover:text-foreground">Palestre</a>
-            <a th:href="@{/platform/plans}" class="text-foreground-muted hover:text-foreground">Piani</a>
-            <a th:href="@{/platform/usage}" class="text-white font-semibold">Uso & Audit</a>
-        </nav>
-    </header>
-    <main class="max-w-5xl mx-auto p-6 space-y-6">
-        <h2 class="text-xl font-bold">Telemetria & Audit Piattaforma</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-            <div class="card p-4 border border-surface-border bg-surface"><div class="text-foreground-muted">Palestre Totali</div><div id="kpi-total" class="text-2xl font-bold pt-1">-</div></div>
-            <div class="card p-4 border border-surface-border bg-surface"><div class="text-foreground-muted">Attive</div><div id="kpi-active" class="text-2xl font-bold text-emerald-400 pt-1">-</div></div>
-            <div class="card p-4 border border-surface-border bg-surface"><div class="text-foreground-muted">Sospese</div><div id="kpi-suspended" class="text-2xl font-bold text-red-400 pt-1">-</div></div>
-            <div class="card p-4 border border-surface-border bg-surface"><div class="text-foreground-muted">Soci Attivi Totali</div><div id="kpi-members" class="text-2xl font-bold pt-1">-</div></div>
+        <button id="btn-refresh-usage" class="btn-secondary px-3 py-2 text-xs font-medium inline-flex items-center gap-2 self-start sm:self-auto">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Aggiorna</span>
+        </button>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="card-stat p-4">
+            <div class="text-xs text-foreground-muted">Totale Palestre</div>
+            <div id="u-total" class="stat-value mt-1 tabular-nums">-</div>
         </div>
-        <div class="card border border-surface-border bg-surface overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="border-b border-surface-border text-foreground-muted uppercase">
-                    <tr><th class="p-3">Data</th><th class="p-3">Azione</th><th class="p-3">Palestra</th></tr>
-                </thead>
-                <tbody id="audit-tbody" class="divide-y divide-surface-border"></tbody>
-            </table>
+        <div class="card-stat p-4">
+            <div class="text-xs text-foreground-muted">Attive</div>
+            <div id="u-active" class="stat-value text-success mt-1 tabular-nums">-</div>
         </div>
-    </main>
+        <div class="card-stat p-4">
+            <div class="text-xs text-foreground-muted">Sospese</div>
+            <div id="u-suspended" class="stat-value text-danger mt-1 tabular-nums">-</div>
+        </div>
+        <div class="card-stat p-4">
+            <div class="text-xs text-foreground-muted">Soci Attivi Totali</div>
+            <div id="u-members" class="stat-value text-accent mt-1 tabular-nums">-</div>
+        </div>
+    </div>
+
+    <div class="table-shell overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="table-header border-b border-surface-border">
+                <tr>
+                    <th class="px-4 py-3 font-medium">Data / Ora</th>
+                    <th class="px-4 py-3 font-medium">Azione</th>
+                    <th class="px-4 py-3 font-medium">Palestra</th>
+                    <th class="px-4 py-3 font-medium">Dettagli</th>
+                </tr>
+            </thead>
+            <tbody id="audit-tbody" class="divide-y divide-surface-border">
+                <tr><td colspan="4" class="px-4 py-8 text-center text-foreground-muted">Caricamento audit log...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
     <script>
-        $(document).ready(async function() {
-            const resp = await window.gfFetch('/api/platform/usage');
-            if (!resp.ok) return;
-            const u = await resp.json();
-            $('#kpi-total').text(u.totalGyms);
-            $('#kpi-active').text(u.activeGyms);
-            $('#kpi-suspended').text(u.suspendedGyms);
-            $('#kpi-members').text(u.totalActiveMembers);
-            const tbody = $('#audit-tbody').empty();
-            (u.recentAudit || []).forEach(a => {
-                tbody.append(`<tr><td class="p-3">${new Date(a.createdAt).toLocaleString('it-IT')}</td><td class="p-3 font-mono">${a.action}</td><td class="p-3">${a.targetGym}</td></tr>`);
-            });
+        function actionBadge(action) {
+            const a = (action || '').toUpperCase();
+            if (a.includes('PROVISION') || a.includes('ACTIVATED') || a.includes('CREATED')) return `<span class="badge badge-success font-mono">${window.pfEsc(a)}</span>`;
+            if (a.includes('EXTENDED') || a.includes('PLAN')) return `<span class="badge badge-info font-mono">${window.pfEsc(a)}</span>`;
+            if (a.includes('SUSPENDED')) return `<span class="badge badge-warning font-mono">${window.pfEsc(a)}</span>`;
+            if (a.includes('PURGED')) return `<span class="badge badge-danger font-mono">${window.pfEsc(a)}</span>`;
+            return `<span class="badge badge-muted font-mono">${window.pfEsc(a)}</span>`;
+        }
+
+        async function loadUsage() {
+            const res = await window.pfFetch('/api/platform/usage');
+            if (!res) return;
+            const d = await res.json();
+            $('#u-total').text(d.totalGyms ?? 0);
+            $('#u-active').text(d.activeGyms ?? 0);
+            $('#u-suspended').text(d.suspendedGyms ?? 0);
+            $('#u-members').text(d.totalActiveMembers ?? 0);
+
+            const logs = d.recentAudit || [];
+            if (!logs.length) {
+                $('#audit-tbody').html('<tr><td colspan="4" class="px-4 py-8 text-center text-foreground-muted">Nessun evento registrato.</td></tr>');
+                return;
+            }
+
+            const rows = logs.map(a => {
+                const dt = a.createdAt ? new Date(a.createdAt).toLocaleString('it-IT') : '-';
+                const meta = a.metadata ? JSON.stringify(a.metadata) : '-';
+                return `<tr class="hover:bg-surface-hover/40">
+                    <td class="px-4 py-3 text-xs text-foreground-muted tabular-nums whitespace-nowrap">${window.pfEsc(dt)}</td>
+                    <td class="px-4 py-3">${actionBadge(a.action)}</td>
+                    <td class="px-4 py-3 font-medium">${window.pfEsc(a.targetGym || '-')}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-foreground-muted truncate max-w-md">${window.pfEsc(meta)}</td>
+                </tr>`;
+            }).join('');
+            $('#audit-tbody').html(rows);
+        }
+
+        $(function() {
+            loadUsage();
+            $('#btn-refresh-usage').on('click', loadUsage);
         });
     </script>
+</section>
 </body>
 </html>
