@@ -38,16 +38,21 @@ final class ReportExportHelper {
         String email
     ) {
         static GymHeaderInfo from(Gym gym) {
-            Map<String, Object> settings = gym.getSettings() != null ? gym.getSettings() : Map.of();
+            return from(gym, gym != null ? gym.getSettings() : Map.of());
+        }
+
+        static GymHeaderInfo from(Gym gym, Map<String, Object> settings) {
+            com.gymflow.app.core.gym.GymHeaderInfo resolved =
+                com.gymflow.app.core.gym.GymHeaderInfo.from(gym, settings);
             return new GymHeaderInfo(
-                settingOrDefault(settings, "asdName", gym.getName()),
-                settingOrDefault(settings, "asdLegalAddress", gym.getAddress()),
-                settingOrDefault(settings, "asdFiscalCode", ""),
-                settingOrDefault(settings, "asdVatNumber", ""),
-                settingOrDefault(settings, "asdRasdNumber", ""),
-                settingOrDefault(settings, "asdAffiliation", ""),
-                nonBlankOrEmpty(gym.getPhone()),
-                nonBlankOrEmpty(gym.getEmail())
+                resolved.name(),
+                resolved.address(),
+                resolved.fiscalCode(),
+                resolved.vatNumber(),
+                resolved.rasdNumber(),
+                resolved.affiliation(),
+                resolved.phone(),
+                resolved.email()
             );
         }
     }

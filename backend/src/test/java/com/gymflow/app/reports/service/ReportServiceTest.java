@@ -4,6 +4,7 @@ import com.gymflow.app.access.repository.AccessRepository;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.core.gym.GymSettingsService;
 import com.gymflow.app.core.staff.Role;
 import com.gymflow.app.core.staff.StaffUser;
 import com.gymflow.app.members.entity.User;
@@ -45,6 +46,7 @@ import static org.mockito.Mockito.when;
 class ReportServiceTest {
 
     @Mock private GymRepository gymRepository;
+    @Mock private GymSettingsService gymSettingsService;
     @Mock private SubscriptionRepository subscriptionRepository;
     @Mock private MedicalCertificateRepository certificateRepository;
     @Mock private UserRepository userRepository;
@@ -120,6 +122,7 @@ class ReportServiceTest {
     void generatePdf_usesGymSettingsInHeaderAndFooter() throws Exception {
         User client = User.builder().clientCode(101L).firstName("Mario").lastName("Rossi").active(true).build();
         when(gymRepository.findById(gymId)).thenReturn(Optional.of(gym));
+        when(gymSettingsService.getSettings(gymId)).thenReturn(gym.getSettings());
         when(userRepository.findByGymIdAndDeletedAtIsNullOrderByLastNameAscFirstNameAsc(gymId))
             .thenReturn(List.of(client));
 
@@ -186,6 +189,7 @@ class ReportServiceTest {
             .build();
 
         when(gymRepository.findById(gymId)).thenReturn(Optional.of(gym));
+        when(gymSettingsService.getSettings(gymId)).thenReturn(gym.getSettings());
         when(paymentRepository.findByGymAndDateRange(gymId, from, to)).thenReturn(List.of(income, expense));
 
         MockHttpServletResponse pdfResponse = new MockHttpServletResponse();

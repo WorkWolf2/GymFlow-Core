@@ -1,6 +1,9 @@
 package com.gymflow.app.subscriptions.service;
 
 
+import com.gymflow.app.courses.entity.Course;
+import com.gymflow.app.courses.repository.CourseRepository;
+import com.gymflow.app.platform.service.EntitlementService;
 import com.gymflow.app.payments.repository.ReceiptRepository;
 import com.gymflow.app.payments.repository.PaymentRepository;
 import com.gymflow.app.payments.entity.Receipt;
@@ -69,6 +72,8 @@ public class SubscriptionService {
     private final ReceiptRepository receiptRepository;
     private final ReceiptService receiptService;
     private final AuditService auditService;
+    private final CourseRepository courseRepository;
+    private final EntitlementService entitlementService;
 
     @Transactional
     public Subscription create(SubscriptionRequest request) {
@@ -80,6 +85,18 @@ public class SubscriptionService {
 
         SubscriptionType type = subscriptionTypeRepository.findByIdAndGymId(request.subscriptionTypeId(), gymId)
             .orElseThrow(() -> ResourceNotFoundException.of("SubscriptionType", request.subscriptionTypeId()));
+
+        Course course = null;
+        if (request.courseId() != null) {
+            course = courseRepository.findByIdAndGymIdAndDeletedAtIsNull(request.courseId(), gymId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Course", request.courseId()));
+            if (!course.isActive()) {
+                throw new BusinessException("Il corso selezionato non è attivo");
+            }
+        } else if (entitlementService.isFeatureEnabled(gymId, "COURSES")
+                && type.getType() != SubscriptionTypeEnum.ASSICURAZIONE) {
+            throw new BusinessException("È necessario selezionare un corso per questo abbonamento");
+        }
 
         // calculate end date
         LocalDate endDate = request.endDate() != null
@@ -117,6 +134,7 @@ public class SubscriptionService {
         Subscription subscription = Subscription.builder()
             .user(user)
             .subscriptionType(type)
+            .course(course)
             .startDate(request.startDate())
             .endDate(endDate)
             .price(netAmount)
@@ -209,6 +227,24 @@ public class SubscriptionService {
             sub.setSubscriptionType(type);
         }
 
+        if (sub.getSubscriptionType().getType() == SubscriptionTypeEnum.ASSICURAZIONE) {
+            sub.setCourse(null);
+        } else if (request.courseId() != null) {
+            Course course = courseRepository.findByIdAndGymIdAndDeletedAtIsNull(request.courseId(), gymId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Course", request.courseId()));
+            boolean isDifferentCourse = sub.getCourse() == null || !course.getId().equals(sub.getCourse().getId());
+            if (isDifferentCourse && !course.isActive()) {
+                throw new BusinessException("Il corso selezionato non è attivo");
+            }
+            sub.setCourse(course);
+        }
+
+        if (entitlementService.isFeatureEnabled(gymId, "COURSES")
+                && sub.getSubscriptionType().getType() != SubscriptionTypeEnum.ASSICURAZIONE
+                && sub.getCourse() == null) {
+            throw new BusinessException("È necessario associare un corso a questo abbonamento");
+        }
+
         LocalDate newEndDate = request.endDate() != null
             ? request.endDate()
             : calculateEndDate(sub.getSubscriptionType(), request.startDate());
@@ -263,6 +299,12 @@ public class SubscriptionService {
         }
 
         Subscription saved = subscriptionRepository.save(sub);
+        if (saved.getCourse() != null) {
+            saved.getCourse().getName();
+            if (saved.getCourse().getCourseType() != null) {
+                saved.getCourse().getCourseType().getName();
+            }
+        }
         auditService.log("SUBSCRIPTION_UPDATED", "Subscription", saved.getId().toString());
         return saved;
     }

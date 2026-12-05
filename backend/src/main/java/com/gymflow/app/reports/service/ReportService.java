@@ -63,6 +63,7 @@ public class ReportService {
     private static final Color COLOR_WARNING = new Color(180, 83, 9);    // Amber 700
 
     private final GymRepository gymRepository;
+    private final GymSettingsService gymSettingsService;
     private final SubscriptionRepository subscriptionRepository;
     private final MedicalCertificateRepository certificateRepository;
     private final UserRepository userRepository;
@@ -75,7 +76,8 @@ public class ReportService {
         validatePeriod(type, from, to);
         UUID gymId = currentGymId();
         Gym gym = gymRepository.findById(gymId).orElseThrow();
-        ReportExportHelper.GymHeaderInfo headerInfo = ReportExportHelper.GymHeaderInfo.from(gym);
+        ReportExportHelper.GymHeaderInfo headerInfo =
+            ReportExportHelper.GymHeaderInfo.from(gym, gymSettingsService.getSettings(gymId));
         ReportData data = loadData(type, gymId, from, to);
 
         response.setContentType("application/pdf");

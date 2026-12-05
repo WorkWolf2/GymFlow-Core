@@ -4,8 +4,11 @@ import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
 import com.lowagie.text.pdf.draw.LineSeparator;
 import com.gymflow.app.core.gym.Gym;
+import com.gymflow.app.core.gym.GymHeaderInfo;
+import com.gymflow.app.core.gym.GymSettingsService;
 import com.gymflow.app.payments.entity.Receipt;
 import com.gymflow.app.members.entity.User;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -19,8 +22,11 @@ import java.util.Locale;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 @Slf4j
 public class ReceiptPdfService {
+
+    private final GymSettingsService gymSettingsService;
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Locale IT_LOCALE = Locale.ITALY;
@@ -44,7 +50,10 @@ public class ReceiptPdfService {
 
         Gym gym = receipt.getGym();
         User user = receipt.getUser();
-        Map<String, Object> settings = gym.getSettings() != null ? gym.getSettings() : Map.of();
+        Map<String, Object> settings = (gym.getId() != null)
+            ? gymSettingsService.getSettings(gym.getId())
+            : (gym.getSettings() != null ? gym.getSettings() : Map.of());
+        GymHeaderInfo headerInfo = GymHeaderInfo.from(gym, settings);
 
         // Font definitions
         Font brandFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13, PRIMARY_COLOR);
@@ -81,12 +90,12 @@ public class ReceiptPdfService {
         asdCell.setBorder(Rectangle.NO_BORDER);
         asdCell.setPadding(0);
 
-        String asdName = getSettingString(settings, "asdName", gym.getName());
-        String asdLegalAddress = getSettingString(settings, "asdLegalAddress", gym.getAddress());
-        String asdFiscalCode = getSettingString(settings, "asdFiscalCode", "");
-        String asdVatNumber = getSettingString(settings, "asdVatNumber", "");
-        String asdRasdNumber = getSettingString(settings, "asdRasdNumber", "");
-        String asdAffiliation = getSettingString(settings, "asdAffiliation", "");
+        String asdName = headerInfo.name();
+        String asdLegalAddress = headerInfo.address();
+        String asdFiscalCode = headerInfo.fiscalCode();
+        String asdVatNumber = headerInfo.vatNumber();
+        String asdRasdNumber = headerInfo.rasdNumber();
+        String asdAffiliation = headerInfo.affiliation();
 
         Paragraph pAsdName = new Paragraph(asdName.toUpperCase(), brandFont);
         pAsdName.setSpacingAfter(2f);
@@ -112,10 +121,14 @@ public class ReceiptPdfService {
         if (!asdAffiliation.isBlank()) {
             asdDetails.append("Affiliazione: ").append(asdAffiliation).append("\n");
         }
-        if (gym.getEmail() != null && !gym.getEmail().isBlank()) {
-            asdDetails.append("Email: ").append(gym.getEmail());
-            if (gym.getPhone() != null && !gym.getPhone().isBlank()) {
-                asdDetails.append(" - Tel: ").append(gym.getPhone());
+        if (!headerInfo.email().isBlank() || !headerInfo.phone().isBlank()) {
+            if (!headerInfo.email().isBlank()) {
+                asdDetails.append("Email: ").append(headerInfo.email());
+                if (!headerInfo.phone().isBlank()) {
+                    asdDetails.append(" - Tel: ").append(headerInfo.phone());
+                }
+            } else {
+                asdDetails.append("Tel: ").append(headerInfo.phone());
             }
             asdDetails.append("\n");
         }
@@ -334,7 +347,7 @@ public class ReceiptPdfService {
         taxCell.setBackgroundColor(BG_LIGHT);
         taxCell.setPadding(8f);
 
-        String customTaxNote = getSettingString(settings, "receiptTaxNote", "");
+        String customTaxNote = headerInfo.receiptTaxNote();
         if (customTaxNote.isBlank()) {
             customTaxNote = "Operazione istituzionale non soggetta ad IVA ai sensi dell'art. 4, comma 4, D.P.R. 633/1972 e dell'art. 148, comma 3, TUIR (D.P.R. 917/1986). Attività svolta in diretta attuazione degli scopi istituzionali per i propri associati/tesserati.";
         }

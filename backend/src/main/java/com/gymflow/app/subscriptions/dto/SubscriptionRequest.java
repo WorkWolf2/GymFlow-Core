@@ -17,5 +17,6 @@ public record SubscriptionRequest(
     @DecimalMin("0.00") BigDecimal discountAmount,
     @NotNull PaymentMethod paymentMethod,
     String notes,
-    Integer totalEntries
+    Integer totalEntries,
+    UUID courseId
 ) {}

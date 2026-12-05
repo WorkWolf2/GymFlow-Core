@@ -1,6 +1,8 @@
 package com.gymflow.app.subscriptions.service;
 
 import com.gymflow.app.core.audit.AuditService;
+import com.gymflow.app.courses.repository.CourseRepository;
+import com.gymflow.app.platform.service.EntitlementService;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.core.gym.GymRepository;
@@ -58,6 +60,8 @@ class SubscriptionServiceTest {
     @Mock private ReceiptRepository receiptRepository;
     @Mock private ReceiptService receiptService;
     @Mock private AuditService auditService;
+    @Mock private CourseRepository courseRepository;
+    @Mock private EntitlementService entitlementService;
 
     @InjectMocks
     private SubscriptionService subscriptionService;
@@ -122,7 +126,7 @@ class SubscriptionServiceTest {
 
         SubscriptionRequest req = new SubscriptionRequest(
             user.getId(), otherTypeId, LocalDate.now(), null,
-            new BigDecimal("100.00"), BigDecimal.ZERO, PaymentMethod.CASH, null, null
+            new BigDecimal("100.00"), BigDecimal.ZERO, PaymentMethod.CASH, null, null, null
         );
 
         assertThrows(ResourceNotFoundException.class, () -> subscriptionService.create(req));
@@ -136,7 +140,7 @@ class SubscriptionServiceTest {
 
         SubscriptionRequest req = new SubscriptionRequest(
             user.getId(), subType.getId(), LocalDate.now(), LocalDate.now().plusDays(30),
-            new BigDecimal("100.00"), new BigDecimal("-10.00"), PaymentMethod.CASH, null, null
+            new BigDecimal("100.00"), new BigDecimal("-10.00"), PaymentMethod.CASH, null, null, null
         );
 
         assertThrows(BusinessException.class, () -> subscriptionService.create(req));
@@ -159,25 +163,25 @@ class SubscriptionServiceTest {
         when(subscriptionTypeRepository.findByIdAndGymId(otherTypeId, gymId)).thenReturn(Optional.empty());
         SubscriptionUpdateRequest crossType = new SubscriptionUpdateRequest(
             otherTypeId, LocalDate.now(), LocalDate.now().plusDays(30),
-            new BigDecimal("100.00"), null, null, null, null
+            new BigDecimal("100.00"), null, null, null, null, null
         );
         assertThrows(ResourceNotFoundException.class, () -> subscriptionService.update(subId, crossType));
 
         SubscriptionUpdateRequest badDates = new SubscriptionUpdateRequest(
             null, LocalDate.now(), LocalDate.now().minusDays(1),
-            new BigDecimal("100.00"), null, null, null, null
+            new BigDecimal("100.00"), null, null, null, null, null
         );
         assertThrows(BusinessException.class, () -> subscriptionService.update(subId, badDates));
 
         SubscriptionUpdateRequest negPrice = new SubscriptionUpdateRequest(
             null, LocalDate.now(), LocalDate.now().plusDays(30),
-            new BigDecimal("-1.00"), null, null, null, null
+            new BigDecimal("-1.00"), null, null, null, null, null
         );
         assertThrows(BusinessException.class, () -> subscriptionService.update(subId, negPrice));
 
         SubscriptionUpdateRequest negEntries = new SubscriptionUpdateRequest(
             null, LocalDate.now(), LocalDate.now().plusDays(30),
-            new BigDecimal("10.00"), null, null, -1, null
+            new BigDecimal("10.00"), null, null, -1, null, null
         );
         assertThrows(BusinessException.class, () -> subscriptionService.update(subId, negEntries));
     }

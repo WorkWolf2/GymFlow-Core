@@ -2649,6 +2649,10 @@ img {
   border-bottom-width: 1px;
 }
 
+.border-b-2 {
+  border-bottom-width: 2px;
+}
+
 .border-l-4 {
   border-left-width: 4px;
 }
@@ -4647,6 +4651,10 @@ img {
   background-color: rgb(31 31 38 / 0.4);
 }
 
+.hover\:bg-surface-hover\/50:hover {
+  background-color: rgb(31 31 38 / 0.5);
+}
+
 .hover\:bg-surface-hover\/60:hover {
   background-color: rgb(31 31 38 / 0.6);
 }
@@ -4837,6 +4845,10 @@ img {
     width: 11rem;
   }
 
+  .sm\:w-56 {
+    width: 14rem;
+  }
+
   .sm\:min-w-0 {
     min-width: 0px;
   }
@@ -4994,6 +5006,26 @@ img {
     grid-column: span 2 / span 2;
   }
 
+  .md\:flex {
+    display: flex;
+  }
+
+  .md\:w-24 {
+    width: 6rem;
+  }
+
+  .md\:w-28 {
+    width: 7rem;
+  }
+
+  .md\:w-40 {
+    width: 10rem;
+  }
+
+  .md\:w-56 {
+    width: 14rem;
+  }
+
   .md\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -5012,6 +5044,18 @@ img {
 
   .md\:items-center {
     align-items: center;
+  }
+
+  .md\:justify-center {
+    justify-content: center;
+  }
+
+  .md\:gap-4 {
+    gap: 1rem;
+  }
+
+  .md\:text-center {
+    text-align: center;
   }
 }
 

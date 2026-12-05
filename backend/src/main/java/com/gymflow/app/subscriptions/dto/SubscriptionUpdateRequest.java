@@ -15,5 +15,6 @@ public record SubscriptionUpdateRequest(
     String notes,
     PaymentMethod paymentMethod,
     Integer totalEntries,
-    Integer remainingEntries
+    Integer remainingEntries,
+    UUID courseId
 ) {}

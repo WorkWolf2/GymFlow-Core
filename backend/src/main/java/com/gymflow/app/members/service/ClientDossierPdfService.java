@@ -54,6 +54,7 @@ public class ClientDossierPdfService {
 
     private final UserRepository users;
     private final GymRepository gyms;
+    private final GymSettingsService gymSettingsService;
     private final ClientDossierProfileRepository profileRepo;
     private final ClientDossierProgressRepository progressRepo;
     private final ClientDossierProgramRepository programRepo;
@@ -83,6 +84,7 @@ public class ClientDossierPdfService {
         User u = users.findByIdAndGymIdAndDeletedAtIsNull(userId, gymId)
             .orElseThrow(() -> ResourceNotFoundException.of("User", userId));
         Gym gym = gyms.findById(gymId).orElseThrow();
+        GymHeaderInfo headerInfo = GymHeaderInfo.from(gym, gymSettingsService.getSettings(gymId));
 
         if (month != null && !month.isBlank()) {
             try {
@@ -111,8 +113,33 @@ public class ClientDossierPdfService {
         Font fontHeaderWhite = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8.5f, Color.WHITE);
 
         // Header
-        Paragraph pGym = new Paragraph(gym.getName().toUpperCase(), fontGym);
+        Paragraph pGym = new Paragraph(headerInfo.name().toUpperCase(), fontGym);
         doc.add(pGym);
+        if (!headerInfo.address().isBlank()) {
+            doc.add(new Paragraph(headerInfo.address(), fontSubtitle));
+        }
+        StringBuilder fiscalLine = new StringBuilder();
+        if (!headerInfo.fiscalCode().isBlank()) {
+            fiscalLine.append("C.F.: ").append(headerInfo.fiscalCode());
+        }
+        if (!headerInfo.vatNumber().isBlank()) {
+            if (!fiscalLine.isEmpty()) fiscalLine.append(" | ");
+            fiscalLine.append("P.IVA: ").append(headerInfo.vatNumber());
+        }
+        if (!fiscalLine.isEmpty()) {
+            doc.add(new Paragraph(fiscalLine.toString(), fontSmall));
+        }
+        StringBuilder contactLine = new StringBuilder();
+        if (!headerInfo.phone().isBlank()) {
+            contactLine.append(headerInfo.phone());
+        }
+        if (!headerInfo.email().isBlank()) {
+            if (!contactLine.isEmpty()) contactLine.append(" | ");
+            contactLine.append(headerInfo.email());
+        }
+        if (!contactLine.isEmpty()) {
+            doc.add(new Paragraph(contactLine.toString(), fontSmall));
+        }
         Paragraph pTitle = new Paragraph("DOSSIER DI MONITORAGGIO & PERCORSO", fontTitle);
         pTitle.setSpacingAfter(2);
         doc.add(pTitle);
@@ -298,7 +325,9 @@ public class ClientDossierPdfService {
         }
 
         // Footer
-        Paragraph footer = new Paragraph("Documento riservato e confidenziale — GymFlow System", fontSmall);
+        String footerText = "Documento riservato e confidenziale"
+            + (!headerInfo.name().isBlank() ? " — " + headerInfo.name() : "");
+        Paragraph footer = new Paragraph(footerText, fontSmall);
         footer.setAlignment(Element.ALIGN_CENTER);
         footer.setSpacingBefore(15);
         doc.add(footer);

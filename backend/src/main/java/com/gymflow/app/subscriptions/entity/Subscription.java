@@ -1,5 +1,6 @@
 package com.gymflow.app.subscriptions.entity;
 
+import com.gymflow.app.courses.entity.Course;
 import com.gymflow.app.shared.entity.BaseEntity;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.core.staff.StaffUser;
@@ -30,6 +31,10 @@ public class Subscription extends BaseEntity {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "subscription_type_id", nullable = false)
     private SubscriptionType subscriptionType;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_id")
+    private Course course;
 
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;

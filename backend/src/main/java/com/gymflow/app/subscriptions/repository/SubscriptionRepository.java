@@ -3,6 +3,7 @@ package com.gymflow.app.subscriptions.repository;
 
 import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,7 +18,16 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, UUID
 
     List<Subscription> findByUserIdAndDeletedAtIsNullOrderByStartDateDesc(UUID userId);
 
+    @EntityGraph(attributePaths = {"subscriptionType", "course", "course.courseType"})
     List<Subscription> findByUserIdAndUserGymIdAndDeletedAtIsNullOrderByStartDateDesc(UUID userId, UUID gymId);
+
+    @Query("""
+        SELECT COUNT(s) > 0 FROM Subscription s
+        WHERE s.course.id = :courseId
+          AND s.user.gym.id = :gymId
+          AND s.deletedAt IS NULL
+        """)
+    boolean existsByCourseIdAndGymIdAndDeletedAtIsNull(@Param("courseId") UUID courseId, @Param("gymId") UUID gymId);
 
     @Query("""
         SELECT s FROM Subscription s
@@ -103,6 +113,8 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, UUID
         SELECT s FROM Subscription s
         JOIN FETCH s.user u
         JOIN FETCH s.subscriptionType st
+        LEFT JOIN FETCH s.course c
+        LEFT JOIN FETCH c.courseType
         WHERE u.gym.id = :gymId
           AND u.deletedAt IS NULL
           AND s.deletedAt IS NULL

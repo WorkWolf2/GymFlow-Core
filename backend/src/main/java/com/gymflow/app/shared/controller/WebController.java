@@ -191,6 +191,15 @@ public class WebController {
         return "subscriptions";
     }
 
+    @GetMapping("/courses")
+    public String courses(Authentication authentication, Model model) {
+        String locked = gateFeature(authentication, model, "COURSES", "Gestione Corsi",
+            "Organizza le tipologie di corso, i corsi della palestra, gli istruttori e associa gli abbonamenti.");
+        if (locked != null) return locked;
+        model.addAttribute("title", "Corsi");
+        return "courses";
+    }
+
     @GetMapping("/emails")
     public String emails(Authentication authentication, Model model) {
         String locked = gateFeature(authentication, model, "BULK_EMAIL", "Comunicazioni Email",

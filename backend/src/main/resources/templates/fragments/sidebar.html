@@ -49,6 +49,14 @@
                 <span class="sidebar-text">Accessi & Tornelli</span>
             </a>
 
+            <!-- Corsi -->
+            <a th:href="@{/courses}" data-nav="courses" data-perm="COURSE_READ" data-feature="COURSES"
+               class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
+               th:classappend="${#strings.startsWith(currentPath, '/courses')} ? 'bg-accent/15 text-white font-semibold border border-accent/30 shadow-sm' : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover/80'">
+                <i data-lucide="book-open" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110"></i>
+                <span class="sidebar-text">Corsi</span>
+            </a>
+
             <!-- Prenotazioni -->
             <a th:href="@{/reservations}" data-nav="reservations" data-perm="USER_READ" data-feature="PUBLIC_BOOKING"
                class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
@@ -206,6 +214,7 @@
                 localStorage.removeItem('user_full_name');
                 localStorage.removeItem('user_role');
                 localStorage.removeItem('user_permissions');
+                localStorage.removeItem('plan_features');
                 localStorage.removeItem('current_gym_id');
                 localStorage.removeItem('current_gym_name');
                 localStorage.removeItem('current_gym_slug');
@@ -264,6 +273,8 @@
                         window.location.href = fallbackRoute;
                     } else if (currentPath.startsWith('/access') && !permissions.includes('ACCESS_READ')) {
                         window.location.href = fallbackRoute;
+                    } else if (currentPath.startsWith('/courses') && !permissions.includes('COURSE_READ')) {
+                        window.location.href = fallbackRoute;
                     }
                 }
             }
@@ -282,6 +293,10 @@
                     if (me.gymSlug) $('#sidebar-gym-badge').text(me.gymSlug.toUpperCase());
 
                     applySidebarPermissions(me.role, me.fullName, me.permissions || []);
+
+                    window.gymflowPlanFeatures = (me.planFeatures && typeof me.planFeatures === 'object') ? me.planFeatures : {};
+                    localStorage.setItem('plan_features', JSON.stringify(window.gymflowPlanFeatures));
+                    window.dispatchEvent(new CustomEvent('gymflow:me', { detail: me }));
 
                     if (me.planFeatures && typeof me.planFeatures === 'object') {
                         $('#sidebar-nav a[data-feature]').each(function() {

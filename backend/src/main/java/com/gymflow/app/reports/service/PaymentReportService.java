@@ -8,6 +8,7 @@ import com.gymflow.app.members.entity.User;
 import com.gymflow.app.payments.entity.PaymentMethod;
 import com.gymflow.app.payments.entity.PaymentType;
 import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.core.gym.GymSettingsService;
 import com.gymflow.app.payments.repository.PaymentRepository;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import jakarta.servlet.http.HttpServletResponse;
@@ -32,6 +33,7 @@ public class PaymentReportService {
 
     private final PaymentRepository paymentRepository;
     private final GymRepository gymRepository;
+    private final GymSettingsService gymSettingsService;
 
     @Transactional(readOnly = true)
     public void generateCsvReport(
@@ -72,7 +74,8 @@ public class PaymentReportService {
     ) throws IOException, DocumentException {
         UUID gymId = currentGymId();
         Gym gym = gymRepository.findById(gymId).orElseThrow();
-        ReportExportHelper.GymHeaderInfo headerInfo = ReportExportHelper.GymHeaderInfo.from(gym);
+        ReportExportHelper.GymHeaderInfo headerInfo =
+            ReportExportHelper.GymHeaderInfo.from(gym, gymSettingsService.getSettings(gymId));
 
         List<Payment> payments = loadFilteredPayments(gymId, from, to, type, method);
 

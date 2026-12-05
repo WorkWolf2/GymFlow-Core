@@ -538,6 +538,15 @@
                         <label class="block text-xs font-medium text-foreground-muted mb-1.5">Piano</label>
                         <select id="sub-type-id" required class="input"></select>
                     </div>
+                    <div id="sub-course-container" class="hidden">
+                        <label for="sub-course-id" class="block text-xs font-medium text-foreground-muted mb-1.5">
+                            Corso <span id="sub-course-required-star" class="text-danger">*</span>
+                        </label>
+                        <select id="sub-course-id" name="courseId" class="input">
+                            <option value="">-- Seleziona un corso --</option>
+                        </select>
+                        <p id="sub-no-courses-hint" class="text-[10px] text-warning mt-1 hidden">Nessun corso attivo disponibile. Crea un corso nella sezione Corsi.</p>
+                    </div>
                     <div id="sub-entries-container" class="hidden">
                         <label class="block text-xs font-medium text-foreground-muted mb-1.5">Numero di Ingressi Inclusi</label>
                         <input type="number" id="sub-total-entries" min="1" class="input" placeholder="es. 10" />
@@ -627,6 +636,14 @@
                     <div>
                         <label class="block text-xs font-medium text-foreground-muted mb-1.5">Piano</label>
                         <select id="edit-sub-type-id" required class="input"></select>
+                    </div>
+                    <div id="edit-sub-course-container" class="hidden">
+                        <label for="edit-sub-course-id" class="block text-xs font-medium text-foreground-muted mb-1.5">
+                            Corso <span id="edit-sub-course-required-star" class="text-danger">*</span>
+                        </label>
+                        <select id="edit-sub-course-id" name="courseId" class="input">
+                            <option value="">-- Seleziona un corso --</option>
+                        </select>
                     </div>
                     <div id="edit-sub-entries-container" class="hidden grid grid-cols-2 gap-3">
                         <div>
@@ -1663,6 +1680,64 @@
                     if (window.lucide) lucide.createIcons();
                 }
 
+                function escapeSubHtml(value) {
+                    if (value === null || value === undefined) return '';
+                    return String(value)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+                }
+
+                function isCoursesFeatureEnabled() {
+                    let features = window.gymflowPlanFeatures;
+                    if (!features) {
+                        try { features = JSON.parse(localStorage.getItem('plan_features') || '{}'); } catch (e) { features = {}; }
+                    }
+                    if (!features || features.COURSES === undefined || features.COURSES === null) return true;
+                    return features.COURSES === true || features.COURSES === 'true';
+                }
+
+                function loadActiveCourses() {
+                    return $.ajax({
+                        url: '/api/courses?activeOnly=true',
+                        type: 'GET'
+                    }).catch(function () {
+                        return [];
+                    });
+                }
+
+                function populateCourseSelect(selectSelector, coursesList, selectedId, fallbackName) {
+                    const select = $(selectSelector).empty();
+                    select.append('<option value="">-- Seleziona un corso --</option>');
+                    const list = Array.isArray(coursesList) ? coursesList : [];
+                    let foundSelected = false;
+                    list.forEach(function (c) {
+                        if (selectedId && c.id === selectedId) foundSelected = true;
+                        const typeLabel = c.courseTypeName ? ` (${escapeSubHtml(c.courseTypeName)})` : '';
+                        select.append(`<option value="${escapeSubHtml(c.id)}">${escapeSubHtml(c.name)}${typeLabel}</option>`);
+                    });
+                    if (selectedId && !foundSelected && fallbackName) {
+                        select.append(`<option value="${escapeSubHtml(selectedId)}">${escapeSubHtml(fallbackName)} (Non attivo)</option>`);
+                    }
+                    if (selectedId) {
+                        select.val(selectedId);
+                    }
+                }
+
+                function syncCourseRequirement(containerSelector, selectSelector, starSelector, subType) {
+                    const enabled = isCoursesFeatureEnabled();
+                    const isInsurance = subType && subType.type === 'ASSICURAZIONE';
+                    const showCourse = enabled && !isInsurance;
+                    $(containerSelector).toggleClass('hidden', !showCourse);
+                    $(selectSelector).prop('required', showCourse);
+                    if (!showCourse) {
+                        $(selectSelector).val('');
+                    }
+                    $(starSelector).toggleClass('hidden', !showCourse);
+                }
+
                 function renderSubscriptionRow(s) {
                     const end = formatDate(s.endDate);
                     const activeClass =
@@ -1684,6 +1759,15 @@
                         typeTag = `<span class="inline-flex items-center px-2 py-0.2 rounded text-[10px] font-semibold border" style="background-color: ${color}20; color: ${color}; border-color: ${color}40;">Pacchetto</span> ${entriesBadge}`;
                     } else if (subType.type === 'ASSICURAZIONE') {
                         typeTag = `<span class="inline-flex items-center px-2 py-0.2 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Assicurazione</span>`;
+                    }
+
+                    let courseBadge = '';
+                    if (s.courseName) {
+                        const cColor = /^#[0-9a-fA-F]{6}$/.test(s.courseColor || '') ? s.courseColor : '#6366f1';
+                        const cLabel = s.courseTypeName
+                            ? `${escapeSubHtml(s.courseTypeName)} · ${escapeSubHtml(s.courseName)}`
+                            : escapeSubHtml(s.courseName);
+                        courseBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border" style="background-color: ${cColor}20; color: ${cColor}; border-color: ${cColor}40;"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${cColor};"></span>${cLabel}</span>`;
                     }
 
                     let suspensionBadge = '';
@@ -1725,6 +1809,7 @@
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <p class="text-sm font-medium text-foreground">${subType.name}</p>
                                         ${typeTag}
+                                        ${courseBadge}
                                         ${suspensionBadge}
                                     </div>
                                     <p class="text-xs text-foreground-muted">
@@ -2112,8 +2197,8 @@
                                 }, 400);
                             }
                         },
-                        error: function () {
-                            showToast('Errore durante la creazione dell\'abbonamento', 'error');
+                        error: function (xhr) {
+                            showToast(xhr.responseJSON?.detail || xhr.responseJSON?.message || 'Errore durante la creazione dell\'abbonamento', 'error');
                         },
                         complete: function () {
                             $('#submit-sub-btn')
@@ -2360,10 +2445,13 @@
                 }
 
                 $('#new-sub-btn').click(function () {
+                    const coursesEnabled = isCoursesFeatureEnabled();
+                    const coursesPromise = coursesEnabled ? loadActiveCourses() : Promise.resolve([]);
+
                     $.ajax({
                         url: '/api/subscription-types',
                         type: 'GET',
-                        success: function (types) {
+                        success: async function (types) {
                             const select = $('#sub-type-id');
                             select.empty();
                             typesMap = {};
@@ -2377,6 +2465,17 @@
                                     </option>
                                 `);
                             });
+
+                            if (coursesEnabled) {
+                                const activeCourses = await coursesPromise;
+                                populateCourseSelect('#sub-course-id', activeCourses, null, null);
+                                $('#sub-course-container').removeClass('hidden');
+                                $('#sub-no-courses-hint').toggleClass('hidden', Array.isArray(activeCourses) && activeCourses.length > 0);
+                            } else {
+                                $('#sub-course-container').addClass('hidden');
+                                $('#sub-course-id').empty().prop('required', false);
+                            }
+                            syncCourseRequirement('#sub-course-container', '#sub-course-id', '#sub-course-required-star', types[0] || null);
 
                             const today = new Date();
                             const y = today.getFullYear();
@@ -2437,6 +2536,7 @@
                             $('#sub-entries-container').addClass('hidden');
                             $('#sub-total-entries').val('');
                         }
+                        syncCourseRequirement('#sub-course-container', '#sub-course-id', '#sub-course-required-star', typesMap[id]);
                     }
                 });
 
@@ -2502,6 +2602,8 @@
                     $('#sub-discount').val('').removeData('from-voucher');
                     $('#sub-entries-container').addClass('hidden');
                     $('#sub-total-entries').val('');
+                    $('#sub-course-container').addClass('hidden');
+                    $('#sub-course-id').val('').prop('required', false);
                     resetSubVoucherState();
                     subPreviousEndDate = null;
                 });
@@ -2570,6 +2672,7 @@
                     const req = {
                         userId: clientId,
                         subscriptionTypeId: selectedTypeId,
+                        courseId: isCoursesFeatureEnabled() ? ($('#sub-course-id').val() || null) : null,
                         startDate: $('#sub-start-date').val(),
                         endDate: $('#sub-end-date').val() || null,
                         price: parseFloat($('#sub-price').val()),
@@ -2662,6 +2765,17 @@
                         await fetchSubscriptionTypes();
                     }
 
+                    const coursesEnabled = isCoursesFeatureEnabled();
+                    if (coursesEnabled) {
+                        const activeCourses = await loadActiveCourses();
+                        populateCourseSelect('#edit-sub-course-id', activeCourses, sub.courseId || null, sub.courseName || null);
+                        $('#edit-sub-course-container').removeClass('hidden');
+                    } else {
+                        $('#edit-sub-course-container').addClass('hidden');
+                        $('#edit-sub-course-id').empty().prop('required', false);
+                    }
+                    syncCourseRequirement('#edit-sub-course-container', '#edit-sub-course-id', '#edit-sub-course-required-star', sub.subscriptionType || null);
+
                     const select = $('#edit-sub-type-id').empty();
                     Object.values(typesMap).forEach(function (t) {
                         const typePrefix = t.type === 'PACCHETTO' ? '[Pacchetto] ' : (t.type === 'ASSICURAZIONE' ? '[Assicurazione] ' : '');
@@ -2725,11 +2839,14 @@
                     } else {
                         $('#edit-sub-entries-container').addClass('hidden');
                     }
+                    syncCourseRequirement('#edit-sub-course-container', '#edit-sub-course-id', '#edit-sub-course-required-star', selEditType || null);
                 });
 
                 $('.close-edit-sub-modal').click(function () {
                     $('#edit-sub-modal').addClass('hidden');
                     $('#edit-sub-entries-container').addClass('hidden');
+                    $('#edit-sub-course-container').addClass('hidden');
+                    $('#edit-sub-course-id').val('').prop('required', false);
                 });
 
                 $('#edit-sub-form').submit(function (e) {
@@ -2741,6 +2858,7 @@
                     const totVal = $('#edit-sub-total-entries').val();
                     const req = {
                         subscriptionTypeId: $('#edit-sub-type-id').val(),
+                        courseId: isCoursesFeatureEnabled() ? ($('#edit-sub-course-id').val() || null) : null,
                         startDate: $('#edit-sub-start-date').val(),
                         endDate: $('#edit-sub-end-date').val() || null,
                         price: $('#edit-sub-price').val() ? parseFloat($('#edit-sub-price').val()) : null,

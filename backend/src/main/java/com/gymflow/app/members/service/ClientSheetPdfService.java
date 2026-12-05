@@ -61,6 +61,7 @@ public class ClientSheetPdfService {
 
     private final UserRepository userRepository;
     private final GymRepository gymRepository;
+    private final GymSettingsService gymSettingsService;
     private final SubscriptionRepository subscriptionRepository;
     private final PaymentRepository paymentRepository;
     private final MedicalCertificateRepository medicalCertificateRepository;
@@ -72,6 +73,7 @@ public class ClientSheetPdfService {
         User user = userRepository.findByIdAndGymIdAndDeletedAtIsNull(userId, gymId)
             .orElseThrow(() -> ResourceNotFoundException.of("User", userId));
         Gym gym = gymRepository.findById(gymId).orElseThrow();
+        GymHeaderInfo headerInfo = GymHeaderInfo.from(gym, gymSettingsService.getSettings(gymId));
 
         List<Subscription> subscriptions = subscriptionRepository
             .findByUserIdAndDeletedAtIsNullOrderByStartDateDesc(userId);
@@ -102,7 +104,7 @@ public class ClientSheetPdfService {
 
         Document document = new Document(PageSize.A4, 36, 36, 54, 36);
         PdfWriter writer = PdfWriter.getInstance(document, response.getOutputStream());
-        writer.setPageEvent(new SheetFooter(gym));
+        writer.setPageEvent(new SheetFooter(headerInfo.name()));
         document.open();
 
         PdfPTable headerTable = new PdfPTable(2);
@@ -112,9 +114,37 @@ public class ClientSheetPdfService {
 
         PdfPCell gymCell = new PdfPCell();
         gymCell.setBorder(PdfPCell.NO_BORDER);
-        gymCell.addElement(new Paragraph(gym.getName().toUpperCase(), gymFont));
-        if (gym.getAddress() != null) {
-            gymCell.addElement(new Paragraph(gym.getAddress(), subtitleFont));
+        gymCell.addElement(new Paragraph(headerInfo.name().toUpperCase(), gymFont));
+        if (!headerInfo.address().isBlank()) {
+            gymCell.addElement(new Paragraph(headerInfo.address(), subtitleFont));
+        }
+        StringBuilder fiscalLine = new StringBuilder();
+        if (!headerInfo.fiscalCode().isBlank()) {
+            fiscalLine.append("C.F.: ").append(headerInfo.fiscalCode());
+        }
+        if (!headerInfo.vatNumber().isBlank()) {
+            if (!fiscalLine.isEmpty()) fiscalLine.append(" | ");
+            fiscalLine.append("P.IVA: ").append(headerInfo.vatNumber());
+        }
+        if (!fiscalLine.isEmpty()) {
+            gymCell.addElement(new Paragraph(fiscalLine.toString(), subtitleFont));
+        }
+        StringBuilder affiliationLine = new StringBuilder();
+        if (!headerInfo.rasdNumber().isBlank()) {
+            affiliationLine.append("RASD: ").append(headerInfo.rasdNumber());
+        }
+        if (!headerInfo.affiliation().isBlank()) {
+            if (!affiliationLine.isEmpty()) affiliationLine.append(" | ");
+            affiliationLine.append(headerInfo.affiliation());
+        }
+        if (!affiliationLine.isEmpty()) {
+            gymCell.addElement(new Paragraph(affiliationLine.toString(), subtitleFont));
+        }
+        if (!headerInfo.phone().isBlank() || !headerInfo.email().isBlank()) {
+            String contact = headerInfo.phone()
+                + (!headerInfo.phone().isBlank() && !headerInfo.email().isBlank() ? " | " : "")
+                + headerInfo.email();
+            gymCell.addElement(new Paragraph(contact, subtitleFont));
         }
         headerTable.addCell(gymCell);
 
@@ -421,11 +451,11 @@ public class ClientSheetPdfService {
     }
 
     private static class SheetFooter extends PdfPageEventHelper {
-        private final Gym gym;
+        private final String gymName;
         private final Font footerFont = FontFactory.getFont(FontFactory.HELVETICA, 8, new Color(156, 163, 175));
 
-        SheetFooter(Gym gym) {
-            this.gym = gym;
+        SheetFooter(String gymName) {
+            this.gymName = gymName;
         }
 
         @Override
@@ -437,7 +467,7 @@ public class ClientSheetPdfService {
             cb.lineTo(document.right(), document.bottom() - 10);
             cb.stroke();
 
-            String footerText = gym.getName() + " — Scheda cliente";
+            String footerText = (gymName != null && !gymName.isBlank() ? gymName + " — " : "") + "Scheda cliente";
             ColumnText.showTextAligned(cb, Element.ALIGN_LEFT,
                 new Phrase(footerText, footerFont),
                 document.left(), document.bottom() - 22, 0);
