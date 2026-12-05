@@ -61,6 +61,17 @@ public class PlatformTenantController {
         );
     }
 
+    @PostMapping("/tenants/{gymId}/reset-password")
+    public ResponseEntity<Map<String, Object>> resetAdminPassword(
+        @PathVariable UUID gymId,
+        @Valid @RequestBody PlatformTenantService.ResetAdminPasswordRequest body,
+        @AuthenticationPrincipal PlatformUserDetails admin
+    ) {
+        return ResponseEntity.ok(
+            platformTenantService.resetTenantAdminPassword(gymId, body, admin != null ? admin.getAdminId() : null)
+        );
+    }
+
     @PostMapping("/tenants/{gymId}/suspend")
     public ResponseEntity<Void> suspendTenant(
         @PathVariable UUID gymId,

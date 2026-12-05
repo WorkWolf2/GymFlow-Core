@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(
+        title=${title != null ? title : 'Licenza Scaduta'},
+        hideNav=true,
+        content=~{::expired}
+      )}">
+
+<body>
+<div th:fragment="expired" class="relative flex items-center justify-center min-h-[88vh] py-8 px-4 overflow-hidden">
+    <style>
+        @keyframes gf-float-slow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .gf-face-float {
+            animation: gf-float-slow 3.6s ease-in-out infinite;
+        }
+    </style>
+
+    <!-- Ambient glow -->
+    <div class="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
+        <div class="w-96 h-96 rounded-full bg-red-500/10 blur-3xl -translate-x-12 -translate-y-10"></div>
+        <div class="w-80 h-80 rounded-full bg-amber-500/10 blur-3xl translate-x-16 translate-y-12"></div>
+    </div>
+
+    <div class="relative w-full max-w-xl rounded-2xl border border-surface-border bg-surface/95 backdrop-blur-md p-6 sm:p-10 text-center shadow-2xl space-y-6">
+
+        <!-- Status pills -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-background-secondary text-foreground-muted border border-surface-border">
+                <i data-lucide="building-2" class="w-3.5 h-3.5 text-foreground-muted"></i>
+                <strong class="text-foreground" th:text="${currentGymName != null ? currentGymName : 'Palestra'}">Palestra</strong>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-300 border border-red-500/25">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                <span>Licenza Scaduta · Piano <span th:text="${currentPlanName != null ? currentPlanName : 'Base'}">Base</span></span>
+            </span>
+        </div>
+
+        <!-- Large X-eyed face illustration -->
+        <div class="gf-face-float mx-auto relative w-32 h-32 flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full bg-red-500/15 blur-xl"></div>
+            <div class="relative w-28 h-28 rounded-full bg-gradient-to-b from-red-500/15 to-amber-500/10 border-2 border-red-400/35 flex items-center justify-center shadow-inner">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="w-24 h-24 text-red-300" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="60" cy="60" r="44" stroke-width="4" class="text-red-400/90" fill="rgba(239, 68, 68, 0.06)" />
+                    <path d="M33 36 L47 33" stroke-width="3.2" class="text-red-300/70" />
+                    <path d="M87 36 L73 33" stroke-width="3.2" class="text-red-300/70" />
+                    <path d="M35 44 L49 58 M49 44 L35 58" stroke-width="5" class="text-red-300" />
+                    <path d="M71 44 L85 58 M85 44 L71 58" stroke-width="5" class="text-red-300" />
+                    <path d="M41 83 Q60 71 79 83" stroke-width="4.5" class="text-red-300/90" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Headline & copy -->
+        <div class="space-y-2.5 max-w-md mx-auto">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                La tua licenza è scaduta
+            </h1>
+            <p class="text-sm text-foreground-muted leading-relaxed">
+                L'abbonamento GymFlow per <strong class="text-foreground" th:text="${currentGymName != null ? currentGymName : 'questa palestra'}">questa palestra</strong>
+                è terminato. Tutti i dati di soci, pagamenti e abbonamenti sono al sicuro: rinnova la licenza per riprendere subito il lavoro.
+            </p>
+        </div>
+
+        <!-- Reassurance strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left">
+            <div class="rounded-xl bg-background-secondary/80 border border-surface-border p-3 space-y-1">
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <i data-lucide="database" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Dati conservati</span>
+                </div>
+                <p class="text-[11px] text-foreground-muted leading-snug">Nessun dato eliminato durante la scadenza.</p>
+            </div>
+            <div class="rounded-xl bg-background-secondary/80 border border-surface-border p-3 space-y-1">
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-accent"></i>
+                    <span>Riattivazione istantanea</span>
+                </div>
+                <p class="text-[11px] text-foreground-muted leading-snug">Appena rinnovata, torni operativo subito.</p>
+            </div>
+            <div class="rounded-xl bg-background-secondary/80 border border-surface-border p-3 space-y-1">
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <i data-lucide="headphones" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span>Supporto diretto</span>
+                </div>
+                <p class="text-[11px] text-foreground-muted leading-snug">Contatta il team GymFlow per il rinnovo.</p>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-col sm:flex-row gap-3 justify-center pt-1">
+            <button type="button" id="btn-renew-license"
+                    class="btn-primary px-6 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-lg shadow-accent/20">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span>Rinnova Licenza</span>
+            </button>
+            <button type="button" id="btn-expired-logout"
+                    class="btn-secondary px-5 py-2.5 text-sm font-medium inline-flex items-center justify-center gap-2">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Disconnetti</span>
+            </button>
+        </div>
+
+        <form id="expired-logout-form" th:action="@{/logout}" method="post" class="hidden"></form>
+    </div>
+
+    <script th:inline="javascript">
+        $(function() {
+            if (window.lucide) lucide.createIcons();
+            const gymName = /*[[${currentGymName}]]*/ 'La tua palestra';
+            const planName = /*[[${currentPlanName}]]*/ 'Base';
+
+            $('#btn-renew-license').on('click', function() {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Rinnova la licenza GymFlow',
+                        html: `<div class="text-sm text-left space-y-2 text-zinc-300">
+                            <p>Palestra: <strong>${$('<div>').text(gymName).html()}</strong></p>
+                            <p>Piano: <strong>${$('<div>').text(planName).html()}</strong></p>
+                            <p class="pt-2 text-xs text-zinc-400">Contatta l'amministrazione GymFlow per estendere la licenza mensile o annuale e riattivare immediatamente l'accesso.</p>
+                        </div>`,
+                        confirmButtonText: 'Ho capito',
+                        confirmButtonColor: '#6366f1',
+                        background: '#18181b',
+                        color: '#fafafa',
+                        customClass: { popup: 'gymflow-modal' }
+                    });
+                }
+            });
+
+            $('#btn-expired-logout').on('click', async function() {
+                try {
+                    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+                } catch (_) {}
+                $('#expired-logout-form').submit();
+            });
+        });
+    </script>
+</div>
+</body>
+</html>

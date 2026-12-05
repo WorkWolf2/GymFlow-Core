@@ -82,6 +82,11 @@ public class PlatformTenantService {
 
     public record ChangePlanRequest(@NotBlank String planCode) {}
 
+    public record ResetAdminPasswordRequest(
+        @NotBlank @jakarta.validation.constraints.Size(min = 8, max = 128) String newPassword,
+        Boolean requireChange
+    ) {}
+
     public record CreatePlanRequest(
         @NotBlank @Size(max = 50) @Pattern(regexp = "^[A-Za-z0-9_-]{2,50}$") String code,
         @NotBlank @Size(max = 100) String name,
@@ -212,6 +217,7 @@ public class PlatformTenantService {
                 .lastName(req.adminLastName() != null ? req.adminLastName().trim() : gym.getName())
                 .role(adminRole)
                 .active(true)
+                .mustChangePassword(true)
                 .build());
         }
 
@@ -230,6 +236,38 @@ public class PlatformTenantService {
             "status", gym.getStatus(),
             "planCode", plan.getCode(),
             "currentPeriodEnd", sub.getCurrentPeriodEnd()
+        );
+    }
+
+    @Transactional
+    public Map<String, Object> resetTenantAdminPassword(UUID gymId, ResetAdminPasswordRequest req, UUID platformAdminId) {
+        Gym gym = gymRepository.findById(gymId)
+            .orElseThrow(() -> ResourceNotFoundException.of("Gym", gymId));
+
+        List<StaffUser> staffList = staffUserRepository.findByGymId(gymId);
+        StaffUser adminUser = staffList.stream()
+            .filter(u -> u.isActive() && u.getRole() != null && "ADMIN".equalsIgnoreCase(u.getRole().getName()))
+            .findFirst()
+            .or(() -> staffList.stream()
+                .filter(u -> u.getRole() != null && "ADMIN".equalsIgnoreCase(u.getRole().getName()))
+                .findFirst())
+            .or(() -> staffList.stream().findFirst())
+            .orElseThrow(() -> new ResourceNotFoundException("Nessun operatore trovato per la palestra " + gym.getName()));
+
+        boolean requireChange = req.requireChange() == null || req.requireChange();
+        adminUser.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        adminUser.setMustChangePassword(requireChange);
+        adminUser.setTokenVersion(adminUser.getTokenVersion() + 1);
+        staffUserRepository.save(adminUser);
+
+        audit(platformAdminId, gym, "TENANT_ADMIN_PASSWORD_RESET", Map.of(
+            "adminEmail", adminUser.getEmail(),
+            "requireChange", requireChange
+        ));
+        return Map.of(
+            "gymId", gymId,
+            "adminEmail", adminUser.getEmail(),
+            "mustChangePassword", requireChange
         );
     }
 

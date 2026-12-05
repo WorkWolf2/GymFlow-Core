@@ -61,6 +61,17 @@
                         <input id="pl-bridges" type="number" min="0" class="input w-full" placeholder="Illimitati">
                     </div>
                 </div>
+                <div class="pt-2 border-t border-surface-border space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold text-foreground">Moduli e Pagine Incluse</label>
+                        <div class="flex items-center gap-2 text-[11px]">
+                            <button type="button" id="btn-feat-all" class="text-accent hover:underline">Tutti</button>
+                            <span class="text-foreground-muted">·</span>
+                            <button type="button" id="btn-feat-none" class="text-foreground-muted hover:text-foreground hover:underline">Nessuno</button>
+                        </div>
+                    </div>
+                    <div id="plan-features-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
                 <label class="flex items-center gap-2 text-xs text-foreground-muted pt-1">
                     <input id="pl-active" type="checkbox" checked class="rounded border-surface-border">
                     <span>Piano attivo e selezionabile per le palestre</span>
@@ -75,6 +86,31 @@
 
     <script>
         let plansList = [];
+
+        const PLAN_FEATURES = [
+            { key: 'PUBLIC_BOOKING', label: 'Prenotazioni & /prenota' },
+            { key: 'BULK_EMAIL', label: 'Comunicazioni Email' },
+            { key: 'NFC_BRIDGE', label: 'Accessi NFC & Tornelli' },
+            { key: 'ADVANCED_REPORTS', label: 'Report & Statistiche' },
+            { key: 'CLIENT_DOSSIER', label: 'Dossier Cliente' },
+            { key: 'CUSTOM_ROLES', label: 'Ruoli Personalizzati' },
+            { key: 'CUSTOM_DOMAIN', label: 'Dominio Custom' }
+        ];
+
+        function isFeatEnabled(features, key) {
+            if (!features || features[key] === undefined || features[key] === null) return true;
+            return features[key] === true || features[key] === 'true';
+        }
+
+        function renderFeatureCheckboxes() {
+            const html = PLAN_FEATURES.map(f => `
+                <label class="flex items-center gap-2 text-xs text-foreground-muted bg-surface/60 border border-surface-border rounded-lg px-2.5 py-2 cursor-pointer hover:border-accent/40">
+                    <input type="checkbox" class="pl-feature-cb rounded border-surface-border" data-key="${f.key}" checked>
+                    <span>${window.pfEsc(f.label)}</span>
+                </label>
+            `).join('');
+            $('#plan-features-grid').html(html);
+        }
 
         function optInt(val) {
             return val === '' || val === null || val === undefined ? null : Number(val);
@@ -113,6 +149,12 @@
                             <div class="flex items-center justify-between"><span class="inline-flex items-center gap-1.5"><i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> Storage max</span><strong class="text-foreground tabular-nums">${p.maxStorageMb != null ? p.maxStorageMb + ' MB' : 'Illimitato'}</strong></div>
                             <div class="flex items-center justify-between"><span class="inline-flex items-center gap-1.5"><i data-lucide="cpu" class="w-3.5 h-3.5"></i> Bridge / Tornelli</span><strong class="text-foreground tabular-nums">${p.maxBridges ?? 'Illimitati'}</strong></div>
                         </div>
+                        <div class="flex flex-wrap gap-1.5 pt-2 border-t border-surface-border">
+                            ${PLAN_FEATURES.map(f => {
+                                const on = isFeatEnabled(p.features, f.key);
+                                return `<span class="text-[10px] px-2 py-0.5 rounded-md border ${on ? 'bg-success/10 text-success border-success/25' : 'bg-surface text-foreground-muted/60 border-surface-border line-through'}">${window.pfEsc(f.label)}</span>`;
+                            }).join('')}
+                        </div>
                     </div>
                     <button type="button" class="btn-secondary w-full py-2 text-xs font-medium btn-edit-plan" data-id="${p.id}">Modifica Piano</button>
                 </div>`;
@@ -123,8 +165,11 @@
         }
 
         $(function() {
+            renderFeatureCheckboxes();
             loadPlans();
             $('.close-plan-modal').on('click', () => $('#modal-plan').addClass('hidden'));
+            $('#btn-feat-all').on('click', () => $('.pl-feature-cb').prop('checked', true));
+            $('#btn-feat-none').on('click', () => $('.pl-feature-cb').prop('checked', false));
 
             $('#btn-new-plan').on('click', function() {
                 $('#plan-modal-title').text('Nuovo Piano Personalizzato');
@@ -132,6 +177,7 @@
                 $('#pl-id').val('');
                 $('#pl-code').prop('disabled', false);
                 $('#pl-active').prop('checked', true);
+                $('.pl-feature-cb').prop('checked', true);
                 $('#modal-plan').removeClass('hidden');
             });
 
@@ -149,12 +195,20 @@
                 $('#pl-storage').val(p.maxStorageMb ?? '');
                 $('#pl-bridges').val(p.maxBridges ?? '');
                 $('#pl-active').prop('checked', p.active !== false);
+                $('.pl-feature-cb').each(function() {
+                    const k = $(this).data('key');
+                    $(this).prop('checked', isFeatEnabled(p.features, k));
+                });
                 $('#modal-plan').removeClass('hidden');
             });
 
             $('#plan-form').on('submit', async function(e) {
                 e.preventDefault();
                 const id = $('#pl-id').val();
+                const features = {};
+                $('.pl-feature-cb').each(function() {
+                    features[$(this).data('key')] = $(this).is(':checked');
+                });
                 const payload = {
                     code: $('#pl-code').val().trim().toUpperCase(),
                     name: $('#pl-name').val().trim(),
@@ -164,6 +218,7 @@
                     maxStaffUsers: optInt($('#pl-staff').val()),
                     maxStorageMb: optInt($('#pl-storage').val()),
                     maxBridges: optInt($('#pl-bridges').val()),
+                    features,
                     active: $('#pl-active').is(':checked')
                 };
 

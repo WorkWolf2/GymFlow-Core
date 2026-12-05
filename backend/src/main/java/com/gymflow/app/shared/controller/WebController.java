@@ -3,6 +3,8 @@ package com.gymflow.app.shared.controller;
 import com.gymflow.app.core.auth.StaffUserDetails;
 import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.platform.entity.TenantPlan;
+import com.gymflow.app.platform.service.EntitlementService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -17,6 +19,9 @@ public class WebController {
 
     @Autowired(required = false)
     private GymRepository gymRepository;
+
+    @Autowired(required = false)
+    private EntitlementService entitlementService;
 
     @ModelAttribute
     public void addCurrentPath(Model model, HttpServletRequest request, Authentication authentication) {
@@ -39,6 +44,20 @@ public class WebController {
         return "login";
     }
 
+    @GetMapping("/change-password")
+    public String changePasswordPage(Authentication authentication, Model model) {
+        if (authentication != null && authentication.getPrincipal() instanceof StaffUserDetails details) {
+            if (!details.isLicenseValid()) {
+                return populateExpiredModel(details, model);
+            }
+            if (!details.isMustChangePassword()) {
+                return "redirect:/";
+            }
+        }
+        model.addAttribute("title", "Cambio Password Obbligatorio");
+        return "change-password";
+    }
+
     @GetMapping("/suspended")
     public String suspendedPage(Model model) {
         model.addAttribute("title", "Palestra Sospesa");
@@ -46,7 +65,9 @@ public class WebController {
     }
 
     @GetMapping("/onboarding")
-    public String onboardingPage(Model model) {
+    public String onboardingPage(Authentication authentication, Model model) {
+        String expired = checkLicense(authentication, model);
+        if (expired != null) return expired;
         model.addAttribute("title", "Configurazione Iniziale");
         return "onboarding";
     }
@@ -63,13 +84,21 @@ public class WebController {
 
     @GetMapping({"/prenota/{slug}", "/p/{slug}/prenota"})
     public String publicBookingPageBySlug(@PathVariable String slug, Model model) {
+        if (gymRepository != null && entitlementService != null) {
+            Gym gym = gymRepository.findBySlugIgnoreCase(slug).orElse(null);
+            if (gym != null && !entitlementService.isFeatureEnabled(gym.getId(), "PUBLIC_BOOKING")) {
+                populateLockedModel(model, gym.getId(), "PUBLIC_BOOKING", "Prenotazioni Online",
+                    "Le prenotazioni online non sono incluse nel piano attivo di questa palestra.", true);
+                return "feature-locked";
+            }
+        }
         model.addAttribute("title", "Prenotazione Palestra");
         model.addAttribute("gymSlug", slug);
         return "prenota";
     }
 
     @GetMapping({"/", "/dashboard"})
-    public String dashboard(HttpServletRequest request, Model model) {
+    public String dashboard(HttpServletRequest request, Authentication authentication, Model model) {
         String host = request.getHeader("Host");
         if (host != null) {
             String lowerHost = host.toLowerCase();
@@ -78,6 +107,8 @@ public class WebController {
                 return "prenota";
             }
         }
+        String expired = checkLicense(authentication, model);
+        if (expired != null) return expired;
         model.addAttribute("title", "Dashboard");
         return "dashboard";
     }
@@ -102,69 +133,157 @@ public class WebController {
     }
 
     @GetMapping("/clients/new")
-    public String newClient(Model model) {
+    public String newClient(Authentication authentication, Model model) {
+        String expired = checkLicense(authentication, model);
+        if (expired != null) return expired;
         model.addAttribute("title", "Nuovo Cliente");
         return "client-form";
     }
 
     @GetMapping("/clients")
-    public String clients(Model model) {
+    public String clients(Authentication authentication, Model model) {
+        String expired = checkLicense(authentication, model);
+        if (expired != null) return expired;
         model.addAttribute("title", "Clienti");
         return "clients";
     }
 
     @GetMapping("/clients/{id}")
-    public String clientDetail(@PathVariable("id") String id, Model model) {
+    public String clientDetail(@PathVariable("id") String id, Authentication authentication, Model model) {
+        String expired = checkLicense(authentication, model);
+        if (expired != null) return expired;
         model.addAttribute("title", "Dettaglio Cliente");
         model.addAttribute("clientId", id);
         return "client-detail";
     }
 
     @GetMapping("/accesses")
-    public String accesses(Model model) {
+    public String accesses(Authentication authentication, Model model) {
+        String locked = gateFeature(authentication, model, "NFC_BRIDGE", "Accessi & Tornelli NFC",
+            "Monitora gli ingressi in tempo reale, gestisci tessere NFC e collega i tornelli Access Bridge.");
+        if (locked != null) return locked;
         model.addAttribute("title", "Accessi");
         return "accesses";
     }
 
     @GetMapping("/reservations")
-    public String reservations(Model model) {
+    public String reservations(Authentication authentication, Model model) {
+        String locked = gateFeature(authentication, model, "PUBLIC_BOOKING", "Prenotazioni Corsi",
+            "Gestisci il calendario corsi, gli slot orari e le prenotazioni online dei tuoi soci.");
+        if (locked != null) return locked;
         model.addAttribute("title", "Prenotazioni");
         return "reservations";
     }
 
     @GetMapping("/payments")
-    public String payments(Model model) {
+    public String payments(Authentication authentication, Model model) {
+        String expired = checkLicense(authentication, model);
+        if (expired != null) return expired;
         model.addAttribute("title", "Incassi");
         return "payments";
     }
 
     @GetMapping("/subscriptions")
-    public String subscriptions(Model model) {
+    public String subscriptions(Authentication authentication, Model model) {
+        String expired = checkLicense(authentication, model);
+        if (expired != null) return expired;
         model.addAttribute("title", "Abbonamenti");
         return "subscriptions";
     }
 
     @GetMapping("/emails")
-    public String emails(Model model) {
+    public String emails(Authentication authentication, Model model) {
+        String locked = gateFeature(authentication, model, "BULK_EMAIL", "Comunicazioni Email",
+            "Invia email massive, promemoria scadenze automatici e comunicazioni ai tuoi iscritti.");
+        if (locked != null) return locked;
         model.addAttribute("title", "Invio Email");
         return "emails";
     }
 
     @GetMapping("/reports")
-    public String reports(Model model) {
+    public String reports(Authentication authentication, Model model) {
+        String locked = gateFeature(authentication, model, "ADVANCED_REPORTS", "Report & Statistiche",
+            "Esporta report CSV/PDF dettagliati, analisi incassi e statistiche avanzate della palestra.");
+        if (locked != null) return locked;
         model.addAttribute("title", "Report");
         return "reports";
     }
 
     @GetMapping("/activity")
-    public String activity(Model model) {
+    public String activity(Authentication authentication, Model model) {
+        String expired = checkLicense(authentication, model);
+        if (expired != null) return expired;
         model.addAttribute("title", "Attività");
         return "activity";
     }
 
     @GetMapping("/settings")
-    public String settings(Model model) {
+    public String settings(Authentication authentication, Model model) {
+        String expired = checkLicense(authentication, model);
+        if (expired != null) return expired;
         model.addAttribute("title", "Impostazioni");
         return "settings";
+    }
+
+    private String checkLicense(Authentication authentication, Model model) {
+        if (authentication != null && authentication.getPrincipal() instanceof StaffUserDetails details) {
+            if (!details.isLicenseValid()) {
+                return populateExpiredModel(details, model);
+            }
+            if (details.isMustChangePassword()) {
+                return "redirect:/change-password";
+            }
+        }
+        return null;
+    }
+
+    private String populateExpiredModel(StaffUserDetails details, Model model) {
+        TenantPlan plan = entitlementService != null
+            ? entitlementService.resolveActivePlan(details.getGymId()).orElse(null)
+            : null;
+        model.addAttribute("title", "Licenza Scaduta");
+        model.addAttribute("currentPlanName", plan != null ? plan.getName() : "Base");
+        model.addAttribute("currentPlanCode", plan != null ? plan.getCode() : "BASE");
+        return "license-expired";
+    }
+
+    private String gateFeature(
+        Authentication authentication,
+        Model model,
+        String featureKey,
+        String featureName,
+        String featureDescription
+    ) {
+        String expired = checkLicense(authentication, model);
+        if (expired != null) {
+            return expired;
+        }
+        if (entitlementService == null || authentication == null
+                || !(authentication.getPrincipal() instanceof StaffUserDetails details)) {
+            return null;
+        }
+        if (entitlementService.isFeatureEnabled(details.getGymId(), featureKey)) {
+            return null;
+        }
+        populateLockedModel(model, details.getGymId(), featureKey, featureName, featureDescription, false);
+        return "feature-locked";
+    }
+
+    private void populateLockedModel(
+        Model model,
+        java.util.UUID gymId,
+        String featureKey,
+        String featureName,
+        String featureDescription,
+        boolean hideNav
+    ) {
+        TenantPlan plan = entitlementService.resolveActivePlan(gymId).orElse(null);
+        model.addAttribute("title", "Funzionalità non inclusa");
+        model.addAttribute("hideNav", hideNav);
+        model.addAttribute("lockedFeatureKey", featureKey);
+        model.addAttribute("lockedFeatureName", featureName);
+        model.addAttribute("lockedFeatureDescription", featureDescription);
+        model.addAttribute("currentPlanName", plan != null ? plan.getName() : "Base");
+        model.addAttribute("currentPlanCode", plan != null ? plan.getCode() : "BASE");
     }
 }

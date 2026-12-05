@@ -50,6 +50,10 @@ public class StaffUser extends BaseEntity {
     @Builder.Default
     private long tokenVersion = 0L;
 
+    @Column(name = "must_change_password", nullable = false)
+    @Builder.Default
+    private boolean mustChangePassword = false;
+
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 

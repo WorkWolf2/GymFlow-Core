@@ -8,11 +8,16 @@ import com.gymflow.app.core.staff.StaffGymMembership;
 import com.gymflow.app.core.staff.StaffGymMembershipRepository;
 import com.gymflow.app.core.staff.StaffUser;
 import com.gymflow.app.core.staff.StaffUserRepository;
+import com.gymflow.app.platform.entity.TenantPlan;
+import com.gymflow.app.platform.service.EntitlementService;
+import com.gymflow.app.shared.exception.BusinessException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -24,6 +29,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
@@ -44,6 +50,18 @@ public class AuthController {
     private StaffGymMembershipRepository membershipRepository;
     private TenantLicenseValidator tenantLicenseValidator;
     private GymRepository gymRepository;
+
+    @Autowired(required = false)
+    private EntitlementService entitlementService;
+
+    @Autowired(required = false)
+    private PasswordEncoder passwordEncoder;
+
+    public record ChangePasswordRequest(
+        @NotBlank(message = "La nuova password è obbligatoria")
+        @Size(min = 8, max = 128, message = "La password deve avere almeno 8 caratteri")
+        String newPassword
+    ) {}
 
     public AuthController(
         AuthenticationManager authenticationManager,
@@ -163,17 +181,67 @@ public class AuthController {
 
         List<Map<String, Object>> gyms = listGymsForUser(principal.getUserId());
 
-        return ResponseEntity.ok(Map.of(
-            "userId", principal.getUserId(),
-            "gymId", principal.getGymId(),
-            "gymName", currentGym != null ? currentGym.getName() : "GymFlow",
-            "gymSlug", currentGym != null && currentGym.getSlug() != null ? currentGym.getSlug() : "",
-            "email", principal.getEmail(),
-            "fullName", fullName,
-            "role", principal.getRoleName(),
-            "permissions", permissions,
-            "gyms", gyms
+        TenantPlan activePlan = entitlementService != null
+            ? entitlementService.resolveActivePlan(principal.getGymId()).orElse(null)
+            : null;
+        Map<String, Object> planFeatures = activePlan != null && activePlan.getFeatures() != null
+            ? activePlan.getFeatures()
+            : Map.of();
+
+        return ResponseEntity.ok(Map.ofEntries(
+            Map.entry("userId", principal.getUserId()),
+            Map.entry("gymId", principal.getGymId()),
+            Map.entry("gymName", currentGym != null ? currentGym.getName() : "GymFlow"),
+            Map.entry("gymSlug", currentGym != null && currentGym.getSlug() != null ? currentGym.getSlug() : ""),
+            Map.entry("email", principal.getEmail()),
+            Map.entry("fullName", fullName),
+            Map.entry("role", principal.getRoleName()),
+            Map.entry("permissions", permissions),
+            Map.entry("gyms", gyms),
+            Map.entry("planCode", activePlan != null ? activePlan.getCode() : "BASE"),
+            Map.entry("planName", activePlan != null ? activePlan.getName() : "Base"),
+            Map.entry("planFeatures", planFeatures),
+            Map.entry("licenseValid", principal.isLicenseValid()),
+            Map.entry("mustChangePassword", principal.isMustChangePassword())
         ));
+    }
+
+    @PostMapping("/change-password")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<AuthResponse> changePassword(
+        @AuthenticationPrincipal StaffUserDetails principal,
+        @Valid @RequestBody ChangePasswordRequest request,
+        HttpServletRequest httpRequest,
+        HttpServletResponse httpResponse
+    ) {
+        if (passwordEncoder == null) {
+            throw new IllegalStateException("PasswordEncoder non disponibile");
+        }
+        StaffUser staffUser = staffUserRepository.findById(principal.getUserId())
+            .filter(StaffUser::isActive)
+            .orElseThrow(() -> new BusinessException("Utente non trovato o disattivato"));
+
+        String rawNew = request.newPassword();
+        if (passwordEncoder.matches(rawNew, staffUser.getPasswordHash())) {
+            throw new BusinessException("La nuova password deve essere diversa da quella attuale");
+        }
+
+        staffUser.setPasswordHash(passwordEncoder.encode(rawNew));
+        staffUser.setMustChangePassword(false);
+        staffUser.setTokenVersion(staffUser.getTokenVersion() + 1);
+        staffUserRepository.save(staffUser);
+
+        StaffUserDetails updatedDetails = buildDetailsForGym(staffUser, principal.getGymId());
+        if (updatedDetails == null) {
+            updatedDetails = new StaffUserDetails(staffUser);
+        }
+        String newAccess = jwtService.generateToken(updatedDetails);
+        String newRefresh = jwtService.generateRefreshToken(updatedDetails);
+        writeAuthCookies(httpRequest, httpResponse, newAccess, newRefresh);
+
+        return ResponseEntity.ok(
+            AuthResponse.of(newAccess, newRefresh, jwtService.getExpirationMs(), updatedDetails, staffUser.getFullName())
+        );
     }
 
     @GetMapping("/gyms")

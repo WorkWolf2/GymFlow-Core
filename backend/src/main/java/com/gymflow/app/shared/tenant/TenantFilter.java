@@ -1,10 +1,13 @@
 package com.gymflow.app.shared.tenant;
 
+import com.gymflow.app.core.auth.StaffUserDetails;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.MDC;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -26,7 +29,27 @@ public class TenantFilter extends OncePerRequestFilter {
         FilterChain filterChain
     ) throws ServletException, IOException {
         try {
-            populateFromAuthentication(SecurityContextHolder.getContext().getAuthentication());
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            populateFromAuthentication(auth);
+
+            String uri = request.getRequestURI();
+            if (uri != null && uri.startsWith("/api/") && !uri.startsWith("/api/auth/")
+                    && auth != null && auth.isAuthenticated()
+                    && auth.getPrincipal() instanceof StaffUserDetails details) {
+                if (!details.isLicenseValid()) {
+                    response.setStatus(HttpStatus.FORBIDDEN.value());
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.getWriter().write("{\"status\":403,\"code\":\"LICENSE_EXPIRED\",\"detail\":\"Licenza scaduta. Rinnova il piano per continuare.\"}");
+                    return;
+                }
+                if (details.isMustChangePassword()) {
+                    response.setStatus(HttpStatus.FORBIDDEN.value());
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.getWriter().write("{\"status\":403,\"code\":\"PASSWORD_CHANGE_REQUIRED\",\"detail\":\"Cambio password obbligatorio al primo accesso.\"}");
+                    return;
+                }
+            }
+
             filterChain.doFilter(request, response);
         } finally {
             TenantContext.clear();

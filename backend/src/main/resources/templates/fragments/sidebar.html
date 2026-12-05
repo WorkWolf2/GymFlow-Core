@@ -42,7 +42,7 @@
             </a>
 
             <!-- Accessi -->
-            <a th:href="@{/accesses}" data-nav="accesses" data-perm="ACCESS_READ" 
+            <a th:href="@{/accesses}" data-nav="accesses" data-perm="ACCESS_READ" data-feature="NFC_BRIDGE"
                class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
                th:classappend="${#strings.startsWith(currentPath, '/accesses')} ? 'bg-accent/15 text-white font-semibold border border-accent/30 shadow-sm' : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover/80'">
                 <i data-lucide="door-open" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110"></i>
@@ -50,7 +50,7 @@
             </a>
 
             <!-- Prenotazioni -->
-            <a th:href="@{/reservations}" data-nav="reservations" data-perm="USER_READ" 
+            <a th:href="@{/reservations}" data-nav="reservations" data-perm="USER_READ" data-feature="PUBLIC_BOOKING"
                class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
                th:classappend="${#strings.startsWith(currentPath, '/reservations')} ? 'bg-accent/15 text-white font-semibold border border-accent/30 shadow-sm' : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover/80'">
                 <i data-lucide="calendar" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110"></i>
@@ -78,7 +78,7 @@
             </a>
 
             <!-- Report -->
-            <a th:href="@{/reports}" data-nav="reports" data-perm="REPORT_EXPORT" 
+            <a th:href="@{/reports}" data-nav="reports" data-perm="REPORT_EXPORT" data-feature="ADVANCED_REPORTS"
                class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
                th:classappend="${#strings.startsWith(currentPath, '/reports')} ? 'bg-accent/15 text-white font-semibold border border-accent/30 shadow-sm' : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover/80'">
                 <i data-lucide="file-chart-column" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110"></i>
@@ -98,7 +98,7 @@
             </a>
 
             <!-- Email -->
-            <a th:href="@{/emails}" data-nav="emails" data-perm="USER_WRITE" 
+            <a th:href="@{/emails}" data-nav="emails" data-perm="USER_WRITE" data-feature="BULK_EMAIL"
                class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150"
                th:classappend="${#strings.startsWith(currentPath, '/emails')} ? 'bg-accent/15 text-white font-semibold border border-accent/30 shadow-sm' : 'text-foreground-muted hover:text-foreground hover:bg-surface-hover/80'">
                 <i data-lucide="mail" class="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-110"></i>
@@ -282,6 +282,20 @@
                     if (me.gymSlug) $('#sidebar-gym-badge').text(me.gymSlug.toUpperCase());
 
                     applySidebarPermissions(me.role, me.fullName, me.permissions || []);
+
+                    if (me.planFeatures && typeof me.planFeatures === 'object') {
+                        $('#sidebar-nav a[data-feature]').each(function() {
+                            const feat = $(this).data('feature');
+                            const val = me.planFeatures[feat];
+                            if (val === false || val === 'false') {
+                                $(this).addClass('opacity-70');
+                                if (!$(this).find('.plan-lock-badge').length) {
+                                    $(this).append('<i data-lucide="lock" class="plan-lock-badge w-3 h-3 ml-auto text-amber-400/90 shrink-0" title="Non incluso nel piano attuale"></i>');
+                                }
+                            }
+                        });
+                        if (window.lucide) lucide.createIcons();
+                    }
 
                     if (Array.isArray(me.gyms) && me.gyms.length > 1 && $('#gym-switcher').length) {
                         const switcher = $('#gym-switcher').empty();

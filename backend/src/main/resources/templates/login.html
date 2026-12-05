@@ -109,6 +109,10 @@
                                         showError("Errore nella creazione della sessione");
                                         return;
                                     }
+                                    if (response.mustChangePassword) {
+                                        window.location.href = '/change-password';
+                                        return;
+                                    }
                                     const perms = response.permissions || [];
                                     const canViewDashboard = response.role === 'ADMIN' || perms.includes('ROLE_ADMIN') || perms.includes('DASHBOARD_READ');
                                     if (!canViewDashboard) {

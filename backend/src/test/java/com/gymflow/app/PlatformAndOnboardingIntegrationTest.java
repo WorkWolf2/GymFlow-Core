@@ -121,15 +121,33 @@ class PlatformAndOnboardingIntegrationTest {
             objectMapper.readTree(createRes.getResponse().getContentAsString()).get("gymId").asText()
         );
 
-        // 4. Login as new gym admin
+        // 4. Login as new gym admin -> mustChangePassword=true, blocked until changed
         MvcResult gymLoginRes = mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"email":"%s","password":"Password123!"}
                     """.formatted(adminEmail)))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.mustChangePassword").value(true))
             .andReturn();
         String newGymToken = objectMapper.readTree(gymLoginRes.getResponse().getContentAsString())
+            .get("accessToken").asText();
+
+        mockMvc.perform(post("/api/gym/onboarding/complete")
+                .with(csrf())
+                .header("Authorization", "Bearer " + newGymToken))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
+
+        MvcResult changePwRes = mockMvc.perform(post("/api/auth/change-password")
+                .with(csrf())
+                .header("Authorization", "Bearer " + newGymToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"newPassword\":\"NewSecret123!\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.mustChangePassword").value(false))
+            .andReturn();
+        newGymToken = objectMapper.readTree(changePwRes.getResponse().getContentAsString())
             .get("accessToken").asText();
 
         // 5. Complete onboarding

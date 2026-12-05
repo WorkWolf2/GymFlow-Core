@@ -17,8 +17,24 @@ public record AuthResponse(
     String email,
     String fullName,
     String role,
-    Set<String> permissions
+    Set<String> permissions,
+    boolean mustChangePassword
 ) {
+    public AuthResponse(
+        String accessToken,
+        String refreshToken,
+        String tokenType,
+        long expiresIn,
+        UUID userId,
+        UUID gymId,
+        String email,
+        String fullName,
+        String role,
+        Set<String> permissions
+    ) {
+        this(accessToken, refreshToken, tokenType, expiresIn, userId, gymId, email, fullName, role, permissions, false);
+    }
+
     public static AuthResponse of(String accessToken, String refreshToken,
                                    long expiresIn, StaffUserDetails u,
                                    String fullName) {
@@ -26,6 +42,6 @@ public record AuthResponse(
             .map(GrantedAuthority::getAuthority)
             .collect(Collectors.toSet());
         return new AuthResponse(accessToken, refreshToken, "Bearer", expiresIn,
-            u.getUserId(), u.getGymId(), u.getEmail(), fullName, u.getRoleName(), perms);
+            u.getUserId(), u.getGymId(), u.getEmail(), fullName, u.getRoleName(), perms, u.isMustChangePassword());
     }
 }

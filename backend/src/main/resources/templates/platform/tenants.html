@@ -193,6 +193,32 @@
         </div>
     </div>
 
+    <!-- Modal: Cambia Password Admin -->
+    <div id="modal-reset-pw" class="modal-overlay hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel card w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold">Cambia Password Admin</h2>
+                <button type="button" class="btn-ghost p-1.5 close-modal" data-target="#modal-reset-pw"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <p class="text-xs text-foreground-muted">Palestra: <strong id="rp-gym-name" class="text-foreground"></strong></p>
+            <form id="reset-pw-form" class="space-y-3">
+                <input type="hidden" id="rp-gym-id">
+                <div>
+                    <label class="block text-xs text-foreground-muted mb-1">Nuova Password Admin * (min. 8 caratteri)</label>
+                    <input id="rp-password" type="password" minlength="8" maxlength="128" class="input w-full" required placeholder="Nuova password temporanea">
+                </div>
+                <label class="flex items-center gap-2 text-xs text-foreground-muted pt-1">
+                    <input id="rp-require-change" type="checkbox" checked class="rounded border-surface-border">
+                    <span>Obbliga cambio password al prossimo accesso</span>
+                </label>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" class="btn-ghost px-4 py-2 text-xs close-modal" data-target="#modal-reset-pw">Annulla</button>
+                    <button type="submit" class="btn-primary px-4 py-2 text-xs font-semibold">Aggiorna Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         let allTenants = [];
         let allPlans = [];
@@ -287,6 +313,9 @@
                             </button>
                             <button type="button" class="btn-ghost p-1.5 text-xs btn-extend" data-id="${t.id}" data-name="${window.pfEsc(t.name)}" title="Estendi Licenza">
                                 <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" class="btn-ghost p-1.5 text-xs btn-reset-pw" data-id="${t.id}" data-name="${window.pfEsc(t.name)}" title="Cambia Password Admin">
+                                <i data-lucide="key-round" class="w-4 h-4"></i>
                             </button>
                             ${isSuspended
                                 ? `<button type="button" class="btn-ghost p-1.5 text-xs text-success btn-activate" data-id="${t.id}" title="Riattiva"><i data-lucide="play-circle" class="w-4 h-4"></i></button>`
@@ -414,6 +443,32 @@
                     $('#modal-extend-license').addClass('hidden');
                     if (window.showToast) window.showToast('Licenza estesa', 'success');
                     loadTenants();
+                }
+            });
+
+            $(document).on('click', '.btn-reset-pw', function() {
+                $('#rp-gym-id').val($(this).data('id'));
+                $('#rp-gym-name').text($(this).data('name'));
+                $('#rp-password').val('');
+                $('#rp-require-change').prop('checked', true);
+                $('#modal-reset-pw').removeClass('hidden');
+            });
+
+            $('#reset-pw-form').on('submit', async function(e) {
+                e.preventDefault();
+                const id = $('#rp-gym-id').val();
+                const res = await window.pfFetch(`/api/platform/tenants/${id}/reset-password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        newPassword: $('#rp-password').val(),
+                        requireChange: $('#rp-require-change').is(':checked')
+                    })
+                });
+                if (res) {
+                    const data = await res.json().catch(() => ({}));
+                    $('#modal-reset-pw').addClass('hidden');
+                    if (window.showToast) window.showToast(`Password aggiornata per ${data.adminEmail || 'admin'}`, 'success');
                 }
             });
 

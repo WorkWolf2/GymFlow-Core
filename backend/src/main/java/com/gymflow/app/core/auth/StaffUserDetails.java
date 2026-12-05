@@ -28,6 +28,7 @@ public class StaffUserDetails implements UserDetails {
     private final boolean active;
     private final boolean gymActive;
     private final boolean licenseValid;
+    private final boolean mustChangePassword;
 
     public StaffUserDetails(StaffUser staffUser) {
         this(staffUser, staffUser.getGym(), staffUser.getRole(), true);
@@ -45,6 +46,7 @@ public class StaffUserDetails implements UserDetails {
             && !"SUSPENDED".equalsIgnoreCase(gym.getStatus())
             && !"ARCHIVED".equalsIgnoreCase(gym.getStatus());
         this.licenseValid = licenseValid;
+        this.mustChangePassword = staffUser.isMustChangePassword();
 
         this.authorities = Stream.concat(
             Stream.of(new SimpleGrantedAuthority("ROLE_" + roleName)),
@@ -58,5 +60,5 @@ public class StaffUserDetails implements UserDetails {
     @Override public boolean isAccountNonExpired() { return true; }
     @Override public boolean isAccountNonLocked() { return active; }
     @Override public boolean isCredentialsNonExpired() { return true; }
-    @Override public boolean isEnabled() { return active && gymActive && licenseValid; }
+    @Override public boolean isEnabled() { return active && gymActive; }
 }
