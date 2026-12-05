@@ -208,7 +208,7 @@
             // Handle Logout
             $('#logout-btn').click(async function() {
                 try {
-                    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+                    await window.gfFetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
                 } catch (e) {}
                 const gid = $('meta[name="gym-id"]').attr('content') || localStorage.getItem('current_gym_id') || '';
                 localStorage.removeItem('user_full_name');

@@ -134,7 +134,7 @@
 
             $('#btn-expired-logout').on('click', async function() {
                 try {
-                    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+                    await window.gfFetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
                 } catch (_) {}
                 $('#expired-logout-form').submit();
             });

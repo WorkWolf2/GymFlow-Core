@@ -6,6 +6,7 @@ import com.gymflow.app.access.dto.AccessBridgeRequest;
 import com.gymflow.app.access.dto.AccessBridgeResponse;
 import com.gymflow.app.access.entity.GymDevice;
 import com.gymflow.app.access.service.AccessService;
+import com.gymflow.app.shared.tenant.TenantContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -175,7 +176,8 @@ public class AccessBridgeWebSocketHandler extends TextWebSocketHandler {
                 (reportedDeviceId != null && !reportedDeviceId.isBlank()) ? reportedDeviceId : ctx.deviceName(),
                 payload.path("deviceIp").asText(null)
             );
-            AccessBridgeResponse result = accessService.validateBridge(request, ctx.gymId());
+            AccessBridgeResponse result = TenantContext.callInTenant(ctx.gymId(),
+                () -> accessService.validateBridge(request, ctx.gymId()));
             send(session, Map.of("type", "SCAN_RESULT", "requestId", requestId, "result", result));
         } catch (Exception e) {
             log.error("Cannot validate NFC scan from bridge", e);
@@ -188,7 +190,8 @@ public class AccessBridgeWebSocketHandler extends TextWebSocketHandler {
 
     private void handleSyncCards(WebSocketSession session, UUID gymId) {
         try {
-            var cards = accessService.getCardsForBridgeSync(gymId);
+            var cards = TenantContext.callInTenant(gymId,
+                () -> accessService.getCardsForBridgeSync(gymId));
             send(session, Map.of(
                 "type", "CARDS_SYNC",
                 "cards", cards

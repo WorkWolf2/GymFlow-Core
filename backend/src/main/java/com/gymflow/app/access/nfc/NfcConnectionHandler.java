@@ -8,6 +8,7 @@ import com.gymflow.app.access.entity.DenialReason;
 import com.gymflow.app.access.repository.AccessRepository;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.access.repository.NfcTagRepository;
+import com.gymflow.app.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -85,6 +86,16 @@ public class NfcConnectionHandler {
         log.debug("NFC frame: tag={} device={} ip={}", frame.tagUid(), frame.deviceId(), clientIp);
 
         NfcAccessValidator.ValidationResult result = accessValidator.validate(frame.tagUid());
+        Runnable postValidation = () -> handleValidatedFrame(frame, clientIp, out, result);
+        if (result.gymId() != null) {
+            TenantContext.runInTenant(result.gymId(), postValidation);
+        } else {
+            postValidation.run();
+        }
+    }
+
+    private void handleValidatedFrame(NfcFrameParser.NfcFrame frame, String clientIp, OutputStream out,
+                                      NfcAccessValidator.ValidationResult result) {
 
         // persist access log
         Gym gym = resolveGym(result);

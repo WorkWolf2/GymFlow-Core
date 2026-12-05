@@ -558,14 +558,16 @@ video {
   --background: #09090b;
   --surface: #141418;
   --border: rgba(255, 255, 255, 0.08);
-  --accent: #6366f1;
+  --accent-rgb: 99 102 241;
+  --accent-hover-rgb: 79 70 229;
+  --accent: rgb(var(--accent-rgb));
   --text: #f4f4f5;
   --text-muted: #a1a1aa;
   --text-subtle: #71717a;
   --shadow-border: 0 0 0 1px rgba(255, 255, 255, 0.07);
   --shadow-border-hover: 0 0 0 1px rgba(255, 255, 255, 0.15);
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --focus-ring: 0 0 0 3px rgba(99, 102, 241, 0.28);
+  --focus-ring: 0 0 0 3px rgb(var(--accent-rgb) / 0.28);
   --radius-control: 8px;
   --radius-panel: 14px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -947,7 +949,7 @@ img {
   gap: 0.5rem;
   border-radius: 12px;
   --tw-bg-opacity: 1;
-  background-color: rgb(99 102 241 / var(--tw-bg-opacity, 1));
+  background-color: rgb(var(--accent-rgb) / var(--tw-bg-opacity, 1));
   padding-left: 1rem;
   padding-right: 1rem;
   padding-top: 0.5rem;
@@ -968,7 +970,7 @@ img {
 
 .btn-primary:hover {
   --tw-bg-opacity: 1;
-  background-color: rgb(79 70 229 / var(--tw-bg-opacity, 1));
+  background-color: rgb(var(--accent-hover-rgb) / var(--tw-bg-opacity, 1));
   --tw-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35), 0 0 16px rgba(99, 102, 241, 0.2);
   --tw-shadow-colored: 0 0 0 1px var(--tw-shadow-color), 0 0 16px var(--tw-shadow-color);
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
@@ -979,7 +981,7 @@ img {
   --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
   box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
   --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(99 102 241 / var(--tw-ring-opacity, 1));
+  --tw-ring-color: rgb(var(--accent-rgb) / var(--tw-ring-opacity, 1));
   --tw-ring-offset-width: 2px;
   --tw-ring-offset-color: #09090b;
 }
@@ -1038,7 +1040,7 @@ img {
   --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
   box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
   --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(99 102 241 / var(--tw-ring-opacity, 1));
+  --tw-ring-color: rgb(var(--accent-rgb) / var(--tw-ring-opacity, 1));
   --tw-ring-offset-width: 2px;
   --tw-ring-offset-color: #09090b;
 }
@@ -1093,7 +1095,7 @@ img {
   --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
   box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
   --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(99 102 241 / var(--tw-ring-opacity, 1));
+  --tw-ring-color: rgb(var(--accent-rgb) / var(--tw-ring-opacity, 1));
   --tw-ring-offset-width: 2px;
   --tw-ring-offset-color: #09090b;
 }
@@ -1151,13 +1153,13 @@ img {
 
 .input:focus {
   --tw-border-opacity: 1;
-  border-color: rgb(99 102 241 / var(--tw-border-opacity, 1));
+  border-color: rgb(var(--accent-rgb) / var(--tw-border-opacity, 1));
   outline: 2px solid transparent;
   outline-offset: 2px;
   --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
   --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
   box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
-  --tw-ring-color: rgb(99 102 241 / 0.35);
+  --tw-ring-color: rgb(var(--accent-rgb) / 0.35);
 }
 
 .input:disabled {
@@ -1321,7 +1323,7 @@ img {
   --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
   box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
   --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(99 102 241 / var(--tw-ring-opacity, 1));
+  --tw-ring-color: rgb(var(--accent-rgb) / var(--tw-ring-opacity, 1));
   --tw-ring-offset-width: 2px;
   --tw-ring-offset-color: #09090b;
 }
@@ -2675,7 +2677,7 @@ img {
 
 .border-accent {
   --tw-border-opacity: 1;
-  border-color: rgb(99 102 241 / var(--tw-border-opacity, 1));
+  border-color: rgb(var(--accent-rgb) / var(--tw-border-opacity, 1));
 }
 
 .border-accent-foreground\/30 {
@@ -2683,23 +2685,23 @@ img {
 }
 
 .border-accent\/20 {
-  border-color: rgb(99 102 241 / 0.2);
+  border-color: rgb(var(--accent-rgb) / 0.2);
 }
 
 .border-accent\/25 {
-  border-color: rgb(99 102 241 / 0.25);
+  border-color: rgb(var(--accent-rgb) / 0.25);
 }
 
 .border-accent\/30 {
-  border-color: rgb(99 102 241 / 0.3);
+  border-color: rgb(var(--accent-rgb) / 0.3);
 }
 
 .border-accent\/40 {
-  border-color: rgb(99 102 241 / 0.4);
+  border-color: rgb(var(--accent-rgb) / 0.4);
 }
 
 .border-accent\/50 {
-  border-color: rgb(99 102 241 / 0.5);
+  border-color: rgb(var(--accent-rgb) / 0.5);
 }
 
 .border-amber-400\/35 {
@@ -2926,31 +2928,31 @@ img {
 
 .bg-accent {
   --tw-bg-opacity: 1;
-  background-color: rgb(99 102 241 / var(--tw-bg-opacity, 1));
+  background-color: rgb(var(--accent-rgb) / var(--tw-bg-opacity, 1));
 }
 
 .bg-accent-muted {
-  background-color: rgba(99, 102, 241, 0.12);
+  background-color: rgb(var(--accent-rgb) / 0.12);
 }
 
 .bg-accent\/10 {
-  background-color: rgb(99 102 241 / 0.1);
+  background-color: rgb(var(--accent-rgb) / 0.1);
 }
 
 .bg-accent\/15 {
-  background-color: rgb(99 102 241 / 0.15);
+  background-color: rgb(var(--accent-rgb) / 0.15);
 }
 
 .bg-accent\/20 {
-  background-color: rgb(99 102 241 / 0.2);
+  background-color: rgb(var(--accent-rgb) / 0.2);
 }
 
 .bg-accent\/5 {
-  background-color: rgb(99 102 241 / 0.05);
+  background-color: rgb(var(--accent-rgb) / 0.05);
 }
 
 .bg-accent\/80 {
-  background-color: rgb(99 102 241 / 0.8);
+  background-color: rgb(var(--accent-rgb) / 0.8);
 }
 
 .bg-amber-400 {
@@ -3304,8 +3306,8 @@ img {
 }
 
 .from-accent {
-  --tw-gradient-from: #6366f1 var(--tw-gradient-from-position);
-  --tw-gradient-to: rgb(99 102 241 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-from: rgb(var(--accent-rgb) / 1) var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(var(--accent-rgb) / 0) var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
 
@@ -3328,12 +3330,12 @@ img {
 }
 
 .via-accent\/60 {
-  --tw-gradient-to: rgb(99 102 241 / 0)  var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), rgb(99 102 241 / 0.6) var(--tw-gradient-via-position), var(--tw-gradient-to);
+  --tw-gradient-to: rgb(var(--accent-rgb) / 0)  var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), rgb(var(--accent-rgb) / 0.6) var(--tw-gradient-via-position), var(--tw-gradient-to);
 }
 
 .to-accent {
-  --tw-gradient-to: #6366f1 var(--tw-gradient-to-position);
+  --tw-gradient-to: rgb(var(--accent-rgb) / 1) var(--tw-gradient-to-position);
 }
 
 .to-amber-500\/10 {
@@ -3820,7 +3822,7 @@ img {
 
 .text-accent {
   --tw-text-opacity: 1;
-  color: rgb(99 102 241 / var(--tw-text-opacity, 1));
+  color: rgb(var(--accent-rgb) / var(--tw-text-opacity, 1));
 }
 
 .text-accent-foreground {
@@ -3829,7 +3831,7 @@ img {
 }
 
 .text-accent\/80 {
-  color: rgb(99 102 241 / 0.8);
+  color: rgb(var(--accent-rgb) / 0.8);
 }
 
 .text-amber-200 {
@@ -4042,7 +4044,7 @@ img {
 }
 
 .accent-accent {
-  accent-color: #6366f1;
+  accent-color: rgb(var(--accent-rgb) / 1);
 }
 
 .opacity-0 {
@@ -4144,7 +4146,7 @@ img {
 }
 
 .shadow-accent\/20 {
-  --tw-shadow-color: rgb(99 102 241 / 0.2);
+  --tw-shadow-color: rgb(var(--accent-rgb) / 0.2);
   --tw-shadow: var(--tw-shadow-colored);
 }
 
@@ -4446,11 +4448,11 @@ img {
 }
 
 .selection\:bg-accent\/50 *::-moz-selection {
-  background-color: rgb(99 102 241 / 0.5);
+  background-color: rgb(var(--accent-rgb) / 0.5);
 }
 
 .selection\:bg-accent\/50 *::selection {
-  background-color: rgb(99 102 241 / 0.5);
+  background-color: rgb(var(--accent-rgb) / 0.5);
 }
 
 .selection\:text-white *::-moz-selection {
@@ -4464,11 +4466,11 @@ img {
 }
 
 .selection\:bg-accent\/50::-moz-selection {
-  background-color: rgb(99 102 241 / 0.5);
+  background-color: rgb(var(--accent-rgb) / 0.5);
 }
 
 .selection\:bg-accent\/50::selection {
-  background-color: rgb(99 102 241 / 0.5);
+  background-color: rgb(var(--accent-rgb) / 0.5);
 }
 
 .selection\:text-white::-moz-selection {
@@ -4521,19 +4523,19 @@ img {
 
 .hover\:border-accent:hover {
   --tw-border-opacity: 1;
-  border-color: rgb(99 102 241 / var(--tw-border-opacity, 1));
+  border-color: rgb(var(--accent-rgb) / var(--tw-border-opacity, 1));
 }
 
 .hover\:border-accent\/30:hover {
-  border-color: rgb(99 102 241 / 0.3);
+  border-color: rgb(var(--accent-rgb) / 0.3);
 }
 
 .hover\:border-accent\/40:hover {
-  border-color: rgb(99 102 241 / 0.4);
+  border-color: rgb(var(--accent-rgb) / 0.4);
 }
 
 .hover\:border-accent\/50:hover {
-  border-color: rgb(99 102 241 / 0.5);
+  border-color: rgb(var(--accent-rgb) / 0.5);
 }
 
 .hover\:border-danger\/20:hover {
@@ -4571,20 +4573,20 @@ img {
 
 .hover\:bg-accent:hover {
   --tw-bg-opacity: 1;
-  background-color: rgb(99 102 241 / var(--tw-bg-opacity, 1));
+  background-color: rgb(var(--accent-rgb) / var(--tw-bg-opacity, 1));
 }
 
 .hover\:bg-accent-hover:hover {
   --tw-bg-opacity: 1;
-  background-color: rgb(79 70 229 / var(--tw-bg-opacity, 1));
+  background-color: rgb(var(--accent-hover-rgb) / var(--tw-bg-opacity, 1));
 }
 
 .hover\:bg-accent\/10:hover {
-  background-color: rgb(99 102 241 / 0.1);
+  background-color: rgb(var(--accent-rgb) / 0.1);
 }
 
 .hover\:bg-accent\/20:hover {
-  background-color: rgb(99 102 241 / 0.2);
+  background-color: rgb(var(--accent-rgb) / 0.2);
 }
 
 .hover\:bg-amber-500\/25:hover {
@@ -4677,12 +4679,12 @@ img {
 
 .hover\:text-accent:hover {
   --tw-text-opacity: 1;
-  color: rgb(99 102 241 / var(--tw-text-opacity, 1));
+  color: rgb(var(--accent-rgb) / var(--tw-text-opacity, 1));
 }
 
 .hover\:text-accent-hover:hover {
   --tw-text-opacity: 1;
-  color: rgb(79 70 229 / var(--tw-text-opacity, 1));
+  color: rgb(var(--accent-hover-rgb) / var(--tw-text-opacity, 1));
 }
 
 .hover\:text-danger:hover {
@@ -4729,7 +4731,7 @@ img {
 
 .focus\:border-accent:focus {
   --tw-border-opacity: 1;
-  border-color: rgb(99 102 241 / var(--tw-border-opacity, 1));
+  border-color: rgb(var(--accent-rgb) / var(--tw-border-opacity, 1));
 }
 
 .focus\:border-danger:focus {
@@ -4755,7 +4757,7 @@ img {
 }
 
 .focus\:ring-accent\/35:focus {
-  --tw-ring-color: rgb(99 102 241 / 0.35);
+  --tw-ring-color: rgb(var(--accent-rgb) / 0.35);
 }
 
 .focus\:ring-danger:focus {
@@ -4808,7 +4810,7 @@ img {
 
 .group:hover .group-hover\:text-accent {
   --tw-text-opacity: 1;
-  color: rgb(99 102 241 / var(--tw-text-opacity, 1));
+  color: rgb(var(--accent-rgb) / var(--tw-text-opacity, 1));
 }
 
 @media (min-width: 640px) {

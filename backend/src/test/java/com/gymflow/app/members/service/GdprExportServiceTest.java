@@ -296,6 +296,40 @@ class GdprExportServiceTest {
         verifyNoInteractions(auditService);
     }
 
+    @Test
+    void prepareExportAndWriteZip_streamsDirectlyToOutputStream() throws Exception {
+        when(userRepository.findByIdAndGymId(userId, gymId)).thenReturn(Optional.of(user));
+        when(subscriptionRepository.findByUserIdAndUserGymIdAndDeletedAtIsNullOrderByStartDateDesc(userId, gymId))
+            .thenReturn(List.of());
+        when(paymentRepository.findByUserIdAndGymIdAndDeletedAtIsNullOrderByPaymentDateDesc(userId, gymId))
+            .thenReturn(List.of());
+        when(receiptRepository.findByUserIdAndGymIdAndDeletedAtIsNullOrderByIssueDateDescReceiptNumberDesc(userId, gymId))
+            .thenReturn(List.of());
+        when(medicalCertificateRepository.findActiveByUserAndGymId(userId, gymId))
+            .thenReturn(List.of());
+        when(accessRepository.findByUserIdAndGymIdOrderByAccessTimeDesc(userId, gymId))
+            .thenReturn(List.of());
+        when(reservationRepository.findByUserIdAndGymIdOrderByReservationDateDescTimeSlotDesc(userId, gymId))
+            .thenReturn(List.of());
+        when(nfcTagRepository.findAllByUserIdAndGymId(userId, gymId))
+            .thenReturn(List.of());
+        when(fileStorageService.get("avatars/avatar.png"))
+            .thenReturn(new ByteArrayInputStream("avatar-bytes".getBytes(StandardCharsets.UTF_8)));
+        when(fileStorageService.get("local:docs/front.jpg")).thenReturn(null);
+        when(fileStorageService.get("signatures/sig.png")).thenReturn(null);
+
+        GdprExportService.PreparedExport plan = gdprExportService.prepareExport(userId, gymId);
+        assertEquals("member-export-101.zip", plan.filename());
+        verify(auditService).log("USER_DATA_EXPORTED", "User", userId.toString());
+
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        gdprExportService.writeZip(plan, out);
+
+        Map<String, byte[]> entries = unzip(out.toByteArray());
+        assertTrue(entries.containsKey("member-data.json"));
+        assertTrue(entries.containsKey("files/avatar_avatar.png"));
+    }
+
     private Map<String, byte[]> unzip(byte[] zipBytes) throws Exception {
         Map<String, byte[]> entries = new HashMap<>();
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {

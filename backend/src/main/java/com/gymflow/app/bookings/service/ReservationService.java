@@ -13,11 +13,14 @@ import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.bookings.repository.ReservationRepository;
 import com.gymflow.app.members.repository.UserRepository;
 import com.gymflow.app.core.auth.StaffUserDetails;
+import com.gymflow.app.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -126,6 +129,9 @@ public class ReservationService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.gymflow.app.core.auth.TenantLicenseValidator tenantLicenseValidator;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
+
     @Transactional(readOnly = true)
     public com.gymflow.app.bookings.dto.PublicGymInfoResponse getPublicGym(UUID gymId) {
         return getPublicGym(gymId, null, null);
@@ -137,69 +143,67 @@ public class ReservationService {
         return com.gymflow.app.bookings.dto.PublicGymInfoResponse.from(gym);
     }
 
-    @Transactional(readOnly = true)
     public com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse getPublicAvailability(LocalDate date, UUID gymId) {
         return getPublicAvailability(date, gymId, null, null);
     }
 
-    @Transactional(readOnly = true)
     public com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse getPublicAvailability(
         LocalDate date, UUID gymId, String slug, String host
     ) {
         Gym gym = resolvePublicGym(gymId, slug, host);
-        LocalDate targetDate = date != null ? date : LocalDate.now();
-        LocalDate today = LocalDate.now();
-        LocalTime nowTime = LocalTime.now();
+        return runInTenantTx(gym.getId(), true, () -> {
+            LocalDate targetDate = date != null ? date : LocalDate.now();
+            LocalDate today = LocalDate.now();
+            LocalTime nowTime = LocalTime.now();
 
-        List<Reservation> list = reservationRepository.findByGymIdAndDateRange(gym.getId(), targetDate, targetDate);
+            List<Reservation> list = reservationRepository.findByGymIdAndDateRange(gym.getId(), targetDate, targetDate);
 
-        Map<String, Integer> counts = new HashMap<>();
-        for (Reservation r : list) {
-            counts.put(r.getTimeSlot(), counts.getOrDefault(r.getTimeSlot(), 0) + 1);
-        }
-
-        List<com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse.SlotInfo> slots = new ArrayList<>();
-        for (String slot : DEFAULT_TIME_SLOTS) {
-            int count = counts.getOrDefault(slot, 0);
-            String nextH = getNextHour(slot);
-            String label = slot + " - " + nextH;
-            boolean isPast = targetDate.isBefore(today) || (targetDate.isEqual(today) && isSlotPast(slot, nowTime));
-
-            String status;
-            String statusLabel;
-
-            if (isPast) {
-                status = "PAST";
-                statusLabel = "Fascia Trascorsa";
-            } else if (count < 12) {
-                status = "AVAILABLE";
-                statusLabel = count == 0 ? "Fascia Libera" : "Disponibile (" + count + " presenze)";
-            } else if (count <= 16) {
-                status = "MEDIUM";
-                statusLabel = "Affluenza Sostenuta (" + count + "/16)";
-            } else {
-                status = "HIGH";
-                statusLabel = "Picco Affluenza (" + count + " presenze)";
+            Map<String, Integer> counts = new HashMap<>();
+            for (Reservation r : list) {
+                counts.put(r.getTimeSlot(), counts.getOrDefault(r.getTimeSlot(), 0) + 1);
             }
 
-            slots.add(new com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse.SlotInfo(
-                slot, label, count, status, statusLabel, isPast
-            ));
-        }
+            List<com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse.SlotInfo> slots = new ArrayList<>();
+            for (String slot : DEFAULT_TIME_SLOTS) {
+                int count = counts.getOrDefault(slot, 0);
+                String nextH = getNextHour(slot);
+                String label = slot + " - " + nextH;
+                boolean isPast = targetDate.isBefore(today) || (targetDate.isEqual(today) && isSlotPast(slot, nowTime));
 
-        return new com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse(
-            targetDate,
-            list.size(),
-            slots
-        );
+                String status;
+                String statusLabel;
+
+                if (isPast) {
+                    status = "PAST";
+                    statusLabel = "Fascia Trascorsa";
+                } else if (count < 12) {
+                    status = "AVAILABLE";
+                    statusLabel = count == 0 ? "Fascia Libera" : "Disponibile (" + count + " presenze)";
+                } else if (count <= 16) {
+                    status = "MEDIUM";
+                    statusLabel = "Affluenza Sostenuta (" + count + "/16)";
+                } else {
+                    status = "HIGH";
+                    statusLabel = "Picco Affluenza (" + count + " presenze)";
+                }
+
+                slots.add(new com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse.SlotInfo(
+                    slot, label, count, status, statusLabel, isPast
+                ));
+            }
+
+            return new com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse(
+                targetDate,
+                list.size(),
+                slots
+            );
+        });
     }
 
-    @Transactional
     public ReservationResponse createPublic(com.gymflow.app.bookings.dto.PublicReservationRequest request) {
         return createPublic(request, null, null);
     }
 
-    @Transactional
     public ReservationResponse createPublic(
         com.gymflow.app.bookings.dto.PublicReservationRequest request, String slug, String host
     ) {
@@ -215,32 +219,45 @@ public class ReservationService {
 
         String cleanPhone = request.phone().replaceAll("\\s+", "").trim();
 
-        if (reservationRepository.existsByGymIdAndGuestPhoneAndReservationDateAndTimeSlot(
-            gym.getId(), cleanPhone, request.reservationDate(), request.timeSlot().trim())) {
-            throw new BusinessException("Risulta già una prenotazione attiva con questo numero per questa fascia oraria.");
-        }
+        return runInTenantTx(gym.getId(), false, () -> {
+            if (reservationRepository.existsByGymIdAndGuestPhoneAndReservationDateAndTimeSlot(
+                gym.getId(), cleanPhone, request.reservationDate(), request.timeSlot().trim())) {
+                throw new BusinessException("Risulta già una prenotazione attiva con questo numero per questa fascia oraria.");
+            }
 
-        // Check if an existing client has this phone number
-        Optional<User> existingUser = userRepository.findFirstByGymIdAndPhoneAndDeletedAtIsNull(gym.getId(), cleanPhone);
+            // Check if an existing client has this phone number
+            Optional<User> existingUser = userRepository.findFirstByGymIdAndPhoneAndDeletedAtIsNull(gym.getId(), cleanPhone);
 
-        Reservation reservation = Reservation.builder()
-            .gym(gym)
-            .user(existingUser.orElse(null))
-            .guestName(request.fullName().trim())
-            .guestPhone(cleanPhone)
-            .guestEmail(request.email() != null && !request.email().isBlank() ? request.email().trim() : null)
-            .reservationDate(request.reservationDate())
-            .timeSlot(request.timeSlot().trim())
-            .notes(request.notes() != null && !request.notes().isBlank() ? request.notes().trim() : null)
-            .build();
+            Reservation reservation = Reservation.builder()
+                .gym(gym)
+                .user(existingUser.orElse(null))
+                .guestName(request.fullName().trim())
+                .guestPhone(cleanPhone)
+                .guestEmail(request.email() != null && !request.email().isBlank() ? request.email().trim() : null)
+                .reservationDate(request.reservationDate())
+                .timeSlot(request.timeSlot().trim())
+                .notes(request.notes() != null && !request.notes().isBlank() ? request.notes().trim() : null)
+                .build();
 
-        Reservation saved = reservationRepository.save(reservation);
-        realtimeEventService.publish(gym.getId(), "RESERVATION", "CREATED", saved.getId());
+            Reservation saved = reservationRepository.save(reservation);
+            realtimeEventService.publish(gym.getId(), "RESERVATION", "CREATED", saved.getId());
 
-        log.info("Creata prenotazione pubblica guest [{}] nome [{}] phone [{}] data [{}] slot [{}]",
-            saved.getId(), request.fullName(), cleanPhone, request.reservationDate(), request.timeSlot());
+            log.info("Creata prenotazione pubblica guest [{}] nome [{}] phone [{}] data [{}] slot [{}]",
+                saved.getId(), request.fullName(), cleanPhone, request.reservationDate(), request.timeSlot());
 
-        return ReservationResponse.from(saved);
+            return ReservationResponse.from(saved);
+        });
+    }
+
+    private <T> T runInTenantTx(UUID gymId, boolean readOnly, java.util.function.Supplier<T> action) {
+        return TenantContext.callInTenant(gymId, () -> {
+            if (transactionManager == null) {
+                return action.get();
+            }
+            TransactionTemplate template = new TransactionTemplate(transactionManager);
+            template.setReadOnly(readOnly);
+            return template.execute(status -> action.get());
+        });
     }
 
     private boolean isSlotPast(String slot, LocalTime now) {

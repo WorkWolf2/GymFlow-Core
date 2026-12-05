@@ -29,7 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -58,8 +60,12 @@ public class GdprExportService {
 
     public record ExportResult(String filename, byte[] zipBytes) {}
 
+    public record ExportFileRef(String storagePath, String prefix) {}
+
+    public record PreparedExport(String filename, byte[] memberDataJson, List<ExportFileRef> files) {}
+
     @Transactional
-    public ExportResult exportUserDataZip(UUID userId, UUID gymId) {
+    public PreparedExport prepareExport(UUID userId, UUID gymId) {
         User user = userRepository.findByIdAndGymId(userId, gymId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
@@ -93,47 +99,62 @@ public class GdprExportService {
         payload.put("reservations", reservations.stream().map(this::mapReservation).toList());
         payload.put("nfcTags", nfcTags.stream().map(this::mapNfcTag).toList());
 
-        byte[] zipBytes = buildZip(payload, user, certificates, receipts);
+        byte[] jsonBytes;
+        try {
+            jsonBytes = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(payload);
+        } catch (IOException e) {
+            throw new BusinessException("Failed to serialize member data export JSON: " + e.getMessage());
+        }
+
+        List<ExportFileRef> files = new ArrayList<>();
+        addFileRef(files, user.getAvatarPath(), "avatar");
+        addFileRef(files, user.getDocFrontPath(), "doc-front");
+        addFileRef(files, user.getDocBackPath(), "doc-back");
+        addFileRef(files, user.getSignaturePath(), "signature");
+        for (MedicalCertificate cert : certificates) {
+            addFileRef(files, cert.getFilePath(), "medical-cert-" + cert.getId());
+        }
+        for (Receipt receipt : receipts) {
+            addFileRef(files, receipt.getPdfStoragePath(), "receipt-" + receipt.getId());
+        }
 
         auditService.log("USER_DATA_EXPORTED", "User", userId.toString());
 
         String codePart = user.getClientCode() != null ? user.getClientCode().toString() : userId.toString().substring(0, 8);
         String filename = "member-export-" + codePart + ".zip";
-        return new ExportResult(filename, zipBytes);
+        return new PreparedExport(filename, jsonBytes, List.copyOf(files));
     }
 
-    private byte[] buildZip(Map<String, Object> payload,
-                            User user,
-                            List<MedicalCertificate> certificates,
-                            List<Receipt> receipts) {
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
-             ZipOutputStream zos = new ZipOutputStream(baos)) {
-
-            byte[] jsonBytes = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(payload);
+    public void writeZip(PreparedExport plan, OutputStream out) throws IOException {
+        try (ZipOutputStream zos = new ZipOutputStream(out)) {
             zos.putNextEntry(new ZipEntry("member-data.json"));
-            zos.write(jsonBytes);
+            zos.write(plan.memberDataJson());
             zos.closeEntry();
 
             Set<String> usedEntries = new HashSet<>();
-            addFileToZip(zos, usedEntries, user.getAvatarPath(), "avatar");
-            addFileToZip(zos, usedEntries, user.getDocFrontPath(), "doc-front");
-            addFileToZip(zos, usedEntries, user.getDocBackPath(), "doc-back");
-            addFileToZip(zos, usedEntries, user.getSignaturePath(), "signature");
-
-            for (MedicalCertificate cert : certificates) {
-                addFileToZip(zos, usedEntries, cert.getFilePath(), "medical-cert-" + cert.getId());
-            }
-
-            for (Receipt receipt : receipts) {
-                if (receipt.getPdfStoragePath() != null && !receipt.getPdfStoragePath().isBlank()) {
-                    addFileToZip(zos, usedEntries, receipt.getPdfStoragePath(), "receipt-" + receipt.getId());
-                }
+            for (ExportFileRef ref : plan.files()) {
+                addFileToZip(zos, usedEntries, ref.storagePath(), ref.prefix());
             }
 
             zos.finish();
-            return baos.toByteArray();
+            zos.flush();
+        }
+    }
+
+    @Transactional
+    public ExportResult exportUserDataZip(UUID userId, UUID gymId) {
+        PreparedExport plan = prepareExport(userId, gymId);
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            writeZip(plan, baos);
+            return new ExportResult(plan.filename(), baos.toByteArray());
         } catch (IOException e) {
             throw new BusinessException("Failed to generate member data export ZIP: " + e.getMessage());
+        }
+    }
+
+    private void addFileRef(List<ExportFileRef> files, String storagePath, String prefix) {
+        if (storagePath != null && !storagePath.isBlank()) {
+            files.add(new ExportFileRef(storagePath, prefix));
         }
     }
 

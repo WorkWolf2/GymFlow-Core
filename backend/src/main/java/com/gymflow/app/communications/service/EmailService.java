@@ -4,19 +4,25 @@ import com.gymflow.app.core.gym.Gym;
 import com.gymflow.app.core.gym.GymRepository;
 import com.gymflow.app.shared.security.SecretCryptoService;
 import com.gymflow.app.shared.security.SsrfValidator;
-import jakarta.mail.MessagingException;
+import com.gymflow.app.shared.service.RealtimeEventService;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.HtmlUtils;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +32,13 @@ public class EmailService {
     private final JavaMailSender mailSender;
     private final GymRepository gymRepository;
     private final SecretCryptoService secretCryptoService;
+
+    @Autowired(required = false)
+    private RealtimeEventService realtimeEventService;
+
+    private final ConcurrentHashMap<UUID, AtomicBoolean> bulkInFlightByGym = new ConcurrentHashMap<>();
+
+    public record BulkRecipient(String email, String fullName) {}
 
     private int parsePort(Object portObj) {
         if (portObj == null) {
@@ -131,7 +144,58 @@ public class EmailService {
     public void sendEmail(UUID gymId, String to, String subject, String body) {
         JavaMailSender sender = getMailSender(gymId);
         Gym gym = gymId != null ? gymRepository.findById(gymId).orElse(null) : null;
+        sendPreparedEmail(sender, gym, to, subject, body);
+    }
 
+    public void acquireBulkSendGuard(UUID gymId) {
+        if (gymId == null) {
+            return;
+        }
+        AtomicBoolean flag = bulkInFlightByGym.computeIfAbsent(gymId, k -> new AtomicBoolean(false));
+        if (!flag.compareAndSet(false, true)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Invio email massivo già in corso per questa palestra.");
+        }
+    }
+
+    public void releaseBulkSendGuard(UUID gymId) {
+        if (gymId == null) {
+            return;
+        }
+        AtomicBoolean flag = bulkInFlightByGym.get(gymId);
+        if (flag != null) {
+            flag.set(false);
+        }
+    }
+
+    @Async("bulkEmailExecutor")
+    public void sendBulkEmailsAsync(UUID gymId, String subject, String body, List<BulkRecipient> recipients) {
+        int sent = 0;
+        int failed = 0;
+        try {
+            Gym gym = gymId != null ? gymRepository.findById(gymId).orElse(null) : null;
+            JavaMailSender sender = getMailSender(gymId);
+            for (BulkRecipient recipient : recipients) {
+                try {
+                    String escapedName = HtmlUtils.htmlEscape(recipient.fullName() != null ? recipient.fullName() : "");
+                    String customizedBody = body
+                        .replace("{name}", escapedName)
+                        .replace("{nome}", escapedName);
+                    sendPreparedEmail(sender, gym, recipient.email(), subject, customizedBody);
+                    sent++;
+                } catch (Exception e) {
+                    failed++;
+                    log.warn("Errore invio bulk email a {} (gym={}): {}", recipient.email(), gymId, e.getMessage());
+                }
+            }
+        } finally {
+            releaseBulkSendGuard(gymId);
+            if (realtimeEventService != null && gymId != null) {
+                realtimeEventService.publish(gymId, "EMAIL", "BULK_SENT", null, Map.of("sent", sent, "failed", failed));
+            }
+        }
+    }
+
+    private void sendPreparedEmail(JavaMailSender sender, Gym gym, String to, String subject, String body) {
         String fromEmail = null;
         String fromPersonal = gym != null ? gym.getName() : "GymFlow";
 

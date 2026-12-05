@@ -7,14 +7,16 @@
     --background: #09090b;
     --surface: #141418;
     --border: rgba(255, 255, 255, 0.08);
-    --accent: #6366f1;
+    --accent-rgb: 99 102 241;
+    --accent-hover-rgb: 79 70 229;
+    --accent: rgb(var(--accent-rgb));
     --text: #f4f4f5;
     --text-muted: #a1a1aa;
     --text-subtle: #71717a;
     --shadow-border: 0 0 0 1px rgba(255, 255, 255, 0.07);
     --shadow-border-hover: 0 0 0 1px rgba(255, 255, 255, 0.15);
     --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    --focus-ring: 0 0 0 3px rgba(99, 102, 241, 0.28);
+    --focus-ring: 0 0 0 3px rgb(var(--accent-rgb) / 0.28);
     --radius-control: 8px;
     --radius-panel: 14px;
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

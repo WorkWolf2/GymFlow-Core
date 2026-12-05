@@ -33,9 +33,37 @@ public class WebController {
                 if (gym != null) {
                     model.addAttribute("currentGymName", gym.getName());
                     model.addAttribute("currentGymSlug", gym.getSlug());
+                    String accentRgb = resolveAccentRgb(gym);
+                    if (accentRgb != null) {
+                        model.addAttribute("currentGymAccentRgb", accentRgb);
+                    }
                 }
             }
         }
+    }
+
+    private String resolveAccentRgb(Gym gym) {
+        if (gym.getSettings() == null) {
+            return null;
+        }
+        Object raw = gym.getSettings().get("accentColor");
+        if (raw == null || raw.toString().isBlank()) {
+            raw = gym.getSettings().get("publicBookingAccentColor");
+        }
+        if (raw == null) {
+            return null;
+        }
+        String hex = raw.toString().trim();
+        if (hex.startsWith("#")) {
+            hex = hex.substring(1);
+        }
+        if (!hex.matches("^[0-9a-fA-F]{6}$")) {
+            return null;
+        }
+        int r = Integer.parseInt(hex.substring(0, 2), 16);
+        int g = Integer.parseInt(hex.substring(2, 4), 16);
+        int b = Integer.parseInt(hex.substring(4, 6), 16);
+        return r + " " + g + " " + b;
     }
 
     @GetMapping("/login")

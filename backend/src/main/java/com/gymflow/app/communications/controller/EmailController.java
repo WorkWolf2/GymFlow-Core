@@ -19,9 +19,8 @@ import org.springframework.web.bind.annotation.*;
 import com.gymflow.app.shared.exception.ResourceNotFoundException;
 import com.gymflow.app.shared.service.RealtimeEventService;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -42,9 +41,6 @@ public class EmailController {
     public ResponseEntity<Void> sendEmail(
             @AuthenticationPrincipal StaffUserDetails userDetails,
             @Valid @RequestBody EmailSendRequest request) {
-        if (entitlementService != null) {
-            entitlementService.requireFeature(userDetails.getGymId(), "BULK_EMAIL");
-        }
         String recipientEmail = request.email();
         String recipientName = "Cliente";
 
@@ -56,6 +52,10 @@ public class EmailController {
                 recipientEmail = user.getEmail();
                 recipientName = user.getFullName();
             }
+        }
+
+        if (entitlementService != null) {
+            entitlementService.requireFeature(userDetails.getGymId(), "BULK_EMAIL");
         }
 
         if (recipientEmail == null || recipientEmail.isBlank()) {
@@ -86,7 +86,7 @@ public class EmailController {
 
     @PostMapping("/send-all")
     @PreAuthorize("hasAuthority('USER_WRITE')")
-    public ResponseEntity<BulkEmailResponse> sendBulkEmail(
+    public ResponseEntity<?> sendBulkEmail(
             @AuthenticationPrincipal StaffUserDetails userDetails,
             @Valid @RequestBody BulkEmailRequest request) {
         
@@ -104,28 +104,23 @@ public class EmailController {
                 List.of("Impossibile inviare a più di 500 destinatari contemporaneamente. Trovati: " + recipients.size())
             ));
         }
-        
-        int totalSent = 0;
-        int totalFailed = 0;
-        List<String> errors = new ArrayList<>();
-        
-        for (User recipient : recipients) {
-            try {
-                String recipientName = recipient.getFullName();
-                String customizedBody = request.body()
-                    .replace("{name}", recipientName)
-                    .replace("{nome}", recipientName);
-                
-                emailService.sendEmail(gymId, recipient.getEmail(), request.subject(), customizedBody);
-                totalSent++;
-            } catch (Exception e) {
-                totalFailed++;
-                errors.add("Errore per " + recipient.getFullName() + " (" + recipient.getEmail() + "): " + e.getMessage());
-            }
+
+        List<EmailService.BulkRecipient> bulkRecipients = recipients.stream()
+            .map(u -> new EmailService.BulkRecipient(u.getEmail(), u.getFullName()))
+            .toList();
+
+        emailService.acquireBulkSendGuard(gymId);
+        try {
+            emailService.sendBulkEmailsAsync(gymId, request.subject(), request.body(), bulkRecipients);
+        } catch (RuntimeException ex) {
+            emailService.releaseBulkSendGuard(gymId);
+            throw ex;
         }
-        
-        realtimeEventService.publish(gymId, "EMAIL", "BULK_SENT");
-        return ResponseEntity.ok(new BulkEmailResponse(totalSent, totalFailed, errors));
+
+        return ResponseEntity.accepted().body(Map.of(
+            "status", "QUEUED",
+            "queued", bulkRecipients.size()
+        ));
     }
 
     private String applyPlaceholders(String text, String recipientName, String expiryDate) {

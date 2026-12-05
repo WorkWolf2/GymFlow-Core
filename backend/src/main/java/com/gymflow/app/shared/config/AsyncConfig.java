@@ -27,6 +27,18 @@ public class AsyncConfig {
         return executor;
     }
 
+    @Bean(name = "bulkEmailExecutor")
+    public TaskExecutor bulkEmailExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(20);
+        executor.setThreadNamePrefix("bulk-email-");
+        executor.setTaskDecorator(contextPropagatingDecorator());
+        executor.initialize();
+        return executor;
+    }
+
     @Bean
     public TaskDecorator contextPropagatingDecorator() {
         return runnable -> {

@@ -1,6 +1,7 @@
 package com.gymflow.app.shared.tenant;
 
 import com.gymflow.app.core.auth.StaffUserDetails;
+import com.gymflow.app.platform.auth.PlatformUserDetails;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -62,6 +63,14 @@ public class TenantFilter extends OncePerRequestFilter {
         }
         Object principal = authentication.getPrincipal();
         if (principal == null || "anonymousUser".equals(principal)) {
+            return;
+        }
+
+        if (principal instanceof PlatformUserDetails platformDetails) {
+            TenantContext.setPlatformScope();
+            if (platformDetails.getAdminId() != null) {
+                MDC.put(TenantContext.MDC_USER_ID, platformDetails.getAdminId().toString());
+            }
             return;
         }
 

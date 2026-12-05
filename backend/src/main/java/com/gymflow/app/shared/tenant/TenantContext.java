@@ -57,7 +57,8 @@ public final class TenantContext {
 
     public static void restore(Snapshot snapshot) {
         if (snapshot == null) {
-            clear();
+            CURRENT.remove();
+            MDC.remove(MDC_GYM_ID);
             return;
         }
         CURRENT.set(snapshot);

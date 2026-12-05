@@ -4,6 +4,7 @@ import com.gymflow.app.access.dto.AccessBridgeRequest;
 import com.gymflow.app.access.dto.AccessBridgeResponse;
 import com.gymflow.app.access.entity.GymDevice;
 import com.gymflow.app.access.service.AccessService;
+import com.gymflow.app.shared.tenant.TenantContext;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,9 @@ public class AccessBridgeController {
         @Valid @RequestBody AccessBridgeRequest request
     ) {
         GymDevice device = authenticateDevice(apiKey);
-        return ResponseEntity.ok(accessService.validateBridge(request, device.getGym().getId()));
+        UUID deviceGymId = device.getGym().getId();
+        return ResponseEntity.ok(TenantContext.callInTenant(deviceGymId,
+            () -> accessService.validateBridge(request, deviceGymId)));
     }
 
     @GetMapping("/cards")
@@ -47,7 +50,8 @@ public class AccessBridgeController {
         if (gymId != null && !gymId.equals(deviceGymId)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bridge key does not match requested gym");
         }
-        return ResponseEntity.ok(accessService.getCardsForBridgeSync(deviceGymId));
+        return ResponseEntity.ok(TenantContext.callInTenant(deviceGymId,
+            () -> accessService.getCardsForBridgeSync(deviceGymId)));
     }
 
     private GymDevice authenticateDevice(String apiKey) {

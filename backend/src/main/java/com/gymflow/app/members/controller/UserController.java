@@ -24,6 +24,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -88,17 +89,18 @@ public class UserController {
 
     @GetMapping("/{id}/export")
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('USER_READ')")
-    public ResponseEntity<byte[]> exportMemberData(
+    public ResponseEntity<StreamingResponseBody> exportMemberData(
         @AuthenticationPrincipal StaffUserDetails userDetails,
         @PathVariable UUID id
     ) {
-        GdprExportService.ExportResult result = gdprExportService.exportUserDataZip(id, userDetails.getGymId());
-        String safeFilename = result.filename().replaceAll("[^a-zA-Z0-9._-]", "_");
+        GdprExportService.PreparedExport plan = gdprExportService.prepareExport(id, userDetails.getGymId());
+        String safeFilename = plan.filename().replaceAll("[^a-zA-Z0-9._-]", "_");
+        StreamingResponseBody body = outputStream -> gdprExportService.writeZip(plan, outputStream);
         return ResponseEntity.ok()
             .contentType(MediaType.parseMediaType("application/zip"))
             .header(HttpHeaders.CONTENT_DISPOSITION,
                 ContentDisposition.attachment().filename(safeFilename).build().toString())
-            .body(result.zipBytes());
+            .body(body);
     }
 
     @PutMapping("/{id}")

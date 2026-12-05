@@ -56,6 +56,7 @@ class SecurityConfigTest {
         verify(apiHttp).addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         HttpSecurity uiHttp = mock(HttpSecurity.class);
+        when(uiHttp.csrf(any())).thenReturn(uiHttp);
         when(uiHttp.cors(any())).thenReturn(uiHttp);
         when(uiHttp.headers(any())).thenReturn(uiHttp);
         when(uiHttp.sessionManagement(any())).thenReturn(uiHttp);

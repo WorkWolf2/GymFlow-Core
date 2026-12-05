@@ -140,6 +140,15 @@
     <script>
         $(document).ready(function() {
 
+            function escapeHtml(str) {
+                return String(str == null ? '' : str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
             // Pre-populate from URL query param (e.g. ?userId=xxx from dashboard)
             const urlParams = new URLSearchParams(window.location.search);
             const preselectedUserId = urlParams.get('userId');
@@ -161,10 +170,10 @@
                     const name = code + (u.lastName || '') + ' ' + (u.firstName || '');
                     const hasEmail = Boolean(u.email);
                     const emailSpan = hasEmail 
-                        ? '<span class="text-foreground-muted text-[11px] block truncate">' + u.email + '</span>'
+                        ? '<span class="text-foreground-muted text-[11px] block truncate">' + escapeHtml(u.email) + '</span>'
                         : '<span class="text-danger text-[11px] block">[Nessuna Email]</span>';
                     const item = $('<button type="button" class="w-full text-left px-3 py-2 text-xs hover:bg-surface-hover border-b border-surface-border/40 last:border-0 transition-colors">' +
-                        '<div class="font-medium text-foreground">' + name + '</div>' + emailSpan +
+                        '<div class="font-medium text-foreground">' + escapeHtml(name) + '</div>' + emailSpan +
                     '</button>');
                     item.on('click', function() {
                         selectEmailClient(u);
@@ -194,7 +203,7 @@
                 const emailInfo = u.email ? ` (${u.email})` : ' [Nessuna Email]';
                 const badgeClass = u.email ? 'text-accent' : 'text-danger';
                 $('#recipient-client-selected-badge').attr('class', `mt-1 text-xs ${badgeClass} font-medium flex items-center gap-1`)
-                    .html('<i data-lucide="check" class="w-3.5 h-3.5"></i> Cliente selezionato: ' + name + emailInfo)
+                    .html('<i data-lucide="check" class="w-3.5 h-3.5"></i> Cliente selezionato: ' + escapeHtml(name + emailInfo))
                     .removeClass('hidden');
                 
                 $('#recipient-manual').val('').prop('disabled', true).addClass('opacity-50');
@@ -314,13 +323,13 @@
                         templates.forEach(function(tmpl) {
                             const btn = `
                                 <button type="button" class="load-template-btn w-full card p-3.5 border-surface-border/50 text-left hover:border-accent/40 hover:bg-surface-hover transition-colors duration-150 group"
-                                        data-subject="${tmpl.subject.replace(/"/g, '&quot;')}"
-                                        data-body="${tmpl.body.replace(/"/g, '&quot;')}">
-                                    <div class="flex items-center gap-2 mb-1 ${tmpl.colorClass || 'text-accent'}">
-                                        <i data-lucide="${tmpl.icon || 'dumbbell'}" class="w-4 h-4"></i>
-                                        <span class="text-xs font-semiboldr">${tmpl.category || 'Altro'}</span>
+                                        data-subject="${escapeHtml(tmpl.subject)}"
+                                        data-body="${escapeHtml(tmpl.body)}">
+                                    <div class="flex items-center gap-2 mb-1 ${escapeHtml(tmpl.colorClass || 'text-accent')}">
+                                        <i data-lucide="${escapeHtml(tmpl.icon || 'dumbbell')}" class="w-4 h-4"></i>
+                                        <span class="text-xs font-semibold">${escapeHtml(tmpl.category || 'Altro')}</span>
                                     </div>
-                                    <p class="text-sm font-medium text-foreground group-hover:text-accent transition-colors">${tmpl.name}</p>
+                                    <p class="text-sm font-medium text-foreground group-hover:text-accent transition-colors">${escapeHtml(tmpl.name)}</p>
                                 </button>
                             `;
                             list.append(btn);
@@ -464,22 +473,36 @@
                     type: 'POST',
                     contentType: 'application/json',
                     data: JSON.stringify(req),
-                    success: function(res) {
-                        if (res.totalFailed === 0) {
+                    success: function(res, _textStatus, xhr) {
+                        if ((xhr && xhr.status === 202) || (res && res.status === 'QUEUED')) {
+                            const queuedCount = (res && typeof res.queued === 'number') ? res.queued : 0;
+                            showToast('Invio massivo avviato in background per ' + queuedCount + ' destinatari', 'info');
+                            $('#email-compose-form')[0].reset();
+                            selectEmailClient(null);
+                            $('#recipient-client-search').prop('disabled', false).removeClass('opacity-50');
+                            $('#recipient-manual').prop('disabled', false).removeClass('opacity-50');
+                            closeBulkModal();
+                        } else if (res && res.totalFailed === 0) {
                             showToast(`Email massiva inviata con successo a ${res.totalSent} clienti!`, 'success');
                             $('#email-compose-form')[0].reset();
-                            $('#recipient-client').prop('disabled', false).removeClass('opacity-50');
+                            selectEmailClient(null);
+                            $('#recipient-client-search').prop('disabled', false).removeClass('opacity-50');
                             $('#recipient-manual').prop('disabled', false).removeClass('opacity-50');
-                        } else if (res.totalSent > 0) {
+                        } else if (res && res.totalSent > 0) {
                             showToast(`Invio parziale: inviate ${res.totalSent} email, ma ${res.totalFailed} invii sono falliti.`, 'warning');
                             console.error("Bulk mail errors:", res.errors);
                         } else {
-                            showToast(`Errore nell'invio massivo. Tutti i ${res.totalFailed} tentativi sono falliti.`, 'danger');
-                            console.error("Bulk mail errors:", res.errors);
+                            showToast(`Errore nell'invio massivo. Tutti i ${res ? res.totalFailed : 0} tentativi sono falliti.`, 'danger');
+                            console.error("Bulk mail errors:", res ? res.errors : null);
                         }
                     },
                     error: function(xhr) {
-                        const errMsg = xhr.responseJSON ? (xhr.responseJSON.message || xhr.responseJSON.errors) : 'Errore nell\'invio di massa';
+                        if (xhr.status === 409) {
+                            const conflictMsg = (xhr.responseJSON && (xhr.responseJSON.detail || xhr.responseJSON.message)) || 'Un invio massivo è già in corso. Attendi il completamento.';
+                            showToast(conflictMsg, 'warning');
+                            return;
+                        }
+                        const errMsg = xhr.responseJSON ? (xhr.responseJSON.detail || xhr.responseJSON.message || xhr.responseJSON.errors) : 'Errore nell\'invio di massa';
                         showToast('Errore di massa: ' + errMsg, 'danger');
                     },
                     complete: function() {
@@ -488,6 +511,22 @@
                         if (window.lucide) lucide.createIcons();
                     }
                 });
+            });
+
+            window.addEventListener('gymflow:realtime', function(e) {
+                const evType = e.detail && e.detail.type;
+                if (evType === 'EMAIL' && e.detail.action === 'BULK_SENT') {
+                    const payload = e.detail.payload || {};
+                    const sent = payload.sent ?? 0;
+                    const failed = payload.failed ?? 0;
+                    if (failed === 0) {
+                        showToast(`Invio massivo completato: ${sent} email inviate.`, 'success');
+                    } else if (sent > 0) {
+                        showToast(`Invio massivo completato: ${sent} inviate, ${failed} fallite.`, 'warning');
+                    } else {
+                        showToast(`Invio massivo fallito: ${failed} errori.`, 'danger');
+                    }
+                }
             });
 
             function formatEmailBody(body) {

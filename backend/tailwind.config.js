@@ -20,9 +20,9 @@ module.exports = {
           border: "rgba(255, 255, 255, 0.08)",
         },
         accent: {
-          DEFAULT: "#6366f1",
-          hover: "#4f46e5",
-          muted: "rgba(99, 102, 241, 0.12)",
+          DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
+          hover: "rgb(var(--accent-hover-rgb) / <alpha-value>)",
+          muted: "rgb(var(--accent-rgb) / 0.12)",
           foreground: "#ffffff",
         },
         foreground: {

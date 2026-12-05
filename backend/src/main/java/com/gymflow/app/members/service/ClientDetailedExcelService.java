@@ -32,7 +32,7 @@ import com.gymflow.app.core.auth.StaffUserDetails;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -92,8 +92,9 @@ public class ClientDetailedExcelService {
 
         LocalDate today = LocalDate.now();
 
-        // Creazione Cartella Excel (Workbook)
-        try (Workbook workbook = new XSSFWorkbook()) {
+        // Creazione Cartella Excel (Workbook) in streaming SXSSF
+        SXSSFWorkbook workbook = new SXSSFWorkbook(100);
+        try {
             Sheet sheet = workbook.createSheet("Report Clienti");
             sheet.setDisplayGridlines(true);
 
@@ -380,12 +381,10 @@ public class ClientDetailedExcelService {
                 }
             }
 
-            // Auto-size delle colonne
+            // Larghezza deterministica delle colonne (compatibile con SXSSFSheet)
             for (int i = 0; i < headers.length; i++) {
-                sheet.autoSizeColumn(i);
-                // Aggiungiamo un margine minimo di sicurezza alla larghezza
-                int currentWidth = sheet.getColumnWidth(i);
-                sheet.setColumnWidth(i, Math.max(currentWidth + 1000, 3200));
+                int colWidth = Math.min(Math.max((headers[i].length() + 4) * 256, 3600), 12000);
+                sheet.setColumnWidth(i, colWidth);
             }
 
             // Preparazione HTTP response
@@ -395,6 +394,9 @@ public class ClientDetailedExcelService {
 
             workbook.write(response.getOutputStream());
             response.flushBuffer();
+        } finally {
+            workbook.dispose();
+            workbook.close();
         }
     }
 
