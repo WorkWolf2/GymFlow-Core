@@ -4,521 +4,571 @@
 
 <body>
     <div class="client-detail-content app-page">
-        <!-- Header -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="flex items-center gap-3 min-w-0">
-                <a href="/clients"
-                    class="p-2 rounded-xl border border-surface-border bg-surface hover:bg-surface-active text-foreground-muted hover:text-foreground transition-colors shrink-0">
-                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
-                </a>
-                <div class="w-11 h-11 rounded-xl bg-accent/10 border border-accent/20 text-accent flex items-center justify-center font-bold text-sm shrink-0" id="client-avatar-initials">
-                    <i data-lucide="user" class="w-5 h-5"></i>
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <h1 class="text-xl font-bold text-foreground truncate" id="client-name">Caricamento...</h1>
-                        <span id="client-code-badge" class="px-2 py-0.5 rounded-md text-xs font-mono bg-surface-active text-foreground-muted border border-surface-border hidden"></span>
+        <!-- Profile Hero Header -->
+        <div class="card p-4 sm:p-5 border border-surface-border bg-surface shadow-card">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <a href="/clients"
+                        class="size-10 rounded-xl border border-surface-border bg-background-secondary hover:bg-surface-hover text-foreground-muted hover:text-foreground flex items-center justify-center transition-colors shrink-0"
+                        title="Torna ai clienti">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    </a>
+                    <div class="size-12 rounded-xl bg-accent/15 border border-accent/30 text-accent flex items-center justify-center font-display font-bold text-base shrink-0 shadow-subtle" id="client-avatar-initials">
+                        <i data-lucide="user" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 space-y-1">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h1 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-foreground truncate" id="client-name">Caricamento...</h1>
+                            <span id="client-code-badge" class="px-2 py-0.5 rounded-md text-xs font-mono bg-surface-subtle text-foreground-muted border border-surface-border hidden"></span>
+                        </div>
                         <div id="client-package-badges" class="flex items-center gap-1.5 flex-wrap"></div>
                     </div>
                 </div>
-            </div>
 
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <button type="button" id="download-sheet-btn"
-                    class="btn-ghost text-foreground-muted hover:text-foreground hover:bg-surface-active flex items-center gap-2"
-                    title="Scarica scheda PDF">
-                    <i data-lucide="file-down" class="w-[15px] h-[15px]"></i>
-                    <span class="hidden sm:inline">PDF</span>
-                </button>
-                <button id="edit-client-btn"
-                    class="btn-ghost text-accent hover:bg-surface-active flex items-center gap-2">
-                    <i data-lucide="pencil" class="w-[15px] h-[15px]"></i>
-                    Modifica
-                </button>
-                <button id="assign-nfc-btn" class="btn-ghost flex items-center gap-2">
-                    <i data-lucide="badge-check" class="w-[15px] h-[15px]"></i>
-                    <span id="assign-nfc-label">Assegna NFC</span>
-                </button>
-                <button type="button" id="remove-nfc-btn" class="btn-ghost text-danger hover:bg-danger-bg flex items-center gap-2 hidden" title="Cancella il tag NFC assegnato">
-                    <i data-lucide="tag" class="w-[15px] h-[15px]"></i>
-                    Cancella NFC
-                </button>
-                <button id="new-sub-btn" class="btn-primary flex items-right gap-2">
-                    <i data-lucide="plus" class="w-[15px] h-[15px]"></i>
-                    Nuovo Abbonamento
-                </button>
-            </div>
-        </div>
-
-        <!-- Generalità Cliente Bar -->
-        <div class="card p-3.5 bg-surface border border-surface-border rounded-xl shadow-sm">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5" id="client-general-grid">
-
-                <!-- Telefono -->
-                <div class="p-2.5 rounded-lg bg-[#e6f1fb]/50 flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-[#e6f1fb] text-[#185fa5] flex items-center justify-center shrink-0">
-                        <i data-lucide="phone" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <span class="block text-[11px] text-black">Telefono</span>
-                        <span id="gen-phone" class="text-[13px] font-medium text-foreground truncate block">—</span>
-                    </div>
-                </div>
-
-                <!-- Email -->
-                <div class="p-2.5 rounded-lg bg-[#eeedfe]/50 flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-[#eeedfe] text-[#534ab7] flex items-center justify-center shrink-0">
-                        <i data-lucide="mail" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <span class="block text-[11px] text-black">Email</span>
-                        <span id="gen-email" class="text-[13px] font-medium text-foreground truncate block" title="">—</span>
-                    </div>
-                </div>
-
-                <!-- Nascita -->
-                <div class="p-2.5 rounded-lg bg-[#faeeda]/50 flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-[#faeeda] text-[#854f0b] flex items-center justify-center shrink-0">
-                        <i data-lucide="calendar" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <span class="block text-[11px] text-black">Nascita</span>
-                        <span id="gen-birth" class="text-[13px] font-medium text-foreground truncate block">—</span>
-                    </div>
-                </div>
-
-                <!-- Codice Fiscale -->
-                <div class="p-2.5 rounded-lg bg-[#eaf3de]/50 flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-[#eaf3de] text-[#3b6d11] flex items-center justify-center shrink-0">
-                        <i data-lucide="fingerprint" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <span class="block text-[11px] text-black">Codice Fiscale</span>
-                        <span id="gen-fiscal" class="text-[13px] font-mono font-medium text-foreground uppercase truncate block tracking-wide">—</span>
-                    </div>
-                </div>
-
-                <!-- Indirizzo -->
-                <div class="p-2.5 rounded-lg bg-[#fbeaf0]/50 flex items-center gap-2.5 col-span-1 sm:col-span-2 lg:col-span-1">
-                    <div class="w-8 h-8 rounded-lg bg-[#fbeaf0] text-[#993556] flex items-center justify-center shrink-0">
-                        <i data-lucide="map-pin" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <span class="block text-[11px] text-black">Indirizzo</span>
-                        <span id="gen-address" class="text-[13px] font-medium text-foreground truncate block" title="">—</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <nav class="flex flex-wrap gap-2 border-b border-surface-border pb-3 text-sm" aria-label="Sezioni cliente">
-            <a href="#client-data" class="btn-ghost">Dati cliente</a><a href="#dossier-section" class="btn-ghost">Dossier</a><a href="#dossier-progress-form" class="btn-ghost">Progressi</a><a href="#dossier-notes" class="btn-ghost">Note</a><a href="#dossier-documents" class="btn-ghost">Documenti</a>
-        </nav>
-
-        <div id="client-data" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Abbonamenti -->
-            <div class="card overflow-hidden flex flex-col mb-5">
-                <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between">
-                    <h2 class="font-medium text-foreground">Stato Abbonamenti</h2>
-                    <span id="sub-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-active text-foreground-muted border border-surface-border hidden"></span>
-                </div>
-                <div id="sub-list" class="divide-y divide-surface-border flex-1 max-h-[380px] overflow-y-auto">
-                    <p class="px-5 py-6 text-sm text-foreground-subtle text-center">Nessun abbonamento attivo</p>
-                </div>
-                <div id="sub-load-more-container" class="p-2.5 border-t border-surface-border text-center bg-surface-hover/10 hidden">
-                    <button type="button" id="sub-load-more-btn" class="btn-ghost text-xs text-accent hover:text-accent-hover font-medium px-4 py-1.5 rounded-lg border border-accent/20 hover:bg-accent/10 transition-colors inline-flex items-center gap-1.5">
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                        <span>Carica altri abbonamenti</span>
-                        <span id="sub-load-more-count" class="text-foreground-muted"></span>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" id="download-sheet-btn"
+                        class="btn-secondary !min-h-9 !px-3 !py-1.5 !text-xs flex items-center gap-1.5"
+                        title="Scarica scheda PDF">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5 text-foreground-muted"></i>
+                        <span class="hidden sm:inline">Scheda PDF</span>
                     </button>
-                </div>
-            </div>
-
-            <!-- Storico Pagamenti -->
-            <div class="card overflow-hidden flex flex-col mb-5">
-                <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between">
-                    <h2 class="font-medium text-foreground">Storico Pagamenti</h2>
-                    <span id="payment-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-active text-foreground-muted border border-surface-border hidden"></span>
-                </div>
-                <div id="payment-list" class="divide-y divide-surface-border flex-1 max-h-[380px] overflow-y-auto">
-                    <p class="px-5 py-6 text-sm text-foreground-subtle text-center">Nessun pagamento registrato</p>
-                </div>
-                <div id="payment-load-more-container" class="p-2.5 border-t border-surface-border text-center bg-surface-hover/10 hidden">
-                    <button type="button" id="payment-load-more-btn" class="btn-ghost text-xs text-accent hover:text-accent-hover font-medium px-4 py-1.5 rounded-lg border border-accent/20 hover:bg-accent/10 transition-colors inline-flex items-center gap-1.5">
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                        <span>Carica altri pagamenti</span>
-                        <span id="payment-load-more-count" class="text-foreground-muted"></span>
+                    <button id="edit-client-btn"
+                        class="btn-secondary !min-h-9 !px-3 !py-1.5 !text-xs flex items-center gap-1.5">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5 text-accent"></i>
+                        <span>Modifica</span>
+                    </button>
+                    <button id="assign-nfc-btn" class="btn-secondary !min-h-9 !px-3 !py-1.5 !text-xs flex items-center gap-1.5">
+                        <i data-lucide="badge-check" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span id="assign-nfc-label">Assegna NFC</span>
+                    </button>
+                    <button type="button" id="remove-nfc-btn" class="btn-ghost !min-h-9 !px-3 !py-1.5 !text-xs text-danger hover:bg-danger/10 border border-danger/25 flex items-center gap-1.5 hidden" title="Cancella il tag NFC assegnato">
+                        <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                        <span>Cancella NFC</span>
+                    </button>
+                    <button id="new-sub-btn" class="btn-primary !min-h-9 !px-3.5 !py-1.5 !text-xs flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Nuovo Abbonamento</span>
                     </button>
                 </div>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-5">
-            <!-- Accesso e Presenze + Algoritmo Predittivo -->
-            <div class="card overflow-hidden flex flex-col justify-between">
-                <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="door-open" class="w-4 h-4 text-accent"></i>
-                        <h2 class="font-medium text-foreground">Accesso e Presenze</h2>
+        <!-- 2-Column Workspace: Left Identikit + Right Tabbed Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+
+            <!-- LEFT COLUMN: Sticky Identikit, Accessi & Certificato -->
+            <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-4">
+                <!-- Generalità Cliente -->
+                <div class="card overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-surface-border bg-surface-subtle/60 flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-foreground-subtle">Identikit Cliente</h2>
+                        <i data-lucide="id-card" class="w-4 h-4 text-foreground-subtle"></i>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs text-foreground-muted text-right" id="current-nfc-tag">Nessun tag assegnato</span>
-                        <button type="button" id="card-remove-nfc-btn" class="p-1 rounded hover:bg-danger-bg text-foreground-muted hover:text-danger transition-colors hidden" title="Cancella / Rimuovi Tag NFC da questo utente">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        </button>
+                    <div class="p-3.5 space-y-2" id="client-general-grid">
+                        <!-- Telefono -->
+                        <div class="p-2.5 rounded-lg bg-background-secondary/70 border border-surface-border/70 flex items-center gap-3">
+                            <div class="size-8 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-foreground-subtle">Telefono</span>
+                                <span id="gen-phone" class="text-xs font-medium text-foreground truncate block">—</span>
+                            </div>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="p-2.5 rounded-lg bg-background-secondary/70 border border-surface-border/70 flex items-center gap-3">
+                            <div class="size-8 rounded-lg bg-accent/10 border border-accent/20 text-accent flex items-center justify-center shrink-0">
+                                <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-foreground-subtle">Email</span>
+                                <span id="gen-email" class="text-xs font-medium text-foreground truncate block" title="">—</span>
+                            </div>
+                        </div>
+
+                        <!-- Nascita -->
+                        <div class="p-2.5 rounded-lg bg-background-secondary/70 border border-surface-border/70 flex items-center gap-3">
+                            <div class="size-8 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-foreground-subtle">Nascita</span>
+                                <span id="gen-birth" class="text-xs font-medium text-foreground truncate block">—</span>
+                            </div>
+                        </div>
+
+                        <!-- Codice Fiscale -->
+                        <div class="p-2.5 rounded-lg bg-background-secondary/70 border border-surface-border/70 flex items-center gap-3">
+                            <div class="size-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="fingerprint" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-foreground-subtle">Codice Fiscale</span>
+                                <span id="gen-fiscal" class="text-xs font-mono font-medium text-foreground uppercase truncate block tracking-wide">—</span>
+                            </div>
+                        </div>
+
+                        <!-- Indirizzo -->
+                        <div class="p-2.5 rounded-lg bg-background-secondary/70 border border-surface-border/70 flex items-center gap-3">
+                            <div class="size-8 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-foreground-subtle">Indirizzo</span>
+                                <span id="gen-address" class="text-xs font-medium text-foreground truncate block" title="">—</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="p-5 space-y-5">
-                    <!-- Ultimo Accesso e Tempo Trascorso -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-lg bg-surface-hover/50 border border-surface-border">
-                        <div>
-                            <span class="text-xs text-foreground-muted block font-medium uppercase tracking-wider mb-1">Ultimo accesso in palestra</span>
-                            <div class="flex items-center gap-2 text-foreground font-semibold text-sm">
-                                <i data-lucide="calendar-clock" class="w-4 h-4 text-accent shrink-0"></i>
-                                <span id="last-access-datetime">Caricamento...</span>
-                            </div>
+                <!-- Certificato Medico -->
+                <div class="card overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-surface-border bg-surface-subtle/60 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="heart-pulse" class="w-4 h-4 text-rose-400"></i>
+                            <h2 class="text-sm font-semibold text-foreground">Certificato Medico</h2>
                         </div>
-                        <div>
-                            <span class="text-xs text-foreground-muted block font-medium uppercase tracking-wider mb-1">Tempo dall'ultimo ingresso</span>
-                            <div class="flex items-center gap-2 font-semibold text-sm" id="time-ago-wrapper">
-                                <i data-lucide="history" class="w-4 h-4 text-foreground-muted shrink-0"></i>
-                                <span id="days-since-last-access" class="text-foreground">Caricamento...</span>
-                            </div>
+                        <div class="flex items-center gap-2">
+                            <span id="cert-status-badge"
+                                class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-active text-foreground-muted border border-surface-border">CARICAMENTO</span>
+                            <button id="manage-cert-btn"
+                                class="text-accent hover:text-accent-hover text-xs font-semibold">Gestisci</button>
                         </div>
                     </div>
-
-                    <!-- Algoritmo Predittivo (Ritorno Cliente) -->
-                    <div class="p-4 rounded-xl border border-surface-border bg-gradient-to-br from-surface to-surface-active/30 space-y-3">
-                        <div class="flex items-center justify-between flex-wrap gap-2">
-                            <div class="flex items-center gap-2">
-                                <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
-                                <span class="text-xs font-semibold text-foreground tracking-wide uppercase">Algoritmo Predittivo Ritorno</span>
-                            </div>
-                            <span id="prediction-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold">Caricamento...</span>
-                        </div>
-
-                        <!-- Quadratini colorati con bordi stondati -->
-                        <div class="flex items-center gap-2 pt-1" id="prediction-blocks-container">
-                            <div class="prediction-block w-8 h-8 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="1">1</div>
-                            <div class="prediction-block w-8 h-8 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="2">2</div>
-                            <div class="prediction-block w-8 h-8 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="3">3</div>
-                            <div class="prediction-block w-8 h-8 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="4">4</div>
-                            <div class="prediction-block w-8 h-8 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="5">5</div>
-                        </div>
-
-                        <!-- Details & Factors -->
-                        <div class="text-xs text-foreground-muted pt-2 border-t border-surface-border/60">
-                            <div class="flex items-center justify-between font-medium mb-1.5">
-                                <span>Indice di fidelizzazione calcolato:</span>
-                                <span id="prediction-score-text" class="font-bold text-foreground">0%</span>
-                            </div>
-                            <ul id="prediction-factors-list" class="space-y-1 text-[11px] text-foreground-subtle">
-                                <!-- Factors dynamically injected -->
-                            </ul>
+                    <div class="p-4 flex items-center justify-between gap-3 flex-wrap">
+                        <p id="cert-dates-info" class="text-xs text-foreground-muted leading-relaxed"></p>
+                        <div id="cert-file-container" class="hidden">
+                            <a id="view-cert-file-btn" href="#" target="_blank" rel="noopener"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent/10 text-accent hover:bg-accent/20 border border-accent/25 transition-all">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                <span>Visualizza Certificato</span>
+                            </a>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Storico Accessi Recenti -->
-                    <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-foreground-muted block font-medium uppercase tracking-wider">Storico ingressi</span>
-                            <span id="access-count-badge" class="text-xs text-foreground-muted font-medium"></span>
+                <!-- Accesso e Presenze + Algoritmo Predittivo -->
+                <div class="card overflow-hidden flex flex-col justify-between">
+                    <div class="px-5 py-3.5 border-b border-surface-border bg-surface-subtle/60 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="door-open" class="w-4 h-4 text-accent"></i>
+                            <h2 class="text-sm font-semibold text-foreground">Accesso e Presenze</h2>
                         </div>
-                        <div id="recent-user-accesses" class="divide-y divide-surface-border rounded-lg border border-surface-border max-h-[190px] overflow-y-auto text-xs">
-                            <p class="p-3 text-center text-foreground-subtle">Caricamento ingressi...</p>
-                        </div>
-                        <div id="access-load-more-container" class="mt-2 text-center hidden">
-                            <button type="button" id="access-load-more-btn" class="btn-ghost text-xs text-accent hover:text-accent-hover font-medium px-3 py-1 rounded-md border border-accent/20 hover:bg-accent/10 transition-colors inline-flex items-center gap-1">
-                                <i data-lucide="chevron-down" class="w-3 h-3"></i>
-                                <span>Carica altri ingressi</span>
-                                <span id="access-load-more-count" class="text-foreground-muted"></span>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-[11px] font-mono text-foreground-muted truncate" id="current-nfc-tag">Nessun tag</span>
+                            <button type="button" id="card-remove-nfc-btn" class="p-1 rounded hover:bg-danger/10 text-foreground-muted hover:text-danger transition-colors hidden shrink-0" title="Cancella / Rimuovi Tag NFC da questo utente">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- Certificato Medico -->
-            <div class="card overflow-hidden">
-                <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between">
-                    <h2 class="font-medium text-foreground">Certificato Medico</h2>
-                    <div class="flex items-center gap-3">
-                        <span id="cert-status-badge"
-                            class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-border text-foreground-muted">CARICAMENTO</span>
-                        <button id="manage-cert-btn"
-                            class="text-accent hover:text-accent-hover text-sm font-medium">Gestisci</button>
-                    </div>
-                </div>
-                <div class="px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap">
-                    <p id="cert-dates-info" class="text-sm text-foreground-muted"></p>
-                    <div id="cert-file-container" class="hidden">
-                        <a id="view-cert-file-btn" href="#" target="_blank" rel="noopener"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent/10 text-accent hover:bg-accent/20 border border-accent/25 transition-all">
-                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                            <span>Visualizza Certificato</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card overflow-hidden mb-5">
-            <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between gap-3">
-                <h2 class="font-medium text-foreground">Documenti Cliente</h2>
-                <button id="manage-docs-btn" class="text-accent hover:text-accent-hover text-sm font-medium">Carica</button>
-            </div>
-            <div id="docs-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 p-5">
-                <p class="md:col-span-2 text-sm text-foreground-subtle text-center">Nessun documento caricato</p>
-            </div>
-        </div>
-
-        <!-- Dossier cliente: contenuto aggiuntivo separato dalla scheda anagrafica -->
-        <section class="space-y-6" id="dossier-section">
-            <!-- Dossier header with print controls -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h2 class="text-xl font-semibold text-foreground">Dossier Monitoraggio</h2>
-                    <p class="text-sm text-foreground-muted">Percorso e storia del cliente — documentazione professionale completa.</p>
-                </div>
-                <div class="card p-4 flex flex-wrap items-end gap-3">
-                    <div>
-                        <label class="block text-[10px] font-medium text-foreground-muted mb-1">Periodo</label>
-                        <div class="flex items-center gap-1.5">
-                            <input type="date" id="pdf-from-date" class="input text-xs h-8 px-2 w-32" placeholder="Dal">
-                            <span class="text-foreground-muted text-xs">→</span>
-                            <input type="date" id="pdf-to-date" class="input text-xs h-8 px-2 w-32" placeholder="Al">
+                    <div class="p-4 space-y-4">
+                        <!-- Ultimo Accesso e Tempo Trascorso -->
+                        <div class="grid grid-cols-2 gap-3 p-3 rounded-lg bg-background-secondary/70 border border-surface-border">
+                            <div>
+                                <span class="text-[10px] text-foreground-subtle block font-semibold uppercase tracking-wider mb-1">Ultimo ingresso</span>
+                                <div class="flex items-center gap-1.5 text-foreground font-semibold text-xs">
+                                    <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-accent shrink-0"></i>
+                                    <span id="last-access-datetime" class="truncate">Caricamento...</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-foreground-subtle block font-semibold uppercase tracking-wider mb-1">Assenza</span>
+                                <div class="flex items-center gap-1.5 font-semibold text-xs" id="time-ago-wrapper">
+                                    <i data-lucide="history" class="w-3.5 h-3.5 text-foreground-muted shrink-0"></i>
+                                    <span id="days-since-last-access" class="text-foreground truncate">Caricamento...</span>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-medium text-foreground-muted mb-1">Oppure mese</label>
-                        <input type="month" id="pdf-month" class="input text-xs h-8 px-2 w-36">
-                    </div>
-                    <div class="flex flex-wrap gap-2 text-xs">
-                        <label class="flex items-center gap-1 cursor-pointer text-foreground-muted"><input type="checkbox" id="pdf-assessment" checked class="accent-accent"> Valutazione</label>
-                        <label class="flex items-center gap-1 cursor-pointer text-foreground-muted"><input type="checkbox" id="pdf-progress" checked class="accent-accent"> Monitoraggio</label>
-                        <label class="flex items-center gap-1 cursor-pointer text-foreground-muted"><input type="checkbox" id="pdf-programs" checked class="accent-accent"> Programmazione</label>
-                        <label class="flex items-center gap-1 cursor-pointer text-foreground-muted"><input type="checkbox" id="pdf-notes" checked class="accent-accent"> Note</label>
-                    </div>
-                    <button id="download-dossier-btn" class="btn-primary flex items-center gap-2 h-8 px-3 text-sm shrink-0">
-                        <i data-lucide="file-down" class="w-4 h-4"></i>Scarica PDF
-                    </button>
-                </div>
-            </div>
 
-            <!-- 1. Anagrafica & Obiettivi -->
-            <div class="card overflow-hidden" id="dossier-profile-card">
-                <div class="px-5 py-3 border-b border-surface-border flex items-center justify-between gap-3 bg-surface-hover/30">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="user-circle" class="w-4 h-4 text-accent"></i>
-                        <h3 class="font-semibold text-sm text-foreground">Anagrafica & Obiettivi</h3>
-                    </div>
-                    <button type="button" id="edit-profile-btn" class="btn-ghost text-xs flex items-center gap-1.5 text-accent">
-                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>Modifica
-                    </button>
-                </div>
-                <!-- View mode -->
-                <div id="profile-view" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div>
-                        <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Data Prima Iscrizione</p>
-                        <p class="text-sm font-medium text-foreground" id="pv-first-reg">—</p>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Obiettivo Principale</p>
-                        <p class="text-sm text-foreground" id="pv-main-goal">—</p>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Obiettivi Secondari</p>
-                        <p class="text-sm text-foreground" id="pv-secondary-goals">—</p>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Livello Esperienza</p>
-                        <p class="text-sm text-foreground" id="pv-exp-level">—</p>
-                    </div>
-                </div>
-                <!-- Edit mode (hidden) -->
-                <form id="profile-edit-form" class="p-5 space-y-4 hidden">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Algoritmo Predittivo (Ritorno Cliente) -->
+                        <div class="p-3.5 rounded-xl border border-surface-border bg-surface-subtle/50 space-y-2.5">
+                            <div class="flex items-center justify-between flex-wrap gap-2">
+                                <div class="flex items-center gap-1.5">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                                    <span class="text-[11px] font-semibold text-foreground tracking-wide uppercase">Ritorno Previsto</span>
+                                </div>
+                                <span id="prediction-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold">Caricamento...</span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 pt-0.5" id="prediction-blocks-container">
+                                <div class="prediction-block w-7 h-7 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="1">1</div>
+                                <div class="prediction-block w-7 h-7 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="2">2</div>
+                                <div class="prediction-block w-7 h-7 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="3">3</div>
+                                <div class="prediction-block w-7 h-7 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="4">4</div>
+                                <div class="prediction-block w-7 h-7 rounded-md border flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-sm" data-block="5">5</div>
+                            </div>
+
+                            <div class="text-xs text-foreground-muted pt-2 border-t border-surface-border/60">
+                                <div class="flex items-center justify-between font-medium mb-1">
+                                    <span class="text-[11px]">Indice fidelizzazione:</span>
+                                    <span id="prediction-score-text" class="font-bold text-foreground tabular-nums">0%</span>
+                                </div>
+                                <ul id="prediction-factors-list" class="space-y-1 text-[11px] text-foreground-subtle"></ul>
+                            </div>
+                        </div>
+
+                        <!-- Storico Accessi Recenti -->
                         <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">Obiettivo Principale</label>
-                            <textarea id="pe-main-goal" rows="3" class="input resize-none" placeholder="Es. Dimagrimento, ipertrofia..."></textarea>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">Obiettivi Secondari</label>
-                            <textarea id="pe-secondary-goals" rows="3" class="input resize-none" placeholder="Es. Mobilità, resistenza cardiovascolare..."></textarea>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">Livello Esperienza</label>
-                            <select id="pe-exp-level" class="input">
-                                <option value="">— Seleziona —</option>
-                                <option value="BASSO">Basso</option>
-                                <option value="MEDIO">Medio</option>
-                                <option value="ALTO">Alto</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="flex items-center justify-end gap-3">
-                        <button type="button" id="cancel-profile-edit" class="btn-ghost text-sm">Annulla</button>
-                        <button type="submit" class="btn-primary text-sm flex items-center gap-1.5"><i data-lucide="save" class="w-4 h-4"></i>Salva</button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- 2. Valutazione Iniziale -->
-            <div class="card overflow-hidden" id="dossier-assessment-card">
-                <div class="px-5 py-3 border-b border-surface-border flex items-center justify-between gap-3 bg-surface-hover/30">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="clipboard-list" class="w-4 h-4 text-accent"></i>
-                        <h3 class="font-semibold text-sm text-foreground">Valutazione Iniziale</h3>
-                        <span class="text-[10px] text-foreground-subtle" id="assessment-updated-at"></span>
-                    </div>
-                    <button type="button" id="edit-assessment-btn" class="btn-ghost text-xs flex items-center gap-1.5 text-accent">
-                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>Modifica
-                    </button>
-                </div>
-                <!-- View mode -->
-                <div id="assessment-view" class="p-5 space-y-4">
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                        <div class="bg-surface-hover/40 rounded-lg p-3 text-center">
-                            <p class="text-[10px] text-foreground-subtle mb-1">Peso Iniziale</p>
-                            <p class="text-sm font-bold text-foreground" id="av-weight">—</p>
-                        </div>
-                        <div class="bg-surface-hover/40 rounded-lg p-3 text-center">
-                            <p class="text-[10px] text-foreground-subtle mb-1">Altezza</p>
-                            <p class="text-sm font-bold text-foreground" id="av-height">—</p>
-                        </div>
-                        <div class="bg-surface-hover/40 rounded-lg p-3 text-center col-span-3">
-                            <p class="text-[10px] text-foreground-subtle mb-1">File BIA Iniziale</p>
-                            <div id="av-bia" class="flex items-center justify-center gap-2">
-                                <span class="text-sm text-foreground-subtle italic">Nessun file</span>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[10px] text-foreground-subtle block font-bold uppercase tracking-wider">Storico ingressi</span>
+                                <span id="access-count-badge" class="text-[11px] text-foreground-muted font-medium tabular-nums"></span>
+                            </div>
+                            <div id="recent-user-accesses" class="divide-y divide-surface-border rounded-lg border border-surface-border max-h-[180px] overflow-y-auto text-xs">
+                                <p class="p-3 text-center text-foreground-subtle">Caricamento ingressi...</p>
+                            </div>
+                            <div id="access-load-more-container" class="mt-2 text-center hidden">
+                                <button type="button" id="access-load-more-btn" class="btn-ghost text-xs text-accent hover:text-accent-hover font-medium px-3 py-1 rounded-md border border-accent/20 hover:bg-accent/10 transition-colors inline-flex items-center gap-1">
+                                    <i data-lucide="chevron-down" class="w-3 h-3"></i>
+                                    <span>Carica altri ingressi</span>
+                                    <span id="access-load-more-count" class="text-foreground-muted"></span>
+                                </button>
                             </div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                            <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Circonferenze Iniziali</p>
-                            <p class="text-sm text-foreground whitespace-pre-line" id="av-measurements">—</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Valutazione Scritta</p>
-                            <p class="text-sm text-foreground whitespace-pre-line" id="av-assessment">—</p>
-                        </div>
-                        <div>
-                            <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Limitazioni Segnalate</p>
-                            <p class="text-sm text-foreground whitespace-pre-line" id="av-limitations">—</p>
-                        </div>
-                    </div>
                 </div>
-                <!-- Edit mode (hidden) -->
-                <form id="assessment-edit-form" enctype="multipart/form-data" class="p-5 space-y-4 hidden">
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                        <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">Peso (kg)</label>
-                            <input type="number" step="0.01" min="0" id="ae-weight" class="input" placeholder="es. 75.5">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">Altezza (cm)</label>
-                            <input type="number" step="0.1" min="0" id="ae-height" class="input" placeholder="es. 175">
-                        </div>
-                        <div class="col-span-2">
-                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">File BIA (PDF o immagine)</label>
-                            <input type="file" id="ae-bia-file" accept=".pdf,image/*,.xlsx,.xls" class="input">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">Circonferenze Iniziali</label>
-                            <textarea id="ae-measurements" rows="5" class="input resize-none" placeholder="Es:&#10;Vita: 85 cm&#10;Fianchi: 98 cm&#10;Coscia dx: 55 cm..."></textarea>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">Valutazione Scritta</label>
-                            <textarea id="ae-assessment" rows="5" class="input resize-none" placeholder="Descrizione della condizione iniziale del cliente..."></textarea>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">Limitazioni Segnalate</label>
-                            <textarea id="ae-limitations" rows="5" class="input resize-none" placeholder="Infortuni, patologie, limitazioni fisiche..."></textarea>
-                        </div>
-                    </div>
-                    <div class="flex items-center justify-end gap-3">
-                        <button type="button" id="cancel-assessment-edit" class="btn-ghost text-sm">Annulla</button>
-                        <button type="submit" class="btn-primary text-sm flex items-center gap-1.5"><i data-lucide="save" class="w-4 h-4"></i>Salva Valutazione</button>
-                    </div>
-                </form>
-            </div>
+            </aside>
 
-            <!-- 3. Monitoraggio -->
-            <div class="card overflow-hidden" id="dossier-monitoring-card">
-                <div class="px-5 py-3 border-b border-surface-border flex items-center justify-between gap-3 bg-surface-hover/30">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="activity" class="w-4 h-4 text-accent"></i>
-                        <h3 class="font-semibold text-sm text-foreground">Monitoraggio Periodico</h3>
-                        <span class="text-[10px] text-foreground-subtle" id="monitoring-count"></span>
-                    </div>
-                    <button type="button" id="add-monitoring-btn" class="btn-primary text-xs flex items-center gap-1.5 h-8 px-3">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>Nuovo Controllo
+            <!-- RIGHT COLUMN: Tabbed Workspace -->
+            <div class="lg:col-span-8 space-y-5 min-w-0">
+                <!-- Tab Bar -->
+                <div class="card p-1.5 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Sezioni cliente" id="client-detail-tabs">
+                    <button type="button" role="tab" aria-selected="true" data-tab="finance"
+                            class="client-tab-btn flex-1 min-w-[140px] flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 bg-accent text-accent-foreground shadow-sm">
+                        <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+                        <span>Abbonamenti &amp; Cassa</span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" data-tab="dossier"
+                            class="client-tab-btn flex-1 min-w-[140px] flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 text-foreground-muted hover:text-foreground hover:bg-surface-hover">
+                        <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+                        <span>Dossier &amp; Allenamento</span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" data-tab="docs"
+                            class="client-tab-btn flex-1 min-w-[120px] flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 text-foreground-muted hover:text-foreground hover:bg-surface-hover">
+                        <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                        <span>Documenti</span>
                     </button>
                 </div>
-                <div id="monitoring-list" class="divide-y divide-surface-border">
-                    <p class="p-6 text-sm text-foreground-subtle text-center">Caricamento...</p>
-                </div>
-            </div>
 
-            <!-- 4. Programmazione -->
-            <div class="card overflow-hidden" id="dossier-programs-card">
-                <div class="px-5 py-3 border-b border-surface-border flex items-center justify-between gap-3 bg-surface-hover/30">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="dumbbell" class="w-4 h-4 text-accent"></i>
-                        <h3 class="font-semibold text-sm text-foreground">Programmazione Allenamento</h3>
+                <!-- TAB 1: Abbonamenti, Pagamenti & Voucher -->
+                <div id="tab-panel-finance" class="client-tab-panel space-y-5">
+                    <div id="client-data" class="grid grid-cols-1 gap-5">
+                        <!-- Abbonamenti -->
+                        <div class="card overflow-hidden flex flex-col">
+                            <div class="px-5 py-3.5 border-b border-surface-border bg-surface-subtle/60 flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="dumbbell" class="w-4 h-4 text-accent"></i>
+                                    <h2 class="text-sm font-semibold text-foreground">Stato Abbonamenti</h2>
+                                </div>
+                                <span id="sub-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-active text-foreground-muted border border-surface-border hidden tabular-nums"></span>
+                            </div>
+                            <div id="sub-list" class="divide-y divide-surface-border flex-1 max-h-[380px] overflow-y-auto">
+                                <p class="px-5 py-6 text-sm text-foreground-subtle text-center">Nessun abbonamento attivo</p>
+                            </div>
+                            <div id="sub-load-more-container" class="p-2.5 border-t border-surface-border text-center bg-surface-hover/10 hidden">
+                                <button type="button" id="sub-load-more-btn" class="btn-ghost text-xs text-accent hover:text-accent-hover font-medium px-4 py-1.5 rounded-lg border border-accent/20 hover:bg-accent/10 transition-colors inline-flex items-center gap-1.5">
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                                    <span>Carica altri abbonamenti</span>
+                                    <span id="sub-load-more-count" class="text-foreground-muted"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Storico Pagamenti -->
+                        <div class="card overflow-hidden flex flex-col">
+                            <div class="px-5 py-3.5 border-b border-surface-border bg-surface-subtle/60 flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i>
+                                    <h2 class="text-sm font-semibold text-foreground">Storico Pagamenti</h2>
+                                </div>
+                                <span id="payment-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-active text-foreground-muted border border-surface-border hidden tabular-nums"></span>
+                            </div>
+                            <div id="payment-list" class="divide-y divide-surface-border flex-1 max-h-[380px] overflow-y-auto">
+                                <p class="px-5 py-6 text-sm text-foreground-subtle text-center">Nessun pagamento registrato</p>
+                            </div>
+                            <div id="payment-load-more-container" class="p-2.5 border-t border-surface-border text-center bg-surface-hover/10 hidden">
+                                <button type="button" id="payment-load-more-btn" class="btn-ghost text-xs text-accent hover:text-accent-hover font-medium px-4 py-1.5 rounded-lg border border-accent/20 hover:bg-accent/10 transition-colors inline-flex items-center gap-1.5">
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                                    <span>Carica altri pagamenti</span>
+                                    <span id="payment-load-more-count" class="text-foreground-muted"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Voucher -->
+                        <div class="card overflow-hidden">
+                            <div class="px-5 py-3.5 border-b border-surface-border bg-surface-subtle/60 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="ticket" class="w-4 h-4 text-amber-400"></i>
+                                    <h2 class="text-sm font-semibold text-foreground">Voucher</h2>
+                                </div>
+                                <button id="new-voucher-btn" class="text-accent hover:text-accent-hover text-xs font-semibold">Aggiungi</button>
+                            </div>
+                            <div id="voucher-list" class="divide-y divide-surface-border">
+                                <p class="px-5 py-6 text-sm text-foreground-subtle text-center">Nessun voucher registrato</p>
+                            </div>
+                        </div>
                     </div>
-                    <button type="button" id="add-program-btn" class="btn-primary text-xs flex items-center gap-1.5 h-8 px-3">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>Aggiungi Scheda
-                    </button>
                 </div>
-                <div id="programs-list" class="divide-y divide-surface-border">
-                    <p class="p-6 text-sm text-foreground-subtle text-center">Caricamento...</p>
-                </div>
-            </div>
 
-            <!-- 5. Note libere -->
-            <div class="card overflow-hidden">
-                <div class="px-5 py-3 border-b border-surface-border flex items-center gap-2 bg-surface-hover/30">
-                    <i data-lucide="message-square" class="w-4 h-4 text-accent"></i>
-                    <h3 class="font-semibold text-sm text-foreground">Note del Percorso</h3>
-                </div>
-                <form id="dossier-note-form" class="p-5 flex gap-3">
-                    <textarea id="dossier-note-content" required maxlength="10000" rows="2" class="input flex-1 resize-none" placeholder="Aggiungi una nota narrativa al percorso..."></textarea>
-                    <button class="btn-primary shrink-0 self-end" type="submit">Salva</button>
-                </form>
-                <div id="dossier-notes" class="divide-y divide-surface-border">
-                    <p class="p-5 text-sm text-foreground-subtle text-center">Nessuna nota</p>
-                </div>
-            </div>
+                <!-- TAB 2: Dossier & Allenamento -->
+                <div id="tab-panel-dossier" class="client-tab-panel hidden space-y-5">
+                    <section class="space-y-5" id="dossier-section">
+                        <!-- Dossier header with print controls -->
+                        <div class="card p-4 space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h2 class="font-display text-base font-bold text-foreground">Dossier Monitoraggio</h2>
+                                    <p class="text-xs text-foreground-muted">Percorso, valutazione, schede e note del cliente</p>
+                                </div>
+                                <button id="download-dossier-btn" class="btn-primary !min-h-8 !px-3 !py-1.5 !text-xs flex items-center gap-1.5 shrink-0 self-start sm:self-auto">
+                                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>Scarica PDF Dossier
+                                </button>
+                            </div>
+                            <div class="flex flex-wrap items-end gap-3 pt-2 border-t border-surface-border/70">
+                                <div>
+                                    <label class="block text-[10px] font-medium text-foreground-muted mb-1">Periodo</label>
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="date" id="pdf-from-date" class="input text-xs h-8 px-2 w-32" placeholder="Dal">
+                                        <span class="text-foreground-muted text-xs">→</span>
+                                        <input type="date" id="pdf-to-date" class="input text-xs h-8 px-2 w-32" placeholder="Al">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-medium text-foreground-muted mb-1">Oppure mese</label>
+                                    <input type="month" id="pdf-month" class="input text-xs h-8 px-2 w-36">
+                                </div>
+                                <div class="flex flex-wrap gap-2.5 text-xs pb-1">
+                                    <label class="flex items-center gap-1 cursor-pointer text-foreground-muted"><input type="checkbox" id="pdf-assessment" checked class="accent-accent"> Valutazione</label>
+                                    <label class="flex items-center gap-1 cursor-pointer text-foreground-muted"><input type="checkbox" id="pdf-progress" checked class="accent-accent"> Monitoraggio</label>
+                                    <label class="flex items-center gap-1 cursor-pointer text-foreground-muted"><input type="checkbox" id="pdf-programs" checked class="accent-accent"> Programmazione</label>
+                                    <label class="flex items-center gap-1 cursor-pointer text-foreground-muted"><input type="checkbox" id="pdf-notes" checked class="accent-accent"> Note</label>
+                                </div>
+                            </div>
+                        </div>
 
-            <!-- 6. Documenti -->
-            <div class="card overflow-hidden">
-                <div class="px-5 py-3 border-b border-surface-border flex items-center gap-2 bg-surface-hover/30">
-                    <i data-lucide="paperclip" class="w-4 h-4 text-accent"></i>
-                    <h3 class="font-semibold text-sm text-foreground">Documenti Dossier</h3>
-                </div>
-                <form id="dossier-document-form" class="p-5 grid grid-cols-1 sm:grid-cols-4 gap-3">
-                    <input id="dossier-document-name" class="input" placeholder="Nome documento">
-                    <input id="dossier-document-description" class="input" placeholder="Descrizione">
-                    <input id="dossier-document-file" required type="file" class="input">
-                    <button class="btn-primary" type="submit">Carica</button>
-                </form>
-                <div id="dossier-documents" class="divide-y divide-surface-border">
-                    <p class="p-5 text-sm text-foreground-subtle text-center">Nessun documento</p>
-                </div>
-            </div>
-        </section>
+                        <!-- 1. Anagrafica & Obiettivi -->
+                        <div class="card overflow-hidden" id="dossier-profile-card">
+                            <div class="px-5 py-3 border-b border-surface-border flex items-center justify-between gap-3 bg-surface-subtle/60">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="user-circle" class="w-4 h-4 text-accent"></i>
+                                    <h3 class="font-semibold text-sm text-foreground">Anagrafica & Obiettivi</h3>
+                                </div>
+                                <button type="button" id="edit-profile-btn" class="btn-ghost !min-h-8 !px-2.5 !py-1 text-xs flex items-center gap-1.5 text-accent">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>Modifica
+                                </button>
+                            </div>
+                            <!-- View mode -->
+                            <div id="profile-view" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div>
+                                    <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Data Prima Iscrizione</p>
+                                    <p class="text-sm font-medium text-foreground" id="pv-first-reg">—</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Obiettivo Principale</p>
+                                    <p class="text-sm text-foreground" id="pv-main-goal">—</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Obiettivi Secondari</p>
+                                    <p class="text-sm text-foreground" id="pv-secondary-goals">—</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Livello Esperienza</p>
+                                    <p class="text-sm text-foreground" id="pv-exp-level">—</p>
+                                </div>
+                            </div>
+                            <!-- Edit mode (hidden) -->
+                            <form id="profile-edit-form" class="p-5 space-y-4 hidden">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Obiettivo Principale</label>
+                                        <textarea id="pe-main-goal" rows="3" class="input resize-none" placeholder="Es. Dimagrimento, ipertrofia..."></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Obiettivi Secondari</label>
+                                        <textarea id="pe-secondary-goals" rows="3" class="input resize-none" placeholder="Es. Mobilità, resistenza cardiovascolare..."></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Livello Esperienza</label>
+                                        <select id="pe-exp-level" class="input">
+                                            <option value="">— Seleziona —</option>
+                                            <option value="BASSO">Basso</option>
+                                            <option value="MEDIO">Medio</option>
+                                            <option value="ALTO">Alto</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-end gap-3">
+                                    <button type="button" id="cancel-profile-edit" class="btn-ghost text-sm">Annulla</button>
+                                    <button type="submit" class="btn-primary text-sm flex items-center gap-1.5"><i data-lucide="save" class="w-4 h-4"></i>Salva</button>
+                                </div>
+                            </form>
+                        </div>
 
+                        <!-- 2. Valutazione Iniziale -->
+                        <div class="card overflow-hidden" id="dossier-assessment-card">
+                            <div class="px-5 py-3 border-b border-surface-border flex items-center justify-between gap-3 bg-surface-subtle/60">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="clipboard-list" class="w-4 h-4 text-accent"></i>
+                                    <h3 class="font-semibold text-sm text-foreground">Valutazione Iniziale</h3>
+                                    <span class="text-[10px] text-foreground-subtle" id="assessment-updated-at"></span>
+                                </div>
+                                <button type="button" id="edit-assessment-btn" class="btn-ghost !min-h-8 !px-2.5 !py-1 text-xs flex items-center gap-1.5 text-accent">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>Modifica
+                                </button>
+                            </div>
+                            <!-- View mode -->
+                            <div id="assessment-view" class="p-5 space-y-4">
+                                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                                    <div class="bg-background-secondary/70 border border-surface-border rounded-lg p-3 text-center">
+                                        <p class="text-[10px] text-foreground-subtle mb-1">Peso Iniziale</p>
+                                        <p class="text-sm font-bold text-foreground tabular-nums" id="av-weight">—</p>
+                                    </div>
+                                    <div class="bg-background-secondary/70 border border-surface-border rounded-lg p-3 text-center">
+                                        <p class="text-[10px] text-foreground-subtle mb-1">Altezza</p>
+                                        <p class="text-sm font-bold text-foreground tabular-nums" id="av-height">—</p>
+                                    </div>
+                                    <div class="bg-background-secondary/70 border border-surface-border rounded-lg p-3 text-center col-span-2 sm:col-span-1 lg:col-span-3">
+                                        <p class="text-[10px] text-foreground-subtle mb-1">File BIA Iniziale</p>
+                                        <div id="av-bia" class="flex items-center justify-center gap-2">
+                                            <span class="text-sm text-foreground-subtle italic">Nessun file</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <div>
+                                        <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Circonferenze Iniziali</p>
+                                        <p class="text-sm text-foreground whitespace-pre-line" id="av-measurements">—</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Valutazione Scritta</p>
+                                        <p class="text-sm text-foreground whitespace-pre-line" id="av-assessment">—</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] font-semibold text-foreground-subtle uppercase tracking-wide mb-1">Limitazioni Segnalate</p>
+                                        <p class="text-sm text-foreground whitespace-pre-line" id="av-limitations">—</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Edit mode (hidden) -->
+                            <form id="assessment-edit-form" enctype="multipart/form-data" class="p-5 space-y-4 hidden">
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Peso (kg)</label>
+                                        <input type="number" step="0.01" min="0" id="ae-weight" class="input" placeholder="es. 75.5">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Altezza (cm)</label>
+                                        <input type="number" step="0.1" min="0" id="ae-height" class="input" placeholder="es. 175">
+                                    </div>
+                                    <div class="col-span-2">
+                                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">File BIA (PDF o immagine)</label>
+                                        <input type="file" id="ae-bia-file" accept=".pdf,image/*,.xlsx,.xls" class="input">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Circonferenze Iniziali</label>
+                                        <textarea id="ae-measurements" rows="5" class="input resize-none" placeholder="Es:&#10;Vita: 85 cm&#10;Fianchi: 98 cm&#10;Coscia dx: 55 cm..."></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Valutazione Scritta</label>
+                                        <textarea id="ae-assessment" rows="5" class="input resize-none" placeholder="Descrizione della condizione iniziale del cliente..."></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Limitazioni Segnalate</label>
+                                        <textarea id="ae-limitations" rows="5" class="input resize-none" placeholder="Infortuni, patologie, limitazioni fisiche..."></textarea>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-end gap-3">
+                                    <button type="button" id="cancel-assessment-edit" class="btn-ghost text-sm">Annulla</button>
+                                    <button type="submit" class="btn-primary text-sm flex items-center gap-1.5"><i data-lucide="save" class="w-4 h-4"></i>Salva Valutazione</button>
+                                </div>
+                            </form>
+                        </div>
 
-        <div class="card overflow-hidden mb-5">
-            <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between gap-3">
-                <h2 class="font-medium text-foreground">Voucher</h2>
-                <button id="new-voucher-btn" class="text-accent hover:text-accent-hover text-sm font-medium">Aggiungi</button>
-            </div>
-            <div id="voucher-list" class="divide-y divide-surface-border">
-                <p class="px-5 py-6 text-sm text-foreground-subtle text-center">Nessun voucher registrato</p>
+                        <!-- 3. Monitoraggio -->
+                        <div class="card overflow-hidden" id="dossier-monitoring-card">
+                            <div class="px-5 py-3 border-b border-surface-border flex items-center justify-between gap-3 bg-surface-subtle/60">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="activity" class="w-4 h-4 text-accent"></i>
+                                    <h3 class="font-semibold text-sm text-foreground">Monitoraggio Periodico</h3>
+                                    <span class="text-[10px] text-foreground-subtle" id="monitoring-count"></span>
+                                </div>
+                                <button type="button" id="add-monitoring-btn" class="btn-primary text-xs flex items-center gap-1.5 h-8 px-3">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>Nuovo Controllo
+                                </button>
+                            </div>
+                            <div id="monitoring-list" class="divide-y divide-surface-border">
+                                <p class="p-6 text-sm text-foreground-subtle text-center">Caricamento...</p>
+                            </div>
+                        </div>
+
+                        <!-- 4. Programmazione -->
+                        <div class="card overflow-hidden" id="dossier-programs-card">
+                            <div class="px-5 py-3 border-b border-surface-border flex items-center justify-between gap-3 bg-surface-subtle/60">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="dumbbell" class="w-4 h-4 text-accent"></i>
+                                    <h3 class="font-semibold text-sm text-foreground">Programmazione Allenamento</h3>
+                                </div>
+                                <button type="button" id="add-program-btn" class="btn-primary text-xs flex items-center gap-1.5 h-8 px-3">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>Aggiungi Scheda
+                                </button>
+                            </div>
+                            <div id="programs-list" class="divide-y divide-surface-border">
+                                <p class="p-6 text-sm text-foreground-subtle text-center">Caricamento...</p>
+                            </div>
+                        </div>
+
+                        <!-- 5. Note libere -->
+                        <div class="card overflow-hidden">
+                            <div class="px-5 py-3 border-b border-surface-border flex items-center gap-2 bg-surface-subtle/60">
+                                <i data-lucide="message-square" class="w-4 h-4 text-accent"></i>
+                                <h3 class="font-semibold text-sm text-foreground">Note del Percorso</h3>
+                            </div>
+                            <form id="dossier-note-form" class="p-5 flex gap-3">
+                                <textarea id="dossier-note-content" required maxlength="10000" rows="2" class="input flex-1 resize-none" placeholder="Aggiungi una nota narrativa al percorso..."></textarea>
+                                <button class="btn-primary shrink-0 self-end" type="submit">Salva</button>
+                            </form>
+                            <div id="dossier-notes" class="divide-y divide-surface-border">
+                                <p class="p-5 text-sm text-foreground-subtle text-center">Nessuna nota</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- TAB 3: Documenti -->
+                <div id="tab-panel-docs" class="client-tab-panel hidden space-y-5">
+                    <div class="card overflow-hidden">
+                        <div class="px-5 py-3.5 border-b border-surface-border bg-surface-subtle/60 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="folder-open" class="w-4 h-4 text-accent"></i>
+                                <h2 class="text-sm font-semibold text-foreground">Documenti Cliente</h2>
+                            </div>
+                            <button id="manage-docs-btn" class="text-accent hover:text-accent-hover text-xs font-semibold">Carica</button>
+                        </div>
+                        <div id="docs-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 p-5">
+                            <p class="md:col-span-2 text-sm text-foreground-subtle text-center">Nessun documento caricato</p>
+                        </div>
+                    </div>
+
+                    <div class="card overflow-hidden">
+                        <div class="px-5 py-3.5 border-b border-surface-border bg-surface-subtle/60 flex items-center gap-2">
+                            <i data-lucide="paperclip" class="w-4 h-4 text-accent"></i>
+                            <h3 class="font-semibold text-sm text-foreground">Documenti Dossier</h3>
+                        </div>
+                        <form id="dossier-document-form" class="p-5 grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input id="dossier-document-name" class="input" placeholder="Nome documento">
+                            <input id="dossier-document-description" class="input" placeholder="Descrizione">
+                            <input id="dossier-document-file" required type="file" class="input">
+                            <button class="btn-primary" type="submit">Carica</button>
+                        </form>
+                        <div id="dossier-documents" class="divide-y divide-surface-border">
+                            <p class="p-5 text-sm text-foreground-subtle text-center">Nessun documento</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -3815,6 +3865,29 @@
                         }
                     });
                 });
+
+                // Client Detail Tabs (Abbonamenti & Cassa / Dossier / Documenti)
+                function switchClientTab(tabKey) {
+                    const validTabs = ['finance', 'dossier', 'docs'];
+                    const active = validTabs.includes(tabKey) ? tabKey : 'finance';
+                    $('.client-tab-btn').each(function() {
+                        const isMatch = $(this).data('tab') === active;
+                        $(this)
+                            .attr('aria-selected', String(isMatch))
+                            .toggleClass('bg-accent text-accent-foreground shadow-sm', isMatch)
+                            .toggleClass('text-foreground-muted hover:text-foreground hover:bg-surface-hover', !isMatch);
+                    });
+                    $('.client-tab-panel').addClass('hidden');
+                    $(`#tab-panel-${active}`).removeClass('hidden');
+                    localStorage.setItem('gymflow_client_detail_tab', active);
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                $(document).on('click', '.client-tab-btn', function() {
+                    switchClientTab($(this).data('tab'));
+                });
+
+                switchClientTab(localStorage.getItem('gymflow_client_detail_tab') || 'finance');
 
             });
         </script>
