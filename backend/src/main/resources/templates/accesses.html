@@ -134,6 +134,9 @@
                                     </div>
                                 `);
                             });
+                        },
+                        error: function() {
+                            $('#accesses-list').html('<p class="px-5 py-8 text-center text-sm text-danger">Errore nel caricamento degli accessi.</p>');
                         }
                     });
                 }

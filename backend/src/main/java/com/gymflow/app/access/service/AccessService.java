@@ -49,13 +49,17 @@ public class AccessService {
     private int bridgeRelaySeconds;
 
     @Transactional(readOnly = true)
-    public Page<Access> list(Pageable pageable) {
-        return accessRepository.findByGymIdOrderByAccessTimeDesc(currentGymId(), pageable);
+    public Page<AccessResponse> list(Pageable pageable) {
+        return accessRepository.findByGymIdOrderByAccessTimeDesc(currentGymId(), pageable)
+            .map(AccessResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public List<Access> listByUser(UUID userId) {
-        return accessRepository.findByUserIdAndGymIdOrderByAccessTimeDesc(userId, currentGymId());
+    public List<AccessResponse> listByUser(UUID userId) {
+        return accessRepository.findByUserIdAndGymIdOrderByAccessTimeDesc(userId, currentGymId())
+            .stream()
+            .map(AccessResponse::from)
+            .toList();
     }
 
     @Transactional(readOnly = true)

@@ -10,65 +10,69 @@
 <body>
 
 <div th:fragment="dashboard" class="dashboard-content app-page">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
     <!-- HEADER -->
     <div class="page-header stagger-item">
         <div>
             <h1 class="page-title">Panoramica Generale</h1>
-            <p class="page-subtitle">Dati aggiornati in tempo reale dal sistema tornelli e cassa</p>
+            <p class="page-subtitle">Monitoraggio in tempo reale di tornelli, cassa e andamento mensile</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <a th:href="@{/clients/new}" class="btn-secondary !min-h-8 !px-3 !py-1.5 !text-xs">
+            <a th:href="@{/clients/new}" class="btn-secondary !min-h-9 !px-3 !py-1.5 !text-xs">
                 <i data-lucide="user-plus" class="w-3.5 h-3.5 text-accent"></i>
                 <span>Nuovo Cliente</span>
             </a>
-            <a th:href="@{/payments}" class="btn-secondary !min-h-8 !px-3 !py-1.5 !text-xs">
+            <a th:href="@{/payments}" class="btn-secondary !min-h-9 !px-3 !py-1.5 !text-xs">
                 <i data-lucide="credit-card" class="w-3.5 h-3.5 text-emerald-400"></i>
                 <span>Cassa</span>
             </a>
-            <a th:href="@{/accesses}" class="btn-secondary !min-h-8 !px-3 !py-1.5 !text-xs">
+            <a th:href="@{/accesses}" class="btn-secondary !min-h-9 !px-3 !py-1.5 !text-xs">
                 <i data-lucide="door-open" class="w-3.5 h-3.5 text-sky-400"></i>
                 <span>Tornelli</span>
             </a>
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-surface-border text-foreground-muted">
                 <span class="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Sincronizzato
+                Live
             </span>
         </div>
     </div>
 
-    <!-- SUMMARY METRICS -->
+    <!-- PRIMARY KPI STRIP -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 stagger-item">
-        <!-- Clienti attivi -->
-        <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-white/[0.14] hover:shadow-card-hover transition-all duration-200">
+        <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-accent/30 hover:shadow-card-hover transition-all duration-200">
             <div class="flex items-center justify-between">
                 <span class="stat-label">Clienti attivi</span>
                 <div class="size-8 rounded-lg bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
                     <i data-lucide="users" class="w-4 h-4"></i>
                 </div>
             </div>
-            <div class="mt-3">
-                <p id="stat-active-users" class="stat-value"><span class="skeleton inline-block h-7 w-16 align-middle"></span></p>
-                <p class="text-[11px] text-foreground-subtle mt-0.5">Iscritti regolari</p>
+            <div class="mt-3 flex items-end justify-between gap-2">
+                <div>
+                    <p id="stat-active-users" class="stat-value"><span class="skeleton inline-block h-7 w-16 align-middle"></span></p>
+                    <p class="text-[11px] text-foreground-subtle mt-0.5">Iscritti regolari</p>
+                </div>
+                <span id="analytics-members-flow" class="text-[11px] font-medium text-foreground-subtle tabular-nums text-right"></span>
             </div>
         </div>
 
-        <!-- Accessi oggi -->
-        <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-white/[0.14] hover:shadow-card-hover transition-all duration-200">
+        <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-emerald-500/30 hover:shadow-card-hover transition-all duration-200">
             <div class="flex items-center justify-between">
                 <span class="stat-label">Accessi oggi</span>
                 <div class="size-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
                     <i data-lucide="door-open" class="w-4 h-4"></i>
                 </div>
             </div>
-            <div class="mt-3">
-                <p id="stat-accesses-today" class="stat-value"><span class="skeleton inline-block h-7 w-16 align-middle"></span></p>
-                <p class="text-[11px] text-foreground-subtle mt-0.5">Transiti tornello validati</p>
+            <div class="mt-3 flex items-end justify-between gap-2">
+                <div>
+                    <p id="stat-accesses-today" class="stat-value"><span class="skeleton inline-block h-7 w-16 align-middle"></span></p>
+                    <p class="text-[11px] text-foreground-subtle mt-0.5">Transiti tornello</p>
+                </div>
+                <span id="stat-present-pill" class="badge-success !text-[10px] hidden"></span>
             </div>
         </div>
 
-        <!-- Incassi oggi -->
-        <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-white/[0.14] hover:shadow-card-hover transition-all duration-200">
+        <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-accent/30 hover:shadow-card-hover transition-all duration-200">
             <div class="flex items-center justify-between">
                 <span class="stat-label">Incassi oggi</span>
                 <div class="size-8 rounded-lg bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
@@ -81,161 +85,228 @@
             </div>
         </div>
 
-        <!-- Uscite oggi -->
-        <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-white/[0.14] hover:shadow-card-hover transition-all duration-200">
+        <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-danger/30 hover:shadow-card-hover transition-all duration-200">
             <div class="flex items-center justify-between">
-                <span class="stat-label">Uscite oggi</span>
-                <div class="size-8 rounded-lg bg-danger/10 border border-danger/20 flex items-center justify-center text-danger">
-                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                <span class="stat-label">Rinnovi (7 gg)</span>
+                <div class="size-8 rounded-lg bg-warning/10 border border-warning/20 flex items-center justify-center text-warning">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 </div>
             </div>
             <div class="mt-3">
-                <p id="stat-expenses-today" class="stat-value"><span class="skeleton inline-block h-7 w-24 align-middle"></span></p>
-                <p class="text-[11px] text-foreground-subtle mt-0.5">Spese registrate</p>
+                <p id="analytics-renewals" class="stat-value"><span class="skeleton inline-block h-7 w-14 align-middle"></span></p>
+                <p id="analytics-renewal-value" class="text-[11px] text-foreground-subtle mt-0.5 tabular-nums">In scadenza</p>
             </div>
         </div>
     </div>
 
     <!-- ALERTS -->
     <div id="expiring-alerts" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 hidden stagger-item">
-
         <button type="button" id="alert-subscriptions"
-             class="card p-4 min-h-20 flex items-center gap-3.5 hidden text-left w-full cursor-pointer hover:border-warning/30 hover:bg-warning/[0.03] active:scale-[0.98] transition-all duration-150">
-            <div class="size-10 rounded-xl bg-warning/10 border border-warning/25 flex items-center justify-center text-warning shrink-0">
-                <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+             class="card p-4 flex items-center justify-between gap-3.5 hidden text-left w-full cursor-pointer border-warning/25 hover:border-warning/50 hover:bg-warning/[0.04] active:scale-[0.99] transition-all duration-150">
+            <div class="flex items-center gap-3.5">
+                <div class="size-10 rounded-xl bg-warning/10 border border-warning/25 flex items-center justify-center text-warning shrink-0">
+                    <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-foreground">
+                        <span id="expiring-subs-count" class="tabular-nums font-bold text-warning">0</span> abbonamenti in scadenza
+                    </p>
+                    <p class="text-xs text-foreground-muted mt-0.5">Prossimi 7 giorni &bull; Gestisci o invia sollecito</p>
+                </div>
             </div>
-            <div>
-                <p class="text-sm font-semibold text-foreground">
-                    <span id="expiring-subs-count" class="tabular-nums font-bold text-warning">0</span> abbonamenti in scadenza
-                </p>
-                <p class="text-xs text-foreground-muted mt-0.5">In scadenza nei prossimi 7 giorni &bull; Clicca per gestire</p>
-            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-foreground-subtle shrink-0"></i>
         </button>
 
         <button type="button" id="alert-certs"
-             class="card p-4 min-h-20 flex items-center gap-3.5 hidden text-left w-full cursor-pointer hover:border-danger/30 hover:bg-danger/[0.03] active:scale-[0.98] transition-all duration-150">
-            <div class="size-10 rounded-xl bg-danger/10 border border-danger/25 flex items-center justify-center text-danger shrink-0">
-                <i data-lucide="file-badge-2" class="w-5 h-5"></i>
+             class="card p-4 flex items-center justify-between gap-3.5 hidden text-left w-full cursor-pointer border-danger/25 hover:border-danger/50 hover:bg-danger/[0.04] active:scale-[0.99] transition-all duration-150">
+            <div class="flex items-center gap-3.5">
+                <div class="size-10 rounded-xl bg-danger/10 border border-danger/25 flex items-center justify-center text-danger shrink-0">
+                    <i data-lucide="file-badge-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-foreground">
+                        <span id="expiring-certs-count" class="tabular-nums font-bold text-danger">0</span> certificati in scadenza
+                    </p>
+                    <p class="text-xs text-foreground-muted mt-0.5">Entro 30 giorni &bull; Invia promemoria</p>
+                </div>
             </div>
-            <div>
-                <p class="text-sm font-semibold text-foreground">
-                    <span id="expiring-certs-count" class="tabular-nums font-bold text-danger">0</span> certificati in scadenza
-                </p>
-                <p class="text-xs text-foreground-muted mt-0.5">Entro 30 giorni &bull; Clicca per inviare sollecito</p>
-            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-foreground-subtle shrink-0"></i>
         </button>
-
     </div>
 
     <!-- Popup elenco scadenze -->
     <div id="expiring-detail-modal" class="modal-overlay hidden">
-        <div class="modal-panel max-w-md shadow-card-elevated">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-surface-border">
-                <h2 id="expiring-modal-title" class="text-lg font-semibold text-foreground">In scadenza</h2>
+        <div class="modal-panel max-w-lg shadow-card-elevated">
+            <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-surface-border bg-surface-subtle/60">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="expiring-modal-icon-wrap" class="size-9 rounded-xl bg-warning/10 border border-warning/25 text-warning flex items-center justify-center shrink-0">
+                        <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 id="expiring-modal-title" class="font-display text-base font-bold text-foreground truncate">In scadenza</h2>
+                            <span id="expiring-modal-count" class="badge-muted !text-[10px] hidden">0</span>
+                        </div>
+                        <p id="expiring-modal-subtitle" class="text-[11px] text-foreground-muted">Elenco scadenze imminenti</p>
+                    </div>
+                </div>
                 <button type="button" id="close-expiring-modal"
-                    class="close-expiring-modal icon-button">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                    class="close-expiring-modal icon-button size-9 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div id="expiring-modal-list" class="max-h-80 overflow-y-auto divide-y divide-surface-border">
-                <p class="px-6 py-8 text-sm text-foreground-subtle text-center">Caricamento...</p>
+            <div class="px-5 py-2.5 border-b border-surface-border/70 bg-background-secondary/40">
+                <div class="relative">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-foreground-subtle absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="expiring-modal-search" placeholder="Filtra per nome..."
+                           class="input !min-h-8 !h-8 !pl-8 !text-xs" />
+                </div>
+            </div>
+            <div id="expiring-modal-list" class="max-h-96 overflow-y-auto divide-y divide-surface-border">
+                <div class="p-4 space-y-2.5">
+                    <div class="skeleton h-12 w-full"></div>
+                    <div class="skeleton h-12 w-full"></div>
+                    <div class="skeleton h-12 w-full"></div>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- BUSINESS ANALYTICS -->
-    <section class="space-y-4 stagger-item">
-        <div class="flex items-center justify-between gap-3">
-            <div>
-                <h2 class="text-base font-bold text-foreground tracking-tight">Business Intelligence</h2>
-                <p class="text-xs text-foreground-muted">Indicatori strategici e andamento mensile</p>
-            </div>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-surface border border-surface-border text-foreground-subtle">
-                <i data-lucide="calendar" class="w-3 h-3"></i>
-                Mese corrente
-            </span>
-        </div>
-
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div class="card p-4 sm:p-5 hover:border-white/[0.12] transition-colors duration-150">
-                <div class="flex items-center justify-between">
-                    <span class="stat-label">Entrate lorde</span>
-                    <i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i>
+    <!-- MAIN ANALYTICAL WORKSPACE: Revenue Chart + Live Turnstile Feed -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 stagger-item">
+        <!-- Chart Card -->
+        <div class="card overflow-hidden lg:col-span-8 flex flex-col">
+            <div class="card-header bg-surface-subtle/50">
+                <div class="flex items-center gap-2.5">
+                    <div class="size-8 rounded-lg bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
+                        <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-foreground tracking-tight">Andamento Economico Mensile</h2>
+                        <p id="analytics-forecast" class="text-[11px] text-foreground-muted tabular-nums">Calcolo previsione...</p>
+                    </div>
                 </div>
-                <p id="analytics-revenue" class="mt-2 text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight"><span class="skeleton inline-block h-6 w-24 align-middle"></span></p>
-                <p id="analytics-growth" class="mt-1 text-xs text-foreground-subtle tabular-nums font-medium">-</p>
-            </div>
-            <div class="card p-4 sm:p-5 hover:border-white/[0.12] transition-colors duration-150">
-                <div class="flex items-center justify-between">
-                    <span class="stat-label">Profitto netto</span>
-                    <i data-lucide="wallet" class="w-4 h-4 text-accent"></i>
-                </div>
-                <p id="analytics-profit" class="mt-2 font-display text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight"><span class="skeleton inline-block h-6 w-24 align-middle"></span></p>
-                <p id="analytics-expenses" class="mt-1 text-xs text-foreground-subtle tabular-nums font-medium">-</p>
-            </div>
-            <div class="card p-4 sm:p-5 hover:border-white/[0.12] transition-colors duration-150">
-                <div class="flex items-center justify-between">
-                    <span class="stat-label">Clienti attivi</span>
-                    <i data-lucide="user-check" class="w-4 h-4 text-sky-400"></i>
-                </div>
-                <p id="analytics-active" class="mt-2 text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight"><span class="skeleton inline-block h-6 w-14 align-middle"></span></p>
-                <p id="analytics-members-flow" class="mt-1 text-xs text-foreground-subtle tabular-nums font-medium">-</p>
-            </div>
-            <div class="card p-4 sm:p-5 hover:border-white/[0.12] transition-colors duration-150">
-                <div class="flex items-center justify-between">
-                    <span class="stat-label">Rinnovi (7 gg)</span>
-                    <i data-lucide="refresh-cw" class="w-4 h-4 text-warning"></i>
-                </div>
-                <p id="analytics-renewals" class="mt-2 font-display text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight"><span class="skeleton inline-block h-6 w-14 align-middle"></span></p>
-                <p id="analytics-renewal-value" class="mt-1 text-xs text-foreground-subtle tabular-nums font-medium">-</p>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="card overflow-hidden lg:col-span-2">
-                <div class="card-header">
-                    <h3 class="text-sm font-semibold text-foreground tracking-tight">Andamento economico</h3>
-                    <span id="analytics-forecast" class="text-xs text-foreground-muted tabular-nums font-medium"></span>
-                </div>
-                <div id="analytics-trend" class="p-5 h-56 flex items-end gap-3"></div>
+                <span id="analytics-growth" class="text-xs font-semibold tabular-nums">-</span>
             </div>
 
-            <div class="card overflow-hidden">
-                <div class="card-header">
-                    <h3 class="text-sm font-semibold text-foreground tracking-tight">Insight automatici</h3>
+            <!-- Chart.js Canvas -->
+            <div class="p-5 flex-1">
+                <div class="relative h-60 w-full">
+                    <canvas id="revenue-chart-canvas"></canvas>
                 </div>
-                <div id="analytics-insights" class="divide-y divide-surface-border">
-                    <p class="px-5 py-8 text-sm text-foreground-subtle text-center">Analisi in corso...</p>
+            </div>
+
+            <!-- Integrated Financial Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-surface-border bg-background-secondary/50 divide-y sm:divide-y-0 sm:divide-x divide-surface-border">
+                <div class="p-3.5 sm:px-5">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-foreground-subtle">Entrate mese</span>
+                    <strong id="analytics-revenue" class="font-display text-base sm:text-lg font-bold text-foreground tabular-nums mt-0.5 block"><span class="skeleton inline-block h-5 w-20"></span></strong>
+                </div>
+                <div class="p-3.5 sm:px-5">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-foreground-subtle">Profitto netto</span>
+                    <strong id="analytics-profit" class="font-display text-base sm:text-lg font-bold text-foreground tabular-nums mt-0.5 block"><span class="skeleton inline-block h-5 w-20"></span></strong>
+                </div>
+                <div class="p-3.5 sm:px-5">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-foreground-subtle">Uscite mese</span>
+                    <strong id="analytics-expenses" class="font-display text-base sm:text-lg font-bold text-foreground tabular-nums mt-0.5 block">-</strong>
+                </div>
+                <div class="p-3.5 sm:px-5">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-foreground-subtle">Uscite oggi</span>
+                    <strong id="stat-expenses-today" class="font-display text-base sm:text-lg font-bold text-foreground tabular-nums mt-0.5 block"><span class="skeleton inline-block h-5 w-16"></span></strong>
                 </div>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="card p-5">
-                <p class="text-xs text-foreground-muted">Comportamento clienti</p>
-                <div class="mt-4 space-y-3 text-sm">
-                    <div class="flex justify-between gap-3"><span class="text-foreground-muted">Ora di punta</span><strong id="analytics-peak-hour">-</strong></div>
-                    <div class="flex justify-between gap-3"><span class="text-foreground-muted">Giorno più attivo</span><strong id="analytics-busiest-day">-</strong></div>
-                    <div class="flex justify-between gap-3"><span class="text-foreground-muted">Visite medie</span><strong id="analytics-average-visits">-</strong></div>
+        <!-- Live Accesses Feed -->
+        <div class="card overflow-hidden lg:col-span-4 flex flex-col">
+            <div class="card-header bg-surface-subtle/50">
+                <div class="flex items-center gap-2">
+                    <span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <h2 class="text-sm font-semibold text-foreground tracking-tight">Ultimi Accessi Tornello</h2>
                 </div>
+                <a th:href="@{/accesses}" class="text-xs font-semibold text-accent hover:text-accent-hover transition-colors">Vedi tutti</a>
             </div>
-
-            <div class="card p-5">
-                <p class="text-xs text-foreground-muted">Clienti</p>
-                <div class="mt-4 grid grid-cols-2 gap-3 text-center">
-                    <div class="rounded bg-surface-hover p-3"><strong id="analytics-new-members" class="block text-lg text-success tabular-nums">-</strong><span class="text-xs text-foreground-muted">Nuovi</span></div>
-                    <div class="rounded bg-surface-hover p-3"><strong id="analytics-lost-members" class="block text-lg text-danger tabular-nums">-</strong><span class="text-xs text-foreground-muted">Persi</span></div>
-                    <div class="rounded bg-surface-hover p-3"><strong id="analytics-renewed-members" class="block text-lg tabular-nums">-</strong><span class="text-xs text-foreground-muted">Rinnovi</span></div>
-                    <div class="rounded bg-surface-hover p-3"><strong id="analytics-inactive-members" class="block text-lg tabular-nums">-</strong><span class="text-xs text-foreground-muted">Inattivi</span></div>
+            <div id="dashboard-live-accesses" class="divide-y divide-surface-border flex-1 max-h-[340px] overflow-y-auto">
+                <div class="p-4 space-y-3">
+                    <div class="skeleton h-10 w-full"></div>
+                    <div class="skeleton h-10 w-full"></div>
+                    <div class="skeleton h-10 w-full"></div>
+                    <div class="skeleton h-10 w-full"></div>
                 </div>
-            </div>
-
-            <div class="card p-5">
-                <p class="text-xs text-foreground-muted">Metodi di pagamento</p>
-                <div id="analytics-payment-methods" class="mt-4 space-y-3"></div>
             </div>
         </div>
-    </section>
+    </div>
+
+    <!-- BOTTOM 3-COLUMN ANALYTICS -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 stagger-item">
+        <!-- Payment Methods Doughnut -->
+        <div class="card p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-surface-border/70">
+                <span class="stat-label">Metodi di pagamento</span>
+                <i data-lucide="credit-card" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+            <div class="flex items-center gap-5 my-auto">
+                <div class="relative size-32 shrink-0">
+                    <canvas id="payments-doughnut-canvas"></canvas>
+                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span class="text-[9px] font-bold uppercase tracking-wider text-foreground-subtle">Top</span>
+                        <span id="payments-dominant-pct" class="font-display text-sm font-bold text-foreground tabular-nums">-</span>
+                    </div>
+                </div>
+                <div id="analytics-payment-methods" class="flex-1 space-y-2 min-w-0">
+                    <div class="skeleton h-6 w-full"></div>
+                    <div class="skeleton h-6 w-full"></div>
+                    <div class="skeleton h-6 w-full"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Automatic Insights -->
+        <div class="card overflow-hidden flex flex-col">
+            <div class="px-5 py-3.5 border-b border-surface-border bg-surface-subtle/50 flex items-center justify-between">
+                <span class="stat-label">Insight automatici</span>
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div id="analytics-insights" class="divide-y divide-surface-border flex-1 max-h-56 overflow-y-auto">
+                <div class="p-5 space-y-3">
+                    <div class="skeleton h-4 w-5/6"></div>
+                    <div class="skeleton h-4 w-4/6"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance & Member Flow -->
+        <div class="card p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-surface-border/70">
+                <span class="stat-label">Frequenza &amp; Clienti</span>
+                <i data-lucide="activity" class="w-4 h-4 text-sky-400"></i>
+            </div>
+            <div class="space-y-2.5 text-xs">
+                <div class="flex justify-between gap-3"><span class="text-foreground-muted">Ora di punta</span><strong id="analytics-peak-hour" class="tabular-nums text-foreground">-</strong></div>
+                <div class="flex justify-between gap-3"><span class="text-foreground-muted">Giorno più attivo</span><strong id="analytics-busiest-day" class="text-foreground">-</strong></div>
+                <div class="flex justify-between gap-3"><span class="text-foreground-muted">Visite medie</span><strong id="analytics-average-visits" class="tabular-nums text-foreground">-</strong></div>
+            </div>
+            <div class="grid grid-cols-4 gap-2 pt-2 border-t border-surface-border/70 text-center">
+                <div class="rounded-lg bg-background-secondary/70 border border-surface-border py-2 px-1">
+                    <strong id="analytics-new-members" class="block font-display text-sm text-success tabular-nums">-</strong>
+                    <span class="text-[10px] text-foreground-muted">Nuovi</span>
+                </div>
+                <div class="rounded-lg bg-background-secondary/70 border border-surface-border py-2 px-1">
+                    <strong id="analytics-renewed-members" class="block font-display text-sm text-foreground tabular-nums">-</strong>
+                    <span class="text-[10px] text-foreground-muted">Rinnovi</span>
+                </div>
+                <div class="rounded-lg bg-background-secondary/70 border border-surface-border py-2 px-1">
+                    <strong id="analytics-lost-members" class="block font-display text-sm text-danger tabular-nums">-</strong>
+                    <span class="text-[10px] text-foreground-muted">Persi</span>
+                </div>
+                <div class="rounded-lg bg-background-secondary/70 border border-surface-border py-2 px-1">
+                    <strong id="analytics-inactive-members" class="block font-display text-sm text-foreground-muted tabular-nums">-</strong>
+                    <span class="text-[10px] text-foreground-muted">Inattivi</span>
+                </div>
+            </div>
+            <span id="analytics-active" class="hidden"></span>
+        </div>
+    </div>
 
     <script>
         $(document).ready(function() {
@@ -305,11 +376,28 @@
                 const title = isSubs
                     ? 'Abbonamenti in scadenza'
                     : 'Certificati in scadenza';
+                const subtitle = isSubs
+                    ? 'Scadenza entro 7 giorni · Clicca per aprire o inviare sollecito'
+                    : 'Scadenza entro 30 giorni · Clicca per aprire o inviare promemoria';
 
                 $('#expiring-modal-title').text(title);
-                $('#expiring-modal-list').html(
-                    '<p class="px-6 py-8 text-sm text-foreground-subtle text-center">Caricamento...</p>'
-                );
+                $('#expiring-modal-subtitle').text(subtitle);
+                $('#expiring-modal-count').addClass('hidden').text('0');
+                $('#expiring-modal-search').val('');
+
+                const iconWrap = $('#expiring-modal-icon-wrap');
+                iconWrap
+                    .toggleClass('bg-warning/10 border-warning/25 text-warning', isSubs)
+                    .toggleClass('bg-danger/10 border-danger/25 text-danger', !isSubs)
+                    .html(`<i data-lucide="${isSubs ? 'calendar-clock' : 'file-badge-2'}" class="w-4 h-4"></i>`);
+
+                $('#expiring-modal-list').html(`
+                    <div class="p-4 space-y-2.5">
+                        <div class="skeleton h-12 w-full"></div>
+                        <div class="skeleton h-12 w-full"></div>
+                        <div class="skeleton h-12 w-full"></div>
+                    </div>
+                `);
                 $('#expiring-detail-modal').removeClass('hidden');
                 if (window.lucide) lucide.createIcons();
 
@@ -322,33 +410,55 @@
 
                         if (!items || items.length === 0) {
                             list.html(
-                                '<p class="px-6 py-8 text-sm text-foreground-subtle text-center">Nessun elemento in scadenza</p>'
+                                '<p class="px-6 py-10 text-xs text-foreground-subtle text-center">Nessun elemento in scadenza</p>'
                             );
                             return;
                         }
+
+                        $('#expiring-modal-count').text(items.length).removeClass('hidden');
+                        const esc = typeof gfEscapeHtml === 'function' ? gfEscapeHtml : (s => String(s || ''));
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
 
                         items.forEach(function(item) {
                             const dateLabel = window.formatDate
                                 ? formatDate(item.expiryDate)
                                 : item.expiryDate;
+                            const expDate = item.expiryDate ? new Date(item.expiryDate + 'T00:00:00') : null;
+                            const diffDays = expDate ? Math.round((expDate - today) / 86400000) : null;
+                            let urgencyBadge = `<span class="badge-muted !text-[10px]">${esc(dateLabel)}</span>`;
+                            if (diffDays != null) {
+                                if (diffDays <= 0) urgencyBadge = `<span class="badge-danger !text-[10px]">Scade oggi</span>`;
+                                else if (diffDays <= 3) urgencyBadge = `<span class="badge-danger !text-[10px]">Tra ${diffDays} gg</span>`;
+                                else urgencyBadge = `<span class="badge-warning !text-[10px]">Tra ${diffDays} gg</span>`;
+                            }
+
+                            const name = item.userFullName || 'Cliente';
+                            const initials = name.split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase();
                             const detail = item.detail
-                                ? `<p class="text-xs text-foreground-muted">${item.detail}</p>`
+                                ? `<span class="text-[11px] text-foreground-muted truncate">${esc(item.detail)}</span>`
                                 : '';
 
                             list.append(`
-                                <div class="flex items-center justify-between px-6 py-3 hover:bg-surface-hover transition-colors">
-                                    <a href="/clients/${item.userId}" class="flex-1 min-w-0 pr-4">
-                                        <p class="text-sm font-medium text-foreground">${item.userFullName}</p>
-                                        ${detail}
-                                        <p class="text-xs text-foreground-subtle mt-0.5">Scade il ${dateLabel}</p>
+                                <div class="expiring-modal-row flex items-center justify-between gap-3 px-5 py-3 hover:bg-surface-hover/50 transition-colors" data-search-name="${esc(name.toLowerCase())}">
+                                    <a href="/clients/${encodeURIComponent(item.userId)}" class="flex items-center gap-3 flex-1 min-w-0 group">
+                                        <span class="size-9 rounded-lg bg-accent/10 border border-accent/20 text-accent text-xs font-bold flex items-center justify-center shrink-0">${esc(initials || '?')}</span>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block text-xs sm:text-sm font-semibold text-foreground group-hover:text-accent transition-colors truncate">${esc(name)}</span>
+                                            <span class="flex items-center gap-2 mt-0.5 flex-wrap">
+                                                ${urgencyBadge}
+                                                ${detail}
+                                            </span>
+                                        </span>
                                     </a>
-                                    <button class="send-expire-mail-btn icon-button text-accent hover:text-accent-hover shrink-0" 
-                                            data-id="${item.userId}" 
-                                            data-name="${item.userFullName}" 
-                                            data-date="${dateLabel}"
+                                    <button class="send-expire-mail-btn btn-secondary !min-h-8 !px-2.5 !py-1 !text-xs shrink-0"
+                                            data-id="${esc(item.userId)}"
+                                            data-name="${esc(name)}"
+                                            data-date="${esc(dateLabel)}"
                                             data-type="${isSubs ? 'sub' : 'cert'}"
                                             title="Invia Mail di Sollecito">
-                                        <i data-lucide="mail" class="w-4 h-4"></i>
+                                        <i data-lucide="mail" class="w-3.5 h-3.5 text-accent"></i>
+                                        <span class="hidden sm:inline">Sollecita</span>
                                     </button>
                                 </div>
                             `);
@@ -357,11 +467,25 @@
                     },
                     error: function() {
                         $('#expiring-modal-list').html(
-                            '<p class="px-6 py-8 text-sm text-danger text-center">Errore durante il caricamento</p>'
+                            '<p class="px-6 py-10 text-xs text-danger text-center">Errore durante il caricamento</p>'
                         );
                     }
                 });
             }
+
+            $('#expiring-modal-search').on('input', function() {
+                const q = $(this).val().trim().toLowerCase();
+                $('.expiring-modal-row').each(function() {
+                    const name = $(this).data('search-name') || '';
+                    $(this).toggle(!q || name.includes(q));
+                });
+            });
+
+            $(document).on('keydown', function(e) {
+                if (e.key === 'Escape' && !$('#expiring-detail-modal').hasClass('hidden')) {
+                    closeExpiringModal();
+                }
+            });
 
             function closeExpiringModal() {
                 $('#expiring-detail-modal').addClass('hidden');
@@ -468,27 +592,93 @@
                 });
             }
 
-            function renderTrend(items) {
-                const container = $('#analytics-trend').empty();
-                const maxValue = Math.max(1, ...items.map(item => Number(item.revenue || 0)));
-                const monthNames = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+            let revenueChart = null;
+            let paymentsDoughnut = null;
 
-                items.forEach(function(item) {
-                    const revenue = Number(item.revenue || 0);
-                    const height = Math.max(4, Math.round((revenue / maxValue) * 150));
+            function cssAccentRgb() {
+                const raw = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim();
+                return raw ? raw.replace(/\s+/g, ', ') : '99, 102, 241';
+            }
+
+            function renderTrend(items) {
+                const canvas = document.getElementById('revenue-chart-canvas');
+                if (!canvas || typeof Chart === 'undefined') return;
+
+                const monthNames = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+                const labels = (items || []).map(item => {
                     const monthNumber = Number(String(item.month).split('-')[1] || 1);
-                    container.append(`
-                        <div class="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-2" title="${formatEuro(revenue)}">
-                            <span class="text-xs text-foreground-muted hidden sm:block tabular-nums">${formatEuro(revenue)}</span>
-                            <div class="w-full max-w-12 rounded-t bg-accent/80 transition-[height,background-color] duration-300 ease-out" style="height:${height}px"></div>
-                            <span class="text-xs text-foreground-subtle">${monthNames[monthNumber - 1]}</span>
-                        </div>
-                    `);
+                    return monthNames[monthNumber - 1] || item.month;
+                });
+                const values = (items || []).map(item => Number(item.revenue || 0));
+                const accentRgb = cssAccentRgb();
+                const ctx = canvas.getContext('2d');
+                const grad = ctx.createLinearGradient(0, 0, 0, 220);
+                grad.addColorStop(0, `rgba(${accentRgb}, 0.32)`);
+                grad.addColorStop(1, `rgba(${accentRgb}, 0.0)`);
+
+                if (revenueChart) revenueChart.destroy();
+                revenueChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'Entrate',
+                            data: values,
+                            borderColor: `rgb(${accentRgb})`,
+                            backgroundColor: grad,
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.35,
+                            pointRadius: 3.5,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: `rgb(${accentRgb})`,
+                            pointBorderColor: '#141720',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#141720',
+                                titleColor: '#f4f4f8',
+                                bodyColor: '#f4f4f8',
+                                borderColor: 'rgba(255,255,255,0.12)',
+                                borderWidth: 1,
+                                padding: 10,
+                                callbacks: {
+                                    label: ctx => ' ' + formatEuro(ctx.parsed.y)
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#9ca3af', font: { size: 11 } }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                border: { display: false },
+                                grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                                ticks: {
+                                    color: '#9ca3af',
+                                    font: { size: 11 },
+                                    callback: val => val >= 1000 ? '€ ' + (val / 1000).toFixed(1) + 'k' : '€ ' + val
+                                }
+                            }
+                        }
+                    }
                 });
             }
 
             function renderInsights(items) {
                 const container = $('#analytics-insights').empty();
+                if (!items || items.length === 0) {
+                    container.html('<p class="px-5 py-8 text-xs text-foreground-subtle text-center">Nessun insight rilevato per il periodo.</p>');
+                    return;
+                }
                 const styles = {
                     POSITIVE: ['bg-success', 'text-success'],
                     WARNING: ['bg-warning', 'text-warning'],
@@ -496,29 +686,130 @@
                 };
                 items.forEach(function(item) {
                     const style = styles[item.severity] || styles.INFO;
-                    const variation = item.changePercent != null ? ` <span class="${style[1]} tabular-nums">${Number(item.changePercent).toLocaleString('it-IT')}%</span>` : '';
+                    const variation = item.changePercent != null ? ` <span class="${style[1]} font-semibold tabular-nums">${Number(item.changePercent).toLocaleString('it-IT')}%</span>` : '';
                     container.append(`
-                        <div class="px-5 py-4 flex gap-3">
+                        <div class="px-5 py-3.5 flex gap-3 hover:bg-surface-hover/40 transition-colors">
                             <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${style[0]}"></span>
-                            <p class="text-sm text-foreground text-pretty">${item.message || ''}${variation}</p>
+                            <p class="text-xs sm:text-sm text-foreground text-pretty leading-relaxed">${item.message || ''}${variation}</p>
                         </div>
                     `);
                 });
             }
 
             function renderPaymentMethods(percentages) {
-                const labels = { CASH: 'Contanti', CARD: 'Carta', TRANSFER: 'Bonifico', VOUCHER: 'Voucher' };
+                const labels = {
+                    CASH: { label: 'Contanti', dot: 'bg-emerald-500', hex: '#10b981' },
+                    CARD: { label: 'Carta', dot: 'bg-accent', hex: `rgb(${cssAccentRgb()})` },
+                    TRANSFER: { label: 'Bonifico', dot: 'bg-sky-400', hex: '#38bdf8' },
+                    VOUCHER: { label: 'Voucher', dot: 'bg-amber-400', hex: '#fbbf24' }
+                };
                 const container = $('#analytics-payment-methods').empty();
+                const chartLabels = [];
+                const chartValues = [];
+                const chartColors = [];
+                let topValue = 0;
+
                 Object.keys(labels).forEach(function(method) {
                     const value = Number(percentages[method] || 0);
+                    if (value > topValue) topValue = value;
+                    const meta = labels[method];
+                    chartLabels.push(meta.label);
+                    chartValues.push(value);
+                    chartColors.push(meta.hex);
                     container.append(`
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="text-foreground-muted">${labels[method]}</span><strong class="tabular-nums">${value.toLocaleString('it-IT')}%</strong>
-                            </div>
-                            <div class="h-1.5 rounded bg-surface-hover overflow-hidden"><div class="h-full bg-accent rounded transition-[width] duration-300 ease-out" style="width:${Math.min(100, value)}%"></div></div>
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-background-secondary/60 border border-surface-border/60 text-xs">
+                            <span class="flex items-center gap-2 text-foreground-muted truncate">
+                                <span class="size-2 rounded-full ${meta.dot} shrink-0"></span>
+                                <span class="truncate">${meta.label}</span>
+                            </span>
+                            <strong class="tabular-nums text-foreground shrink-0">${value.toLocaleString('it-IT')}%</strong>
                         </div>
                     `);
+                });
+
+                $('#payments-dominant-pct').text(topValue > 0 ? topValue.toLocaleString('it-IT') + '%' : '0%');
+
+                const canvas = document.getElementById('payments-doughnut-canvas');
+                if (canvas && typeof Chart !== 'undefined') {
+                    const total = chartValues.reduce((a, b) => a + b, 0);
+                    if (paymentsDoughnut) paymentsDoughnut.destroy();
+                    paymentsDoughnut = new Chart(canvas.getContext('2d'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: chartLabels,
+                            datasets: [{
+                                data: total > 0 ? chartValues : [1],
+                                backgroundColor: total > 0 ? chartColors : ['rgba(148,163,184,0.2)'],
+                                borderWidth: 0,
+                                hoverOffset: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '72%',
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    enabled: total > 0,
+                                    backgroundColor: '#141720',
+                                    titleColor: '#f4f4f8',
+                                    bodyColor: '#f4f4f8',
+                                    borderColor: 'rgba(255,255,255,0.12)',
+                                    borderWidth: 1,
+                                    padding: 8,
+                                    callbacks: {
+                                        label: ctx => ' ' + ctx.label + ': ' + Number(ctx.parsed).toLocaleString('it-IT') + '%'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            function loadLiveAccessesFeed() {
+                $.ajax({
+                    url: '/api/accesses/stats',
+                    type: 'GET',
+                    success: function(stats) {
+                        if (stats && stats.usersPresent != null) {
+                            $('#stat-present-pill').text(stats.usersPresent + ' presenti').removeClass('hidden');
+                        }
+                        const feed = $('#dashboard-live-accesses').empty();
+                        const recent = (stats && stats.recentAccesses) ? stats.recentAccesses.slice(0, 8) : [];
+                        if (recent.length === 0) {
+                            feed.html('<p class="p-6 text-xs text-foreground-subtle text-center">Nessun transito recente</p>');
+                            return;
+                        }
+                        const esc = typeof gfEscapeHtml === 'function' ? gfEscapeHtml : (s => String(s || ''));
+                        recent.forEach(function(acc) {
+                            const time = acc.accessTime ? new Date(acc.accessTime).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '--:--';
+                            const dotClass = acc.granted ? 'bg-emerald-500' : 'bg-rose-500';
+                            const statusText = acc.granted ? 'OK' : 'Negato';
+                            const statusClass = acc.granted ? 'text-emerald-400' : 'text-rose-400';
+                            const name = esc(acc.userFullName || 'Sconosciuto');
+                            const row = acc.userId
+                                ? `<a href="/clients/${encodeURIComponent(acc.userId)}" class="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-hover/50 transition-colors">`
+                                : `<div class="px-4 py-2.5 flex items-center justify-between gap-3">`;
+                            const closeTag = acc.userId ? '</a>' : '</div>';
+                            feed.append(`
+                                ${row}
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <span class="size-2 rounded-full ${dotClass} shrink-0"></span>
+                                        <span class="text-xs font-medium text-foreground truncate">${name}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2.5 shrink-0 text-[11px] tabular-nums">
+                                        <span class="${statusClass} font-semibold">${statusText}</span>
+                                        <span class="font-mono text-foreground-subtle">${time}</span>
+                                    </div>
+                                ${closeTag}
+                            `);
+                        });
+                    },
+                    error: function() {
+                        $('#dashboard-live-accesses').html('<p class="p-6 text-xs text-foreground-subtle text-center">Feed accessi non disponibile</p>');
+                    }
                 });
             }
 
@@ -568,12 +859,14 @@
             window.GymFlowRefreshDashboard = function() {
                 loadDashboardSummary();
                 loadAnalytics();
+                loadLiveAccessesFeed();
             };
             window.GymFlowRefreshExpirationTemplates = loadExpirationTemplates;
 
             loadExpirationTemplates();
             loadDashboardSummary();
             loadAnalytics();
+            loadLiveAccessesFeed();
         });
     </script>
 

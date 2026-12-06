@@ -1,7 +1,6 @@
 package com.gymflow.app.access.controller;
 
 
-import com.gymflow.app.access.entity.Access;
 import com.gymflow.app.access.dto.AccessResponse;
 import com.gymflow.app.access.service.AccessService;
 import lombok.RequiredArgsConstructor;
@@ -27,13 +26,13 @@ public class AccessController {
     public ResponseEntity<Page<AccessResponse>> list(
         @PageableDefault(size = 50) Pageable pageable
     ) {
-        return ResponseEntity.ok(accessService.list(pageable).map(AccessResponse::from));
+        return ResponseEntity.ok(accessService.list(pageable));
     }
 
     @GetMapping("/user/{userId}")
     @PreAuthorize("hasAuthority('ACCESS_READ')")
     public ResponseEntity<List<AccessResponse>> listByUser(@PathVariable UUID userId) {
-        return ResponseEntity.ok(accessService.listByUser(userId).stream().map(AccessResponse::from).toList());
+        return ResponseEntity.ok(accessService.listByUser(userId));
     }
 
     @GetMapping("/stats")
