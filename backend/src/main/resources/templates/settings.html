@@ -1418,7 +1418,7 @@
                         $('#pin-enabled').prop('checked', pinEnabled);
                         $('#pin-inputs-container').toggleClass('hidden', !pinEnabled);
                         $('#pin-code').val('');
-                        if (data.pinCode) {
+                        if (data.hasPin || data.pinCode) {
                             $('#pin-saved-badge').removeClass('hidden');
                             $('#pin-code').attr('placeholder', '••••');
                             $('#pin-hint').text('PIN configurato. Lascia vuoto per mantenerlo invariato, o inserisci un nuovo PIN a 4 cifre.');

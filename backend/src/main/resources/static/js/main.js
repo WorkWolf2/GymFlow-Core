@@ -269,7 +269,8 @@ function setupPinProtection() {
         url: '/api/gym/settings',
         type: 'GET',
         success: function(settings) {
-            if (!settings || !settings.pinEnabled || !settings.pinCode) {
+            const hasPin = Boolean(settings && (settings.hasPin || settings.pinCode));
+            if (!settings || !settings.pinEnabled || !hasPin) {
                 // PIN non abilitato o non configurato
                 mainContent.css('visibility', 'visible');
                 return;
