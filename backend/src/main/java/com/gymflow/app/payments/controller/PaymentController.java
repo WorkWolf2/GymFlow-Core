@@ -40,6 +40,7 @@ public class PaymentController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PAYMENT_READ')")
+    @Transactional(readOnly = true)
     public ResponseEntity<Page<PaymentResponse>> list(
         @PageableDefault(size = 20) Pageable pageable
     ) {
@@ -48,6 +49,7 @@ public class PaymentController {
 
     @GetMapping("/range")
     @PreAuthorize("hasAuthority('PAYMENT_READ')")
+    @Transactional(readOnly = true)
     public ResponseEntity<List<PaymentResponse>> listByRange(
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
@@ -58,6 +60,7 @@ public class PaymentController {
 
     @GetMapping("/user/{userId}")
     @PreAuthorize("hasAuthority('PAYMENT_READ')")
+    @Transactional(readOnly = true)
     public ResponseEntity<List<PaymentResponse>> listByUser(@PathVariable UUID userId) {
         return ResponseEntity.ok(paymentService.listByUser(userId).stream().map(PaymentResponse::from).toList());
     }

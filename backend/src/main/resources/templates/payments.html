@@ -480,6 +480,12 @@
                                 `);
                             });
                             if (window.lucide) lucide.createIcons();
+                        },
+                        error: function() {
+                            $('#payments-list').html('<p class="px-5 py-8 text-center text-sm text-danger">Errore nel caricamento dei movimenti.</p>');
+                            $('#total-income').text(formatEuro(0));
+                            $('#total-expense').text(formatEuro(0));
+                            $('#filtered-total').text(formatEuro(0));
                         }
                     });
                 }

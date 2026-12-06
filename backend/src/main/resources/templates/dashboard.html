@@ -136,16 +136,38 @@
 
     <!-- Popup elenco scadenze -->
     <div id="expiring-detail-modal" class="modal-overlay hidden">
-        <div class="modal-panel max-w-md shadow-card-elevated">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-surface-border">
-                <h2 id="expiring-modal-title" class="text-lg font-semibold text-foreground">In scadenza</h2>
+        <div class="modal-panel max-w-lg shadow-card-elevated">
+            <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-surface-border bg-surface-subtle/60">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="expiring-modal-icon-wrap" class="size-9 rounded-xl bg-warning/10 border border-warning/25 text-warning flex items-center justify-center shrink-0">
+                        <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 id="expiring-modal-title" class="font-display text-base font-bold text-foreground truncate">In scadenza</h2>
+                            <span id="expiring-modal-count" class="badge-muted !text-[10px] hidden">0</span>
+                        </div>
+                        <p id="expiring-modal-subtitle" class="text-[11px] text-foreground-muted">Elenco scadenze imminenti</p>
+                    </div>
+                </div>
                 <button type="button" id="close-expiring-modal"
-                    class="close-expiring-modal icon-button">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                    class="close-expiring-modal icon-button size-9 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div id="expiring-modal-list" class="max-h-80 overflow-y-auto divide-y divide-surface-border">
-                <p class="px-6 py-8 text-sm text-foreground-subtle text-center">Caricamento...</p>
+            <div class="px-5 py-2.5 border-b border-surface-border/70 bg-background-secondary/40">
+                <div class="relative">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-foreground-subtle absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="expiring-modal-search" placeholder="Filtra per nome..."
+                           class="input !min-h-8 !h-8 !pl-8 !text-xs" />
+                </div>
+            </div>
+            <div id="expiring-modal-list" class="max-h-96 overflow-y-auto divide-y divide-surface-border">
+                <div class="p-4 space-y-2.5">
+                    <div class="skeleton h-12 w-full"></div>
+                    <div class="skeleton h-12 w-full"></div>
+                    <div class="skeleton h-12 w-full"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -223,14 +245,18 @@
                 <span class="stat-label">Metodi di pagamento</span>
                 <i data-lucide="credit-card" class="w-4 h-4 text-emerald-400"></i>
             </div>
-            <div class="flex items-center gap-4">
-                <div class="relative size-28 shrink-0">
+            <div class="flex items-center gap-5 my-auto">
+                <div class="relative size-32 shrink-0">
                     <canvas id="payments-doughnut-canvas"></canvas>
+                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span class="text-[9px] font-bold uppercase tracking-wider text-foreground-subtle">Top</span>
+                        <span id="payments-dominant-pct" class="font-display text-sm font-bold text-foreground tabular-nums">-</span>
+                    </div>
                 </div>
-                <div id="analytics-payment-methods" class="flex-1 space-y-2.5 min-w-0">
-                    <div class="skeleton h-3 w-full"></div>
-                    <div class="skeleton h-3 w-5/6"></div>
-                    <div class="skeleton h-3 w-4/6"></div>
+                <div id="analytics-payment-methods" class="flex-1 space-y-2 min-w-0">
+                    <div class="skeleton h-6 w-full"></div>
+                    <div class="skeleton h-6 w-full"></div>
+                    <div class="skeleton h-6 w-full"></div>
                 </div>
             </div>
         </div>
@@ -350,11 +376,28 @@
                 const title = isSubs
                     ? 'Abbonamenti in scadenza'
                     : 'Certificati in scadenza';
+                const subtitle = isSubs
+                    ? 'Scadenza entro 7 giorni · Clicca per aprire o inviare sollecito'
+                    : 'Scadenza entro 30 giorni · Clicca per aprire o inviare promemoria';
 
                 $('#expiring-modal-title').text(title);
-                $('#expiring-modal-list').html(
-                    '<p class="px-6 py-8 text-sm text-foreground-subtle text-center">Caricamento...</p>'
-                );
+                $('#expiring-modal-subtitle').text(subtitle);
+                $('#expiring-modal-count').addClass('hidden').text('0');
+                $('#expiring-modal-search').val('');
+
+                const iconWrap = $('#expiring-modal-icon-wrap');
+                iconWrap
+                    .toggleClass('bg-warning/10 border-warning/25 text-warning', isSubs)
+                    .toggleClass('bg-danger/10 border-danger/25 text-danger', !isSubs)
+                    .html(`<i data-lucide="${isSubs ? 'calendar-clock' : 'file-badge-2'}" class="w-4 h-4"></i>`);
+
+                $('#expiring-modal-list').html(`
+                    <div class="p-4 space-y-2.5">
+                        <div class="skeleton h-12 w-full"></div>
+                        <div class="skeleton h-12 w-full"></div>
+                        <div class="skeleton h-12 w-full"></div>
+                    </div>
+                `);
                 $('#expiring-detail-modal').removeClass('hidden');
                 if (window.lucide) lucide.createIcons();
 
@@ -367,33 +410,55 @@
 
                         if (!items || items.length === 0) {
                             list.html(
-                                '<p class="px-6 py-8 text-sm text-foreground-subtle text-center">Nessun elemento in scadenza</p>'
+                                '<p class="px-6 py-10 text-xs text-foreground-subtle text-center">Nessun elemento in scadenza</p>'
                             );
                             return;
                         }
+
+                        $('#expiring-modal-count').text(items.length).removeClass('hidden');
+                        const esc = typeof gfEscapeHtml === 'function' ? gfEscapeHtml : (s => String(s || ''));
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
 
                         items.forEach(function(item) {
                             const dateLabel = window.formatDate
                                 ? formatDate(item.expiryDate)
                                 : item.expiryDate;
+                            const expDate = item.expiryDate ? new Date(item.expiryDate + 'T00:00:00') : null;
+                            const diffDays = expDate ? Math.round((expDate - today) / 86400000) : null;
+                            let urgencyBadge = `<span class="badge-muted !text-[10px]">${esc(dateLabel)}</span>`;
+                            if (diffDays != null) {
+                                if (diffDays <= 0) urgencyBadge = `<span class="badge-danger !text-[10px]">Scade oggi</span>`;
+                                else if (diffDays <= 3) urgencyBadge = `<span class="badge-danger !text-[10px]">Tra ${diffDays} gg</span>`;
+                                else urgencyBadge = `<span class="badge-warning !text-[10px]">Tra ${diffDays} gg</span>`;
+                            }
+
+                            const name = item.userFullName || 'Cliente';
+                            const initials = name.split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase();
                             const detail = item.detail
-                                ? `<p class="text-xs text-foreground-muted">${item.detail}</p>`
+                                ? `<span class="text-[11px] text-foreground-muted truncate">${esc(item.detail)}</span>`
                                 : '';
 
                             list.append(`
-                                <div class="flex items-center justify-between px-6 py-3 hover:bg-surface-hover transition-colors">
-                                    <a href="/clients/${item.userId}" class="flex-1 min-w-0 pr-4">
-                                        <p class="text-sm font-medium text-foreground">${item.userFullName}</p>
-                                        ${detail}
-                                        <p class="text-xs text-foreground-subtle mt-0.5">Scade il ${dateLabel}</p>
+                                <div class="expiring-modal-row flex items-center justify-between gap-3 px-5 py-3 hover:bg-surface-hover/50 transition-colors" data-search-name="${esc(name.toLowerCase())}">
+                                    <a href="/clients/${encodeURIComponent(item.userId)}" class="flex items-center gap-3 flex-1 min-w-0 group">
+                                        <span class="size-9 rounded-lg bg-accent/10 border border-accent/20 text-accent text-xs font-bold flex items-center justify-center shrink-0">${esc(initials || '?')}</span>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block text-xs sm:text-sm font-semibold text-foreground group-hover:text-accent transition-colors truncate">${esc(name)}</span>
+                                            <span class="flex items-center gap-2 mt-0.5 flex-wrap">
+                                                ${urgencyBadge}
+                                                ${detail}
+                                            </span>
+                                        </span>
                                     </a>
-                                    <button class="send-expire-mail-btn icon-button text-accent hover:text-accent-hover shrink-0" 
-                                            data-id="${item.userId}" 
-                                            data-name="${item.userFullName}" 
-                                            data-date="${dateLabel}"
+                                    <button class="send-expire-mail-btn btn-secondary !min-h-8 !px-2.5 !py-1 !text-xs shrink-0"
+                                            data-id="${esc(item.userId)}"
+                                            data-name="${esc(name)}"
+                                            data-date="${esc(dateLabel)}"
                                             data-type="${isSubs ? 'sub' : 'cert'}"
                                             title="Invia Mail di Sollecito">
-                                        <i data-lucide="mail" class="w-4 h-4"></i>
+                                        <i data-lucide="mail" class="w-3.5 h-3.5 text-accent"></i>
+                                        <span class="hidden sm:inline">Sollecita</span>
                                     </button>
                                 </div>
                             `);
@@ -402,11 +467,25 @@
                     },
                     error: function() {
                         $('#expiring-modal-list').html(
-                            '<p class="px-6 py-8 text-sm text-danger text-center">Errore durante il caricamento</p>'
+                            '<p class="px-6 py-10 text-xs text-danger text-center">Errore durante il caricamento</p>'
                         );
                     }
                 });
             }
+
+            $('#expiring-modal-search').on('input', function() {
+                const q = $(this).val().trim().toLowerCase();
+                $('.expiring-modal-row').each(function() {
+                    const name = $(this).data('search-name') || '';
+                    $(this).toggle(!q || name.includes(q));
+                });
+            });
+
+            $(document).on('keydown', function(e) {
+                if (e.key === 'Escape' && !$('#expiring-detail-modal').hasClass('hidden')) {
+                    closeExpiringModal();
+                }
+            });
 
             function closeExpiringModal() {
                 $('#expiring-detail-modal').addClass('hidden');
@@ -628,15 +707,17 @@
                 const chartLabels = [];
                 const chartValues = [];
                 const chartColors = [];
+                let topValue = 0;
 
                 Object.keys(labels).forEach(function(method) {
                     const value = Number(percentages[method] || 0);
+                    if (value > topValue) topValue = value;
                     const meta = labels[method];
                     chartLabels.push(meta.label);
                     chartValues.push(value);
                     chartColors.push(meta.hex);
                     container.append(`
-                        <div class="flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-background-secondary/60 border border-surface-border/60 text-xs">
                             <span class="flex items-center gap-2 text-foreground-muted truncate">
                                 <span class="size-2 rounded-full ${meta.dot} shrink-0"></span>
                                 <span class="truncate">${meta.label}</span>
@@ -645,6 +726,8 @@
                         </div>
                     `);
                 });
+
+                $('#payments-dominant-pct').text(topValue > 0 ? topValue.toLocaleString('it-IT') + '%' : '0%');
 
                 const canvas = document.getElementById('payments-doughnut-canvas');
                 if (canvas && typeof Chart !== 'undefined') {
@@ -657,7 +740,8 @@
                             datasets: [{
                                 data: total > 0 ? chartValues : [1],
                                 backgroundColor: total > 0 ? chartColors : ['rgba(148,163,184,0.2)'],
-                                borderWidth: 0
+                                borderWidth: 0,
+                                hoverOffset: 4
                             }]
                         },
                         options: {
@@ -666,7 +750,18 @@
                             cutout: '72%',
                             plugins: {
                                 legend: { display: false },
-                                tooltip: { enabled: total > 0 }
+                                tooltip: {
+                                    enabled: total > 0,
+                                    backgroundColor: '#141720',
+                                    titleColor: '#f4f4f8',
+                                    bodyColor: '#f4f4f8',
+                                    borderColor: 'rgba(255,255,255,0.12)',
+                                    borderWidth: 1,
+                                    padding: 8,
+                                    callbacks: {
+                                        label: ctx => ' ' + ctx.label + ': ' + Number(ctx.parsed).toLocaleString('it-IT') + '%'
+                                    }
+                                }
                             }
                         }
                     });

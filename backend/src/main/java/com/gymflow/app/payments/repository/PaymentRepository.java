@@ -5,6 +5,7 @@ import com.gymflow.app.payments.entity.Payment;
 import com.gymflow.app.payments.entity.PaymentMethod;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,10 +22,12 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     Optional<Payment> findByIdAndGymIdAndDeletedAtIsNull(UUID id, UUID gymId);
 
+    @EntityGraph(attributePaths = {"user"})
     Page<Payment> findByGymIdAndDeletedAtIsNullOrderByPaymentDateDesc(UUID gymId, Pageable pageable);
 
     @Query("""
         SELECT p FROM Payment p
+        LEFT JOIN FETCH p.user
         WHERE p.gym.id = :gymId
           AND p.deletedAt IS NULL
           AND p.paymentDate BETWEEN :from AND :to
@@ -36,6 +39,7 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     List<Payment> findByUserIdAndDeletedAtIsNullOrderByPaymentDateDesc(UUID userId);
 
+    @EntityGraph(attributePaths = {"user"})
     List<Payment> findByUserIdAndGymIdAndDeletedAtIsNullOrderByPaymentDateDesc(UUID userId, UUID gymId);
 
     List<Payment> findBySubscriptionIdAndDeletedAtIsNull(UUID subscriptionId);
