@@ -1638,6 +1638,10 @@
                                 success: function (accesses) {
                                     currentAccesses = accesses || [];
                                     renderAccessesList();
+                                },
+                                error: function () {
+                                    $('#recent-user-accesses').html('<p class="p-3 text-center text-danger">Errore nel caricamento degli ingressi</p>');
+                                    $('#access-load-more-container').addClass('hidden');
                                 }
                             });
                         }
