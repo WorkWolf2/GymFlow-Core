@@ -30,6 +30,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
@@ -118,6 +119,7 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
+    @Transactional(readOnly = true)
     public ResponseEntity<AuthResponse> refresh(
         @RequestHeader(value = "Authorization", required = false) String bearerToken,
         HttpServletRequest httpRequest,
@@ -167,6 +169,7 @@ public class AuthController {
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
     public ResponseEntity<Map<String, Object>> me(@AuthenticationPrincipal StaffUserDetails principal) {
         Gym currentGym = gymRepository != null
             ? gymRepository.findById(principal.getGymId()).orElse(null)
@@ -208,6 +211,7 @@ public class AuthController {
 
     @PostMapping("/change-password")
     @PreAuthorize("isAuthenticated()")
+    @Transactional
     public ResponseEntity<AuthResponse> changePassword(
         @AuthenticationPrincipal StaffUserDetails principal,
         @Valid @RequestBody ChangePasswordRequest request,
@@ -246,12 +250,14 @@ public class AuthController {
 
     @GetMapping("/gyms")
     @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
     public ResponseEntity<List<Map<String, Object>>> listMyGyms(@AuthenticationPrincipal StaffUserDetails principal) {
         return ResponseEntity.ok(listGymsForUser(principal.getUserId()));
     }
 
     @PostMapping("/switch-gym/{gymId}")
     @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
     public ResponseEntity<AuthResponse> switchGym(
         @AuthenticationPrincipal StaffUserDetails principal,
         @PathVariable UUID gymId,
