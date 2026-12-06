@@ -8,10 +8,15 @@
     <title th:text="${(title != null ? title + ' - ' : '') + (currentGymName != null ? currentGymName : 'GymFlow')}">GymFlow</title>
     
     <!-- Tailwind CSS -->
+    <script>
+        if (localStorage.getItem('gymflow_theme') === 'light') {
+            document.documentElement.classList.add('light');
+        }
+    </script>
     <link rel="stylesheet" th:href="@{/css/styles.css}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" th:href="@{/favicon.png}">
@@ -76,7 +81,7 @@
             <div th:replace="~{fragments/topbar :: topbar}"></div>
             
             <!-- Main Content -->
-            <main class="flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6" id="main-content" tabindex="-1">
+            <main class="flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6 ambient-canvas" id="main-content" tabindex="-1">
                 <th:block th:replace="${content}"></th:block>
             </main>
         </div>
@@ -116,6 +121,29 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Global Command Palette (Ctrl+K) -->
+    <div id="command-palette-modal" class="hidden fixed inset-0 z-[99998] bg-background/80 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4" role="dialog" aria-modal="true" aria-label="Ricerca rapida">
+        <div id="command-palette-panel" class="w-full max-w-xl overflow-hidden rounded-xl border border-white/[0.1] bg-surface shadow-card-elevated animate-slide-up">
+            <div class="flex items-center gap-3 border-b border-surface-border px-4 py-3">
+                <i data-lucide="search" class="w-4 h-4 text-accent shrink-0"></i>
+                <input type="text" id="command-palette-input" autocomplete="off" spellcheck="false"
+                       placeholder="Cerca cliente per nome, codice o vai a una sezione..."
+                       class="w-full bg-transparent text-sm text-foreground placeholder:text-foreground-subtle focus:outline-none" />
+                <kbd class="kbd shrink-0">ESC</kbd>
+            </div>
+            <div id="command-palette-results" class="max-h-[55vh] overflow-y-auto p-2 space-y-1">
+                <!-- Populated dynamically by main.js -->
+            </div>
+            <div class="flex items-center justify-between border-t border-surface-border bg-background-secondary/60 px-4 py-2 text-[11px] text-foreground-subtle">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center gap-1"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> naviga</span>
+                    <span class="inline-flex items-center gap-1"><kbd class="kbd">↵</kbd> apri</span>
+                </div>
+                <span>GymFlow Quick Search</span>
+            </div>
         </div>
     </div>
 

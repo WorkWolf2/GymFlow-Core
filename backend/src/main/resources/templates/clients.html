@@ -83,7 +83,7 @@
         <!-- Table Container -->
         <div class="card overflow-visible border border-surface-border rounded-xl shadow-sm stagger-item bg-surface">
             <!-- Table Sub-Header -->
-            <div class="grid grid-cols-[40px_1fr_auto] sm:grid-cols-[40px_2.2fr_1.4fr_90px] gap-3 sm:gap-5 px-6 py-3.5 border-b border-surface-border bg-surface-hover/20 text-[10px] font-bold text-foreground-subtle tracking-wider uppercase select-none rounded-t-xl">
+            <div class="grid grid-cols-[40px_1fr_auto] sm:grid-cols-[40px_2.2fr_1.4fr_116px] gap-3 sm:gap-5 px-6 py-3.5 border-b border-surface-border bg-surface-subtle/80 text-[10px] font-bold text-foreground-subtle tracking-wider uppercase select-none rounded-t-xl">
                 <div class="w-10 shrink-0"></div>
                 <div class="flex items-center gap-1">
                     Cliente &amp; Info
@@ -146,6 +146,26 @@
             </div>
         </div>
 
+        <!-- Slide-over Quick Preview Drawer -->
+        <div id="client-quick-drawer" class="hidden fixed inset-0 z-50 bg-background/70 backdrop-blur-sm flex justify-end" role="dialog" aria-modal="true" aria-label="Anteprima cliente">
+            <div class="w-full max-w-md h-full bg-surface border-l border-white/[0.08] shadow-card-elevated flex flex-col animate-slide-in">
+                <div class="flex items-center justify-between px-6 py-4 border-b border-surface-border bg-background-secondary/60">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div id="drawer-avatar" class="size-10 rounded-xl bg-accent/15 border border-accent/30 text-accent font-bold text-sm flex items-center justify-center shrink-0">?</div>
+                        <div class="min-w-0">
+                            <h2 id="drawer-name" class="text-base font-bold text-foreground truncate">Cliente</h2>
+                            <p id="drawer-code" class="text-xs font-mono text-foreground-subtle truncate"></p>
+                        </div>
+                    </div>
+                    <button type="button" id="close-client-drawer" class="icon-button size-9 rounded-lg" aria-label="Chiudi anteprima">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div id="drawer-body" class="flex-1 overflow-y-auto p-6 space-y-5"></div>
+                <div id="drawer-footer" class="p-4 border-t border-surface-border bg-background-secondary/60 flex items-center gap-2"></div>
+            </div>
+        </div>
+
         <script>
             $(document).ready(function() {
                 const skeletonHtml = $('#loading-skeleton')[0] ? $('#loading-skeleton')[0].outerHTML : '';
@@ -155,6 +175,7 @@
                 let totalPages = 0;
                 let currentRequest = null;
                 let isLoading = false;
+                const usersById = new Map();
 
                 function loadPackageFilterOptions() {
                     $.ajax({
@@ -203,6 +224,8 @@
                                 : (data.page && data.page.totalPages != null ? data.page.totalPages : (totalElements > 0 ? Math.ceil(totalElements / 10) : 0));
 
                             const users = data.content || [];
+                            usersById.clear();
+                            users.forEach(u => usersById.set(String(u.id), u));
 
                             $('#total-clients-text').html(`
                                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -350,8 +373,11 @@
                                             </div>
  
                                             <!-- Action Column -->
-                                            <div class="flex items-center gap-1.5 justify-end">
-                                                <a href="/clients/${user.id}" class="p-2 rounded-lg text-foreground-muted hover:text-accent hover:bg-accent/10 transition-all" title="Apri scheda cliente">
+                                            <div class="flex items-center gap-1 justify-end">
+                                                <button type="button" class="quick-preview-btn p-2 rounded-lg text-foreground-muted hover:text-accent hover:bg-accent/10 transition-all" data-id="${user.id}" title="Anteprima rapida">
+                                                    <i data-lucide="panel-right" class="w-4 h-4"></i>
+                                                </button>
+                                                <a href="/clients/${user.id}" class="p-2 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-active transition-all" title="Apri scheda cliente">
                                                     <i data-lucide="eye" class="w-4 h-4"></i>
                                                 </a>
                                                 <div class="relative dropdown-container">
@@ -565,6 +591,87 @@
                             }
                         });
                     });
+                });
+
+                // Quick-Preview Drawer
+                function openClientDrawer(user) {
+                    if (!user) return;
+                    const esc = typeof gfEscapeHtml === 'function' ? gfEscapeHtml : (s => String(s || ''));
+                    const initials = (user.fullName || 'C').split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase();
+                    $('#drawer-avatar').text(initials || '?');
+                    $('#drawer-name').text(user.fullName || 'Cliente');
+                    $('#drawer-code').text(user.clientCode ? `#${user.clientCode}` : 'Nessun codice');
+
+                    const pkgHtml = (user.activePackages && user.activePackages.length)
+                        ? user.activePackages.map(p => `
+                            <div class="flex items-center justify-between px-3 py-2 rounded-lg border border-surface-border bg-background-secondary">
+                                <span class="text-xs font-medium text-foreground">${esc(p.name)}</span>
+                                <span class="text-xs font-mono text-accent">${p.remainingEntries != null ? esc(p.remainingEntries + (p.totalEntries ? '/' + p.totalEntries : '') + ' ingr.') : 'Attivo'}</span>
+                            </div>`).join('')
+                        : '<p class="text-xs text-foreground-subtle">Nessun pacchetto attivo</p>';
+
+                    $('#drawer-body').html(`
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="p-3 rounded-xl border border-surface-border bg-background-secondary/70">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-foreground-subtle">Ultimo ingresso</p>
+                                <p class="text-sm font-semibold text-foreground mt-1">${esc(user.timeAgoText || 'Mai venuto')}</p>
+                            </div>
+                            <div class="p-3 rounded-xl border border-surface-border bg-background-secondary/70">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-foreground-subtle">Tag NFC</p>
+                                <p class="text-xs font-mono text-foreground mt-1 truncate">${esc(user.nfcTagUid || 'Non associato')}</p>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-foreground-subtle">Contatti</p>
+                            <div class="p-3.5 rounded-xl border border-surface-border bg-background-secondary/50 space-y-2 text-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-foreground-muted">Email</span>
+                                    <span class="text-foreground font-medium truncate">${esc(user.email || '-')}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-foreground-muted">Telefono</span>
+                                    <span class="text-foreground font-mono">${esc(user.phone || '-')}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-foreground-subtle">Pacchetti &amp; Ingressi</p>
+                            <div class="space-y-2">${pkgHtml}</div>
+                        </div>
+                    `);
+
+                    $('#drawer-footer').html(`
+                        <a href="/payments" class="btn-secondary flex-1 text-xs">
+                            <i data-lucide="credit-card" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Cassa</span>
+                        </a>
+                        <a href="/clients/${encodeURIComponent(user.id)}" class="btn-primary flex-1 text-xs">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>Apri Scheda</span>
+                        </a>
+                    `);
+
+                    $('#client-quick-drawer').removeClass('hidden');
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                $(document).on('click', '.quick-preview-btn', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const id = String($(this).data('id'));
+                    openClientDrawer(usersById.get(id));
+                });
+
+                $('#close-client-drawer').on('click', function() {
+                    $('#client-quick-drawer').addClass('hidden');
+                });
+                $('#client-quick-drawer').on('click', function(e) {
+                    if (e.target === this) $(this).addClass('hidden');
+                });
+                $(document).on('keydown', function(e) {
+                    if (e.key === 'Escape' && !$('#client-quick-drawer').hasClass('hidden')) {
+                        $('#client-quick-drawer').addClass('hidden');
+                    }
                 });
             });
         </script>

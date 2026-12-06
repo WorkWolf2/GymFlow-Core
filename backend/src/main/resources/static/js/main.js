@@ -359,13 +359,17 @@ function setupNfcRealtime() {
 
     if (typeof SockJS === 'undefined' || typeof StompJs === 'undefined') {
         console.warn('SockJS/STOMP non disponibili');
+        updateWsStatusBadge('offline');
         return;
     }
 
     const gymId = currentGymId();
     if (!gymId) {
+        updateWsStatusBadge('offline');
         return;
     }
+
+    updateWsStatusBadge('connecting');
 
     const client = new StompJs.Client({
         webSocketFactory: () => new SockJS('/ws'),
@@ -374,6 +378,7 @@ function setupNfcRealtime() {
     });
 
     client.onConnect = function() {
+        updateWsStatusBadge('connected');
         client.subscribe(`/topic/realtime/${gymId}`, message => {
             const event = JSON.parse(message.body);
             handleRealtimeEvent(event);
@@ -397,6 +402,14 @@ function setupNfcRealtime() {
             });
             openNfcAssignModal(event.tagUid);
         });
+    };
+
+    client.onWebSocketClose = function() {
+        updateWsStatusBadge('reconnecting');
+    };
+
+    client.onStompError = function() {
+        updateWsStatusBadge('offline');
     };
 
     client.activate();
@@ -758,6 +771,225 @@ function playNfcSound(granted) {
         console.debug('Audio NFC non disponibile', e);
     }
 }
+
+function updateWsStatusBadge(status) {
+    const dot = $('#ws-status-dot');
+    const label = $('#ws-status-label');
+    if (!dot.length || !label.length) return;
+
+    dot.removeClass('bg-emerald-500 bg-amber-400 bg-rose-500 animate-pulse');
+    if (status === 'connected') {
+        dot.addClass('bg-emerald-500');
+        label.text('Live');
+    } else if (status === 'reconnecting' || status === 'connecting') {
+        dot.addClass('bg-amber-400 animate-pulse');
+        label.text(status === 'connecting' ? 'Connessione...' : 'Riconnessione...');
+    } else {
+        dot.addClass('bg-rose-500');
+        label.text('Offline');
+    }
+}
+
+function gfEscapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function initCommandPalette() {
+    const modal = $('#command-palette-modal');
+    const input = $('#command-palette-input');
+    const results = $('#command-palette-results');
+    if (!modal.length || !input.length || !results.length) return;
+
+    const navCommands = [
+        { label: 'Dashboard', hint: 'Panoramica generale', url: '/', icon: 'layout-dashboard', perm: 'DASHBOARD_READ' },
+        { label: 'Clienti', hint: 'Elenco iscritti e tessere', url: '/clients', icon: 'users', perm: 'USER_READ' },
+        { label: 'Nuovo Cliente', hint: 'Registra un nuovo iscritto', url: '/clients/new', icon: 'user-plus', perm: 'USER_WRITE' },
+        { label: 'Accessi & Tornelli', hint: 'Log transiti e bridge NFC', url: '/accesses', icon: 'door-open', perm: 'ACCESS_READ' },
+        { label: 'Corsi', hint: 'Gestione corsi e orari', url: '/courses', icon: 'book-open', perm: 'COURSE_READ' },
+        { label: 'Prenotazioni Corsi', hint: 'Lista prenotazioni slot', url: '/reservations', icon: 'calendar', perm: 'USER_READ' },
+        { label: 'Cassa & Incassi', hint: 'Pagamenti e ricevute', url: '/payments', icon: 'credit-card', perm: 'PAYMENT_READ' },
+        { label: 'Listino Abbonamenti', hint: 'Piani e pacchetti', url: '/subscriptions', icon: 'dumbbell', perm: 'SUBSCRIPTION_READ' },
+        { label: 'Report & Statistiche', hint: 'Analisi ed export', url: '/reports', icon: 'file-chart-column', perm: 'REPORT_EXPORT' },
+        { label: 'Audit Log Attività', hint: 'Storico operazioni', url: '/activity', icon: 'history', perm: 'AUDIT_READ' },
+        { label: 'Comunicazioni Email', hint: 'Invio email ai clienti', url: '/emails', icon: 'mail', perm: 'USER_WRITE' },
+        { label: 'Impostazioni & Badge', hint: 'Configurazione palestra', url: '/settings', icon: 'settings', perm: 'SETTINGS_WRITE' }
+    ];
+
+    let activeIndex = 0;
+    let searchTimer = null;
+    let activeAjax = null;
+
+    function allowedNavCommands() {
+        const role = localStorage.getItem('user_role') || '';
+        let perms = [];
+        try { perms = JSON.parse(localStorage.getItem('user_permissions') || '[]'); } catch (e) {}
+        const isAdmin = role === 'ADMIN' || perms.includes('ROLE_ADMIN');
+        return navCommands.filter(c => isAdmin || !c.perm || perms.includes(c.perm));
+    }
+
+    function setActiveItem(idx) {
+        const items = results.find('.cp-item');
+        if (!items.length) {
+            activeIndex = -1;
+            return;
+        }
+        activeIndex = (idx + items.length) % items.length;
+        items.removeClass('bg-accent/15 border-accent/30 text-foreground').addClass('border-transparent text-foreground-muted');
+        const current = items.eq(activeIndex);
+        current.addClass('bg-accent/15 border-accent/30 text-foreground').removeClass('border-transparent text-foreground-muted');
+        current[0].scrollIntoView({ block: 'nearest' });
+    }
+
+    function renderResults(query, clients) {
+        const q = (query || '').trim().toLowerCase();
+        const filteredNav = allowedNavCommands().filter(c =>
+            !q || c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q)
+        ).slice(0, q ? 4 : 6);
+
+        let html = '';
+
+        if (clients && clients.length > 0) {
+            html += '<div class="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-foreground-subtle">Clienti</div>';
+            clients.forEach(u => {
+                const fullName = `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'Cliente';
+                const initials = ((u.firstName || '?')[0] + (u.lastName || '')[0]).toUpperCase();
+                const meta = [u.clientCode ? `#${u.clientCode}` : null, u.email || u.phone || null].filter(Boolean).join(' · ');
+                html += `
+                    <a href="/clients/${encodeURIComponent(u.id)}" class="cp-item flex items-center gap-3 px-3 py-2 rounded-lg border border-transparent hover:bg-surface-hover transition-colors">
+                        <span class="size-7 rounded-lg bg-accent/15 border border-accent/25 text-accent text-[11px] font-bold flex items-center justify-center shrink-0">${gfEscapeHtml(initials)}</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-xs font-semibold text-foreground truncate">${gfEscapeHtml(fullName)}</span>
+                            <span class="block text-[11px] text-foreground-subtle truncate">${gfEscapeHtml(meta || 'Apri scheda cliente')}</span>
+                        </span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-foreground-subtle shrink-0"></i>
+                    </a>`;
+            });
+        }
+
+        if (filteredNav.length > 0) {
+            html += '<div class="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-foreground-subtle">Sezioni</div>';
+            filteredNav.forEach(c => {
+                html += `
+                    <a href="${c.url}" class="cp-item flex items-center gap-3 px-3 py-2 rounded-lg border border-transparent hover:bg-surface-hover transition-colors">
+                        <span class="size-7 rounded-lg bg-surface-subtle border border-surface-border text-foreground-muted flex items-center justify-center shrink-0">
+                            <i data-lucide="${c.icon}" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-xs font-medium text-foreground truncate">${gfEscapeHtml(c.label)}</span>
+                            <span class="block text-[11px] text-foreground-subtle truncate">${gfEscapeHtml(c.hint)}</span>
+                        </span>
+                        <span class="text-[10px] font-mono text-foreground-subtle shrink-0">${gfEscapeHtml(c.url)}</span>
+                    </a>`;
+            });
+        }
+
+        if (!html) {
+            html = `<div class="py-8 text-center text-xs text-foreground-muted">Nessun risultato per "<strong>${gfEscapeHtml(query)}</strong>"</div>`;
+        }
+
+        results.html(html);
+        if (window.lucide) lucide.createIcons();
+        setActiveItem(0);
+    }
+
+    function openPalette() {
+        modal.removeClass('hidden');
+        input.val('').trigger('focus');
+        renderResults('', []);
+    }
+
+    function closePalette() {
+        modal.addClass('hidden');
+        if (activeAjax) { activeAjax.abort(); activeAjax = null; }
+        clearTimeout(searchTimer);
+    }
+
+    $('#topbar-search-trigger').on('click', openPalette);
+    modal.on('click', function(e) {
+        if (e.target === modal[0]) closePalette();
+    });
+
+    $(document).on('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (modal.hasClass('hidden')) openPalette();
+            else closePalette();
+            return;
+        }
+        if (modal.hasClass('hidden')) return;
+
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closePalette();
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActiveItem(activeIndex + 1);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActiveItem(activeIndex - 1);
+        } else if (e.key === 'Enter') {
+            const current = results.find('.cp-item').eq(activeIndex);
+            if (current.length) {
+                e.preventDefault();
+                window.location.href = current.attr('href');
+            }
+        }
+    });
+
+    input.on('input', function() {
+        const q = $(this).val().trim();
+        clearTimeout(searchTimer);
+        if (activeAjax) { activeAjax.abort(); activeAjax = null; }
+
+        if (q.length < 2) {
+            renderResults(q, []);
+            return;
+        }
+
+        renderResults(q, []);
+        searchTimer = setTimeout(() => {
+            activeAjax = $.ajax({
+                url: `/api/users?page=0&size=6&search=${encodeURIComponent(q)}`,
+                type: 'GET',
+                success: function(data) {
+                    const users = (data && data.content) ? data.content : [];
+                    renderResults(q, users);
+                }
+            });
+        }, 180);
+    });
+}
+
+function initThemeToggle() {
+    const btn = $('#theme-toggle-btn');
+    if (!btn.length) return;
+
+    function syncThemeIcons() {
+        const isLight = document.documentElement.classList.contains('light');
+        $('#theme-icon-sun').toggleClass('hidden', !isLight);
+        $('#theme-icon-moon').toggleClass('hidden', isLight);
+    }
+
+    syncThemeIcons();
+
+    btn.on('click', function() {
+        const isLight = document.documentElement.classList.toggle('light');
+        localStorage.setItem('gymflow_theme', isLight ? 'light' : 'dark');
+        syncThemeIcons();
+    });
+}
+
+$(document).ready(function() {
+    initCommandPalette();
+    initThemeToggle();
+});
+
 
 
 

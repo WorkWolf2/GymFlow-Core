@@ -8,16 +8,16 @@ module.exports = {
     extend: {
       colors: {
         background: {
-          DEFAULT: "#09090b",
-          secondary: "#0e0e11",
-          tertiary: "#141418",
+          DEFAULT: "rgb(var(--bg-rgb) / <alpha-value>)",
+          secondary: "rgb(var(--bg-secondary-rgb) / <alpha-value>)",
+          tertiary: "rgb(var(--bg-tertiary-rgb) / <alpha-value>)",
         },
         surface: {
-          DEFAULT: "#141418",
-          subtle: "#18181d",
-          hover: "#1f1f26",
-          active: "#2a2a34",
-          border: "rgba(255, 255, 255, 0.08)",
+          DEFAULT: "rgb(var(--surface-rgb) / <alpha-value>)",
+          subtle: "rgb(var(--surface-subtle-rgb) / <alpha-value>)",
+          hover: "rgb(var(--surface-hover-rgb) / <alpha-value>)",
+          active: "rgb(var(--surface-active-rgb) / <alpha-value>)",
+          border: "var(--border)",
         },
         accent: {
           DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
@@ -26,9 +26,9 @@ module.exports = {
           foreground: "#ffffff",
         },
         foreground: {
-          DEFAULT: "#f4f4f5",
-          muted: "#a1a1aa",
-          subtle: "#71717a",
+          DEFAULT: "rgb(var(--fg-rgb) / <alpha-value>)",
+          muted: "rgb(var(--fg-muted-rgb) / <alpha-value>)",
+          subtle: "rgb(var(--fg-subtle-rgb) / <alpha-value>)",
         },
         success: {
           DEFAULT: "#22c55e",
@@ -49,6 +49,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        display: ["Plus Jakarta Sans", "Inter", "-apple-system", "sans-serif"],
         mono: ["JetBrains Mono", "monospace"],
       },
       borderRadius: {
@@ -63,7 +64,8 @@ module.exports = {
         subtle: "0 1px 2px rgba(0,0,0,0.3)",
         card: "0 1px 3px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)",
         "card-hover": "0 8px 24px -4px rgba(0,0,0,0.45), 0 2px 6px -1px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.08)",
-        glow: "0 0 0 1px rgba(99, 102, 241, 0.35), 0 0 16px rgba(99, 102, 241, 0.2)",
+        "card-elevated": "0 20px 45px -12px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.08), inset 0 1px 0 rgba(255,255,255,0.06)",
+        glow: "0 0 0 1px rgb(var(--accent-rgb) / 0.35), 0 0 16px rgb(var(--accent-rgb) / 0.2)",
       },
       animation: {
         "fade-in": "fadeIn 0.15s ease-out",

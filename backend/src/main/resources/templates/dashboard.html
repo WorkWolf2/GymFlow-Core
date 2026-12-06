@@ -17,8 +17,20 @@
             <h1 class="page-title">Panoramica Generale</h1>
             <p class="page-subtitle">Dati aggiornati in tempo reale dal sistema tornelli e cassa</p>
         </div>
-        <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface border border-surface-border text-foreground-muted">
+        <div class="flex flex-wrap items-center gap-2">
+            <a th:href="@{/clients/new}" class="btn-secondary !min-h-8 !px-3 !py-1.5 !text-xs">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5 text-accent"></i>
+                <span>Nuovo Cliente</span>
+            </a>
+            <a th:href="@{/payments}" class="btn-secondary !min-h-8 !px-3 !py-1.5 !text-xs">
+                <i data-lucide="credit-card" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>Cassa</span>
+            </a>
+            <a th:href="@{/accesses}" class="btn-secondary !min-h-8 !px-3 !py-1.5 !text-xs">
+                <i data-lucide="door-open" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span>Tornelli</span>
+            </a>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-surface-border text-foreground-muted">
                 <span class="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 Sincronizzato
             </span>
@@ -36,7 +48,7 @@
                 </div>
             </div>
             <div class="mt-3">
-                <p id="stat-active-users" class="stat-value">-</p>
+                <p id="stat-active-users" class="stat-value"><span class="skeleton inline-block h-7 w-16 align-middle"></span></p>
                 <p class="text-[11px] text-foreground-subtle mt-0.5">Iscritti regolari</p>
             </div>
         </div>
@@ -50,7 +62,7 @@
                 </div>
             </div>
             <div class="mt-3">
-                <p id="stat-accesses-today" class="stat-value text-emerald-400">-</p>
+                <p id="stat-accesses-today" class="stat-value"><span class="skeleton inline-block h-7 w-16 align-middle"></span></p>
                 <p class="text-[11px] text-foreground-subtle mt-0.5">Transiti tornello validati</p>
             </div>
         </div>
@@ -64,7 +76,7 @@
                 </div>
             </div>
             <div class="mt-3">
-                <p id="stat-revenue-today" class="stat-value text-accent">-</p>
+                <p id="stat-revenue-today" class="stat-value"><span class="skeleton inline-block h-7 w-24 align-middle"></span></p>
                 <p class="text-[11px] text-foreground-subtle mt-0.5">Entrate giornaliere</p>
             </div>
         </div>
@@ -78,7 +90,7 @@
                 </div>
             </div>
             <div class="mt-3">
-                <p id="stat-expenses-today" class="stat-value text-danger">-</p>
+                <p id="stat-expenses-today" class="stat-value"><span class="skeleton inline-block h-7 w-24 align-middle"></span></p>
                 <p class="text-[11px] text-foreground-subtle mt-0.5">Spese registrate</p>
             </div>
         </div>
@@ -117,7 +129,7 @@
 
     <!-- Popup elenco scadenze -->
     <div id="expiring-detail-modal" class="modal-overlay hidden">
-        <div class="bg-surface border border-surface-border rounded shadow-card w-full max-w-md overflow-hidden animate-slide-up">
+        <div class="modal-panel max-w-md shadow-card-elevated">
             <div class="flex items-center justify-between px-6 py-4 border-b border-surface-border">
                 <h2 id="expiring-modal-title" class="text-lg font-semibold text-foreground">In scadenza</h2>
                 <button type="button" id="close-expiring-modal"
@@ -150,7 +162,7 @@
                     <span class="stat-label">Entrate lorde</span>
                     <i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i>
                 </div>
-                <p id="analytics-revenue" class="mt-2 text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight">-</p>
+                <p id="analytics-revenue" class="mt-2 text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight"><span class="skeleton inline-block h-6 w-24 align-middle"></span></p>
                 <p id="analytics-growth" class="mt-1 text-xs text-foreground-subtle tabular-nums font-medium">-</p>
             </div>
             <div class="card p-4 sm:p-5 hover:border-white/[0.12] transition-colors duration-150">
@@ -158,7 +170,7 @@
                     <span class="stat-label">Profitto netto</span>
                     <i data-lucide="wallet" class="w-4 h-4 text-accent"></i>
                 </div>
-                <p id="analytics-profit" class="mt-2 text-xl sm:text-2xl font-bold text-accent tabular-nums tracking-tight">-</p>
+                <p id="analytics-profit" class="mt-2 font-display text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight"><span class="skeleton inline-block h-6 w-24 align-middle"></span></p>
                 <p id="analytics-expenses" class="mt-1 text-xs text-foreground-subtle tabular-nums font-medium">-</p>
             </div>
             <div class="card p-4 sm:p-5 hover:border-white/[0.12] transition-colors duration-150">
@@ -166,7 +178,7 @@
                     <span class="stat-label">Clienti attivi</span>
                     <i data-lucide="user-check" class="w-4 h-4 text-sky-400"></i>
                 </div>
-                <p id="analytics-active" class="mt-2 text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight">-</p>
+                <p id="analytics-active" class="mt-2 text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight"><span class="skeleton inline-block h-6 w-14 align-middle"></span></p>
                 <p id="analytics-members-flow" class="mt-1 text-xs text-foreground-subtle tabular-nums font-medium">-</p>
             </div>
             <div class="card p-4 sm:p-5 hover:border-white/[0.12] transition-colors duration-150">
@@ -174,7 +186,7 @@
                     <span class="stat-label">Rinnovi (7 gg)</span>
                     <i data-lucide="refresh-cw" class="w-4 h-4 text-warning"></i>
                 </div>
-                <p id="analytics-renewals" class="mt-2 text-xl sm:text-2xl font-bold text-warning tabular-nums tracking-tight">-</p>
+                <p id="analytics-renewals" class="mt-2 font-display text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight"><span class="skeleton inline-block h-6 w-14 align-middle"></span></p>
                 <p id="analytics-renewal-value" class="mt-1 text-xs text-foreground-subtle tabular-nums font-medium">-</p>
             </div>
         </div>
