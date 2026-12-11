@@ -13,24 +13,23 @@ import { SubscriptionsPage } from '@features/subscriptions/SubscriptionsPage';
 import { CoursesPage } from '@features/courses/CoursesPage';
 import { PaymentsPage } from '@features/payments/PaymentsPage';
 import { AccessesPage } from '@features/access/AccessesPage';
+import { ReservationsPage } from '@features/bookings/ReservationsPage';
+import { PublicBookingPage } from '@features/bookings/PublicBookingPage';
+import { EmailsPage } from '@features/communications/EmailsPage';
+import { ReportsPage } from '@features/reports/ReportsPage';
+import { ActivityPage } from '@features/activity/ActivityPage';
+import { SettingsPage } from '@features/settings/SettingsPage';
 import { GYMFLOW_NAV_ITEMS } from './navigation';
-
-function ModulePlaceholder({ title }: { title: string }) {
-  return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-      <p className="text-sm text-muted-foreground">
-        Modulo pronto per l&apos;implementazione nelle fasi successive della roadmap.
-      </p>
-    </div>
-  );
-}
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/suspended" element={<SuspendedPage />} />
+      <Route path="/prenota" element={<PublicBookingPage />} />
+      <Route path="/prenota/:slug" element={<PublicBookingPage />} />
+      <Route path="/p/:slug/prenota" element={<PublicBookingPage />} />
+      <Route path="/booking" element={<PublicBookingPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route path="/change-password" element={<ChangePasswordPage />} />
@@ -61,11 +60,32 @@ export function AppRoutes() {
               </FeatureGate>
             }
           />
-          <Route path="/reservations" element={<ModulePlaceholder title="Prenotazioni" />} />
-          <Route path="/emails" element={<ModulePlaceholder title="Comunicazioni Email" />} />
-          <Route path="/reports" element={<ModulePlaceholder title="Report & Statistiche" />} />
-          <Route path="/activity" element={<ModulePlaceholder title="Attività & Audit" />} />
-          <Route path="/settings" element={<ModulePlaceholder title="Impostazioni" />} />
+          <Route
+            path="/reservations"
+            element={
+              <FeatureGate featureKey="PUBLIC_BOOKING" featureName="Prenotazioni Corsi">
+                <ReservationsPage />
+              </FeatureGate>
+            }
+          />
+          <Route
+            path="/emails"
+            element={
+              <FeatureGate featureKey="BULK_EMAIL" featureName="Comunicazioni Email">
+                <EmailsPage />
+              </FeatureGate>
+            }
+          />
+          <Route
+            path="/reports"
+            element={
+              <FeatureGate featureKey="ADVANCED_REPORTS" featureName="Report & Statistiche">
+                <ReportsPage />
+              </FeatureGate>
+            }
+          />
+          <Route path="/activity" element={<ActivityPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/feature-locked" element={<FeatureLockedPage />} />
         </Route>
       </Route>
