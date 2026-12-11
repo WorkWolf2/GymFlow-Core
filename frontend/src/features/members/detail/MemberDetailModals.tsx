@@ -52,6 +52,8 @@ export function AssignSubscriptionModal({
   });
 
   const types = typesQuery.data ?? [];
+  const courses = coursesQuery.data ?? [];
+  const activeCourses = courses.filter((c) => c.active);
   const selectedType = types.find((t) => t.id === typeId);
 
   useEffect(() => {
@@ -60,7 +62,11 @@ export function AssignSubscriptionModal({
       setTypeId(first.id);
       setPrice(String(first.defaultPrice ?? 0));
       setTotalEntries(first.totalEntries ? String(first.totalEntries) : '');
-      setCourseId(first.courseId ?? '');
+      setCourseId(
+        first.type === 'ASSICURAZIONE'
+          ? ''
+          : (first.courseId ?? activeCourses[0]?.id ?? ''),
+      );
       if (first.forcedExpiry) {
         setEndDate(first.forcedExpiry);
       } else if (first.validityDays) {
@@ -69,7 +75,7 @@ export function AssignSubscriptionModal({
         setEndDate(d.toISOString().slice(0, 10));
       }
     }
-  }, [open, types, typeId, startDate]);
+  }, [open, types, typeId, startDate, activeCourses]);
 
   const handleTypeChange = (nextId: string) => {
     setTypeId(nextId);
@@ -77,7 +83,11 @@ export function AssignSubscriptionModal({
     if (!t) return;
     setPrice(String(t.defaultPrice ?? 0));
     setTotalEntries(t.totalEntries ? String(t.totalEntries) : '');
-    setCourseId(t.courseId ?? '');
+    setCourseId(
+      t.type === 'ASSICURAZIONE'
+        ? ''
+        : (t.courseId ?? activeCourses[0]?.id ?? ''),
+    );
     if (t.forcedExpiry) {
       setEndDate(t.forcedExpiry);
     } else if (t.validityDays) {
@@ -98,12 +108,11 @@ export function AssignSubscriptionModal({
       await memberDetailApi.createSubscription({
         userId,
         subscriptionTypeId: typeId,
-        courseId: courseId || null,
+        courseId: selectedType?.type === 'ASSICURAZIONE' ? null : (courseId || null),
         totalEntries: selectedType?.type === 'PACCHETTO' && totalEntries ? Number(totalEntries) : null,
         startDate,
         endDate,
-        price: net,
-        grossPrice: gross,
+        price: gross,
         discountAmount: disc,
         paid: paid === 'true',
         paymentMethod: paid === 'true' ? method : null,
@@ -137,12 +146,12 @@ export function AssignSubscriptionModal({
             </select>
           </div>
 
-          {(coursesQuery.data?.length ?? 0) > 0 && (
+          {selectedType?.type !== 'ASSICURAZIONE' && activeCourses.length > 0 && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-foreground-muted">Corso (opzionale)</label>
+              <label className="mb-1.5 block text-xs font-medium text-foreground-muted">Corso</label>
               <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className="input">
                 <option value="">-- Nessun corso --</option>
-                {(coursesQuery.data ?? []).map((c) => (
+                {activeCourses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
