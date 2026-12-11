@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { ApiError } from '@core/api/httpClient';
+import { useAuth } from '@core/auth/AuthContext';
 import { settingsApi } from './api';
 import { StaffSection } from './StaffSection';
 import { RolesSection } from './RolesSection';
@@ -48,6 +49,9 @@ const VALID_SECTIONS = new Set<SectionKey>([
 ]);
 
 export function SettingsPage() {
+  const { user } = useAuth();
+  const canAccessBackup = user?.role === 'PLATFORM_ADMIN';
+
   const [activeSection, setActiveSection] = useState<SectionKey>(() => {
     try {
       const saved = sessionStorage.getItem('gymflow_settings_section');
@@ -220,6 +224,7 @@ export function SettingsPage() {
               'Backup',
               'bg-teal-500/15 text-teal-400',
               <Database className="w-4 h-4" />,
+              !canAccessBackup,
             )}
 
             <div className="hidden lg:block my-1.5 border-t border-surface-border" />
@@ -275,7 +280,7 @@ export function SettingsPage() {
 
           {activeSection === 'email' && <EmailSmtpSection />}
 
-          {activeSection === 'backup' && <BackupSection />}
+          {activeSection === 'backup' && canAccessBackup && <BackupSection />}
 
           {activeSection === 'gdpr' && (
             <GdprSection settings={settingsQuery.data} />
