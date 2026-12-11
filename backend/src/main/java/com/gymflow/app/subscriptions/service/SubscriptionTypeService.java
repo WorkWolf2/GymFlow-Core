@@ -1,5 +1,8 @@
 package com.gymflow.app.subscriptions.service;
 
+import com.gymflow.app.courses.entity.Course;
+import com.gymflow.app.courses.repository.CourseRepository;
+import com.gymflow.app.shared.exception.BusinessException;
 import com.gymflow.app.shared.service.RealtimeEventService;
 import com.gymflow.app.subscriptions.entity.SubscriptionType;
 import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
@@ -27,6 +30,7 @@ public class SubscriptionTypeService {
 
     private final SubscriptionTypeRepository subscriptionTypeRepository;
     private final GymRepository gymRepository;
+    private final CourseRepository courseRepository;
     private final RealtimeEventService realtimeEventService;
 
     @Transactional(readOnly = true)
@@ -58,7 +62,7 @@ public class SubscriptionTypeService {
     public SubscriptionTypeResponse create(UUID gymId, SubscriptionTypeRequest request) {
         SubscriptionType type = new SubscriptionType();
         type.setGym(gymRepository.findById(gymId).orElseThrow());
-        apply(type, request);
+        apply(type, request, gymId);
         SubscriptionType saved = subscriptionTypeRepository.save(type);
         realtimeEventService.publish(gymId, "SUBSCRIPTION_TYPE", "CREATED", saved.getId());
         return SubscriptionTypeResponse.from(saved);
@@ -74,7 +78,7 @@ public class SubscriptionTypeService {
     })
     public SubscriptionTypeResponse update(UUID id, UUID gymId, SubscriptionTypeRequest request) {
         SubscriptionType type = findOwned(id, gymId);
-        apply(type, request);
+        apply(type, request, gymId);
         SubscriptionType saved = subscriptionTypeRepository.save(type);
         realtimeEventService.publish(gymId, "SUBSCRIPTION_TYPE", "UPDATED", saved.getId());
         return SubscriptionTypeResponse.from(saved);
@@ -101,7 +105,7 @@ public class SubscriptionTypeService {
             .orElseThrow(() -> ResourceNotFoundException.of("SubscriptionType", id));
     }
 
-    private void apply(SubscriptionType type, SubscriptionTypeRequest request) {
+    private void apply(SubscriptionType type, SubscriptionTypeRequest request, UUID gymId) {
         type.setName(request.name());
         type.setType(request.type() != null ? request.type() : SubscriptionTypeEnum.ABBONAMENTO);
         type.setBasePrice(request.defaultPrice() != null ? request.defaultPrice() : BigDecimal.ZERO);
@@ -111,5 +115,18 @@ public class SubscriptionTypeService {
         type.setDescription(request.description());
         type.setColor(request.color() != null && !request.color().isBlank() ? request.color() : "#6366f1");
         type.setActive(request.active() == null || request.active());
+
+        if (request.courseId() != null
+                && (request.type() == null || request.type() != SubscriptionTypeEnum.ASSICURAZIONE)) {
+            Course course = courseRepository.findByIdAndGymIdAndDeletedAtIsNull(request.courseId(), gymId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Course", request.courseId()));
+            if (!course.isActive()
+                    && (type.getCourse() == null || !course.getId().equals(type.getCourse().getId()))) {
+                throw new BusinessException("Il corso selezionato non è attivo");
+            }
+            type.setCourse(course);
+        } else {
+            type.setCourse(null);
+        }
     }
 }

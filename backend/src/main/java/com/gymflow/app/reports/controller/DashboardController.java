@@ -11,6 +11,7 @@ import com.gymflow.app.subscriptions.entity.Subscription;
 import com.gymflow.app.members.entity.User;
 import com.gymflow.app.reports.dto.ExpiringItemResponse;
 import com.gymflow.app.reports.dto.AdvancedAnalyticsResponse;
+import com.gymflow.app.reports.dto.UnpaidSubscriptionResponse;
 import com.gymflow.app.members.repository.*;
 import com.gymflow.app.subscriptions.repository.*;
 import com.gymflow.app.payments.repository.*;
@@ -78,9 +79,12 @@ public class DashboardController {
             todayExpenses = BigDecimal.ZERO;
         }
 
+        long unpaidSubscriptions = subscriptionRepository.countByUserGymIdAndDeletedAtIsNullAndPaidFalse(gymId);
+
         return ResponseEntity.ok(new DashboardSummary(
             activeUsers, accessesToday, deniedToday,
-            expiringSubscriptions, expiringCerts, todayRevenue, todayExpenses
+            expiringSubscriptions, expiringCerts, todayRevenue, todayExpenses,
+            unpaidSubscriptions
         ));
     }
 
@@ -128,6 +132,28 @@ public class DashboardController {
         return ResponseEntity.ok(items);
     }
 
+    @GetMapping("/unpaid-subscriptions")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<UnpaidSubscriptionResponse>> unpaidSubscriptions(
+        @AuthenticationPrincipal StaffUserDetails user
+    ) {
+        UUID gymId = user.getGymId();
+        List<UnpaidSubscriptionResponse> items = subscriptionRepository
+            .findUnpaidByGymId(gymId)
+            .stream()
+            .map(s -> new UnpaidSubscriptionResponse(
+                s.getId(),
+                s.getUser().getId(),
+                s.getUser().getFullName(),
+                s.getSubscriptionType().getName(),
+                s.getPrice(),
+                s.getStartDate(),
+                s.getEndDate()
+            ))
+            .toList();
+        return ResponseEntity.ok(items);
+    }
+
     private static boolean isActiveUser(User user) {
         return user != null && user.getDeletedAt() == null;
     }
@@ -139,6 +165,7 @@ public class DashboardController {
         long expiringSubscriptions,
         long expiringCerts,
         BigDecimal todayRevenue,
-        BigDecimal todayExpenses
+        BigDecimal todayExpenses,
+        long unpaidSubscriptions
     ) {}
 }

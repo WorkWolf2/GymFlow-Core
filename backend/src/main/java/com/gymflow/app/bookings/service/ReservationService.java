@@ -130,6 +130,9 @@ public class ReservationService {
     private com.gymflow.app.core.auth.TenantLicenseValidator tenantLicenseValidator;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.gymflow.app.platform.service.EntitlementService entitlementService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PlatformTransactionManager transactionManager;
 
     @Transactional(readOnly = true)
@@ -140,7 +143,10 @@ public class ReservationService {
     @Transactional(readOnly = true)
     public com.gymflow.app.bookings.dto.PublicGymInfoResponse getPublicGym(UUID gymId, String slug, String host) {
         Gym gym = resolvePublicGym(gymId, slug, host);
-        return com.gymflow.app.bookings.dto.PublicGymInfoResponse.from(gym);
+        boolean bookingEnabled = gym == null
+            || entitlementService == null
+            || entitlementService.isFeatureEnabled(gym.getId(), "PUBLIC_BOOKING");
+        return com.gymflow.app.bookings.dto.PublicGymInfoResponse.from(gym, bookingEnabled);
     }
 
     public com.gymflow.app.bookings.dto.PublicSlotAvailabilityResponse getPublicAvailability(LocalDate date, UUID gymId) {

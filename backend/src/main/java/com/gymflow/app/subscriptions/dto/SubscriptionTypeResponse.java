@@ -1,5 +1,6 @@
 package com.gymflow.app.subscriptions.dto;
 
+import com.gymflow.app.courses.entity.Course;
 import com.gymflow.app.subscriptions.entity.SubscriptionType;
 import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 
@@ -17,9 +18,14 @@ public record SubscriptionTypeResponse(
     Integer totalEntries,
     String description,
     String color,
-    boolean active
+    boolean active,
+    UUID courseId,
+    String courseName,
+    String courseColor
 ) {
     public static SubscriptionTypeResponse from(SubscriptionType type) {
+        Course rawCourse = type.getCourse();
+        Course course = (rawCourse != null && rawCourse.getDeletedAt() == null) ? rawCourse : null;
         return new SubscriptionTypeResponse(
             type.getId(),
             type.getName(),
@@ -30,7 +36,10 @@ public record SubscriptionTypeResponse(
             type.getTotalEntries(),
             type.getDescription(),
             type.getColor(),
-            type.isActive()
+            type.isActive(),
+            course != null ? course.getId() : null,
+            course != null ? course.getName() : null,
+            course != null ? course.getColor() : null
         );
     }
 }

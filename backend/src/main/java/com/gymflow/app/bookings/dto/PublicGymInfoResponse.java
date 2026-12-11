@@ -14,13 +14,18 @@ public record PublicGymInfoResponse(
     String bookingAccentColor,
     String gdprDpoEmail,
     String gdprTermsText,
-    String gdprPrivacyPolicy
+    String gdprPrivacyPolicy,
+    boolean publicBookingEnabled
 ) {
     private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("^#[0-9a-fA-F]{6}$");
 
     public static PublicGymInfoResponse from(Gym g) {
+        return from(g, true);
+    }
+
+    public static PublicGymInfoResponse from(Gym g, boolean publicBookingEnabled) {
         if (g == null) {
-            return new PublicGymInfoResponse(null, "Palestra", null, null, null, null, null, null, null);
+            return new PublicGymInfoResponse(null, "Palestra", null, null, null, null, null, null, null, publicBookingEnabled);
         }
         Map<String, Object> settings = g.getSettings();
         String configuredName = extractNonBlankString(settings, "asdName");
@@ -38,7 +43,8 @@ public record PublicGymInfoResponse(
             configuredAccent,
             gdprDpoEmail,
             gdprTermsText,
-            gdprPrivacyPolicy
+            gdprPrivacyPolicy,
+            publicBookingEnabled
         );
     }
 

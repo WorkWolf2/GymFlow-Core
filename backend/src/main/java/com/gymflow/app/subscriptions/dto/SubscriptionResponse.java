@@ -34,7 +34,8 @@ public record SubscriptionResponse(
     UUID courseId,
     String courseName,
     String courseTypeName,
-    String courseColor
+    String courseColor,
+    boolean paid
 ) {
     public static SubscriptionResponse from(Subscription subscription) {
         return from(subscription, null, null, null, null, null);
@@ -79,7 +80,8 @@ public record SubscriptionResponse(
             course != null ? course.getId() : null,
             course != null ? course.getName() : null,
             courseType != null ? courseType.getName() : null,
-            course != null ? course.getColor() : null
+            course != null ? course.getColor() : null,
+            subscription.isPaid()
         );
     }
 }

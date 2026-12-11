@@ -87,15 +87,24 @@ public class SubscriptionService {
             .orElseThrow(() -> ResourceNotFoundException.of("SubscriptionType", request.subscriptionTypeId()));
 
         Course course = null;
-        if (request.courseId() != null) {
-            course = courseRepository.findByIdAndGymIdAndDeletedAtIsNull(request.courseId(), gymId)
-                .orElseThrow(() -> ResourceNotFoundException.of("Course", request.courseId()));
-            if (!course.isActive()) {
-                throw new BusinessException("Il corso selezionato non è attivo");
+        boolean coursesEnabled = entitlementService.isFeatureEnabled(gymId, "COURSES");
+        if (type.getType() != SubscriptionTypeEnum.ASSICURAZIONE) {
+            if (request.courseId() != null) {
+                course = courseRepository.findByIdAndGymIdAndDeletedAtIsNull(request.courseId(), gymId)
+                    .orElseThrow(() -> ResourceNotFoundException.of("Course", request.courseId()));
+                if (!course.isActive()) {
+                    throw new BusinessException("Il corso selezionato non è attivo");
+                }
+            } else if (type.getCourse() != null) {
+                Course defaultCourse = type.getCourse();
+                if (defaultCourse.getDeletedAt() == null && defaultCourse.isActive()) {
+                    course = defaultCourse;
+                } else if (coursesEnabled) {
+                    throw new BusinessException("Il corso associato al piano non è più attivo. Seleziona un altro corso.");
+                }
+            } else if (coursesEnabled) {
+                throw new BusinessException("È necessario selezionare un corso per questo abbonamento");
             }
-        } else if (entitlementService.isFeatureEnabled(gymId, "COURSES")
-                && type.getType() != SubscriptionTypeEnum.ASSICURAZIONE) {
-            throw new BusinessException("È necessario selezionare un corso per questo abbonamento");
         }
 
         // calculate end date
@@ -131,6 +140,8 @@ public class SubscriptionService {
             remainingEntries = totalEntries;
         }
 
+        boolean isPaid = request.paid() == null || request.paid();
+
         Subscription subscription = Subscription.builder()
             .user(user)
             .subscriptionType(type)
@@ -142,36 +153,40 @@ public class SubscriptionService {
             .createdBy(staffUser)
             .totalEntries(totalEntries)
             .remainingEntries(remainingEntries)
+            .paid(isPaid)
             .build();
 
         Subscription saved = subscriptionRepository.save(subscription);
 
-        // auto-create payment on creation date (not start date)
-        Gym gym = gymRepository.findById(gymId).orElseThrow();
-        String paymentNotes = "Incasso automatico per abbonamento: " + type.getName();
-        if (request.notes() != null && !request.notes().isBlank()) {
-            paymentNotes += " - " + request.notes().trim();
-        }
-        Payment payment = Payment.builder()
-            .gym(gym)
-            .user(user)
-            .subscription(saved)
-            .amount(netAmount)
-            .grossAmount(grossAmount)
-            .discountAmount(discountAmount)
-            .method(request.paymentMethod())
-            .type(PaymentType.INCOME)
-            .paymentDate(LocalDate.now())
-            .notes(paymentNotes)
-            .createdBy(staffUser)
-            .build();
-        Payment savedPayment = paymentRepository.save(payment);
+        if (isPaid) {
+            // auto-create payment on creation date (not start date)
+            Gym gym = gymRepository.findById(gymId).orElseThrow();
+            PaymentMethod method = request.paymentMethod() != null ? request.paymentMethod() : PaymentMethod.CASH;
+            String paymentNotes = "Incasso automatico per abbonamento: " + type.getName();
+            if (request.notes() != null && !request.notes().isBlank()) {
+                paymentNotes += " - " + request.notes().trim();
+            }
+            Payment payment = Payment.builder()
+                .gym(gym)
+                .user(user)
+                .subscription(saved)
+                .amount(netAmount)
+                .grossAmount(grossAmount)
+                .discountAmount(discountAmount)
+                .method(method)
+                .type(PaymentType.INCOME)
+                .paymentDate(LocalDate.now())
+                .notes(paymentNotes)
+                .createdBy(staffUser)
+                .build();
+            Payment savedPayment = paymentRepository.save(payment);
 
-        // Auto-generate ASD receipt and upload to MinIO
-        try {
-            receiptService.createReceiptForSubscription(saved, savedPayment);
-        } catch (Exception e) {
-            log.error("Errore durante la generazione della ricevuta per l'abbonamento {}", saved.getId(), e);
+            // Auto-generate ASD receipt and upload to MinIO
+            try {
+                receiptService.createReceiptForSubscription(saved, savedPayment);
+            } catch (Exception e) {
+                log.error("Errore durante la generazione della ricevuta per l'abbonamento {}", saved.getId(), e);
+            }
         }
 
         auditService.log("SUBSCRIPTION_CREATED", "Subscription", saved.getId().toString());
@@ -298,7 +313,15 @@ public class SubscriptionService {
             }
         }
 
+        boolean paidChanged = request.paid() != null && request.paid() != sub.isPaid();
+        if (paidChanged) {
+            sub.setPaid(request.paid());
+        }
+
         Subscription saved = subscriptionRepository.save(sub);
+        if (paidChanged) {
+            applyPaidStatusTransition(saved, request.paid(), request.paymentMethod(), gymId, currentStaffId());
+        }
         if (saved.getCourse() != null) {
             saved.getCourse().getName();
             if (saved.getCourse().getCourseType() != null) {
@@ -307,6 +330,72 @@ public class SubscriptionService {
         }
         auditService.log("SUBSCRIPTION_UPDATED", "Subscription", saved.getId().toString());
         return saved;
+    }
+
+    @Transactional
+    public Subscription updatePaidStatus(UUID id, boolean paid, PaymentMethod paymentMethod) {
+        UUID gymId = currentGymId();
+        Subscription sub = subscriptionRepository.findById(id)
+            .orElseThrow(() -> ResourceNotFoundException.of("Subscription", id));
+
+        if (!sub.getUser().getGym().getId().equals(gymId) || sub.getDeletedAt() != null) {
+            throw ResourceNotFoundException.of("Subscription", id);
+        }
+
+        if (paid == sub.isPaid()) {
+            return sub;
+        }
+
+        sub.setPaid(paid);
+        Subscription saved = subscriptionRepository.save(sub);
+        applyPaidStatusTransition(saved, paid, paymentMethod, gymId, currentStaffId());
+        return saved;
+    }
+
+    private void applyPaidStatusTransition(
+        Subscription sub,
+        boolean paid,
+        PaymentMethod paymentMethod,
+        UUID gymId,
+        UUID staffId
+    ) {
+        if (paid) {
+            if (paymentRepository.findBySubscriptionIdAndDeletedAtIsNull(sub.getId()).isEmpty()) {
+                Gym gym = gymRepository.findById(gymId).orElseThrow();
+                StaffUser staffUser = staffUserRepository.findById(staffId).orElse(null);
+                PaymentMethod method = paymentMethod != null ? paymentMethod : PaymentMethod.CASH;
+                Payment payment = Payment.builder()
+                    .gym(gym)
+                    .user(sub.getUser())
+                    .subscription(sub)
+                    .amount(sub.getPrice())
+                    .grossAmount(sub.getPrice())
+                    .discountAmount(BigDecimal.ZERO)
+                    .method(method)
+                    .type(PaymentType.INCOME)
+                    .paymentDate(LocalDate.now())
+                    .notes("Saldo abbonamento: " + sub.getSubscriptionType().getName())
+                    .createdBy(staffUser)
+                    .build();
+                Payment savedPayment = paymentRepository.save(payment);
+                try {
+                    receiptService.createReceiptForSubscription(sub, savedPayment);
+                } catch (Exception e) {
+                    log.error("Errore durante la generazione della ricevuta per l'abbonamento {}", sub.getId(), e);
+                }
+            }
+        } else {
+            LocalDateTime now = LocalDateTime.now();
+            for (Payment p : paymentRepository.findBySubscriptionIdAndDeletedAtIsNull(sub.getId())) {
+                p.setDeletedAt(now);
+                paymentRepository.save(p);
+            }
+            for (Receipt r : receiptRepository.findBySubscriptionIdAndDeletedAtIsNull(sub.getId())) {
+                r.setDeletedAt(now);
+                receiptRepository.save(r);
+            }
+        }
+        auditService.log("SUBSCRIPTION_PAID_UPDATED", "Subscription", sub.getId().toString());
     }
 
     @Transactional

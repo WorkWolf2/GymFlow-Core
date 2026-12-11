@@ -68,6 +68,10 @@ public class Subscription extends BaseEntity {
     @Column(name = "remaining_entries")
     private Integer remainingEntries;
 
+    @Column(name = "paid", nullable = false)
+    @Builder.Default
+    private boolean paid = true;
+
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 

@@ -2,6 +2,7 @@ package com.gymflow.app.subscriptions.controller;
 
 
 import com.gymflow.app.subscriptions.entity.Subscription;
+import com.gymflow.app.subscriptions.dto.SubscriptionPaidRequest;
 import com.gymflow.app.subscriptions.dto.SubscriptionRequest;
 import com.gymflow.app.subscriptions.dto.SubscriptionUpdateRequest;
 import com.gymflow.app.subscriptions.dto.SubscriptionResponse;
@@ -84,6 +85,20 @@ public class SubscriptionController {
     ) {
         Subscription subscription = subscriptionService.applyStopAndGo(id, request);
         realtimeEventService.publish(userDetails.getGymId(), "SUBSCRIPTION", "UPDATED", subscription.getId());
+        realtimeEventService.publish(userDetails.getGymId(), "DASHBOARD", "UPDATED", subscription.getId());
+        return ResponseEntity.ok(subscriptionService.toResponse(subscription));
+    }
+
+    @PatchMapping("/{id}/paid")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('SUBSCRIPTION_WRITE')")
+    public ResponseEntity<SubscriptionResponse> updatePaidStatus(
+        @AuthenticationPrincipal StaffUserDetails userDetails,
+        @PathVariable UUID id,
+        @Valid @RequestBody SubscriptionPaidRequest request
+    ) {
+        Subscription subscription = subscriptionService.updatePaidStatus(id, request.paid(), request.paymentMethod());
+        realtimeEventService.publish(userDetails.getGymId(), "SUBSCRIPTION", "UPDATED", subscription.getId());
+        realtimeEventService.publish(userDetails.getGymId(), "PAYMENT", "UPDATED", subscription.getId());
         realtimeEventService.publish(userDetails.getGymId(), "DASHBOARD", "UPDATED", subscription.getId());
         return ResponseEntity.ok(subscriptionService.toResponse(subscription));
     }

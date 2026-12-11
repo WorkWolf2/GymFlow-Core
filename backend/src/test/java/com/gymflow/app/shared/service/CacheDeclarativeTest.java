@@ -10,6 +10,7 @@ import com.gymflow.app.subscriptions.entity.SubscriptionTypeEnum;
 import com.gymflow.app.subscriptions.dto.SubscriptionTypeRequest;
 import com.gymflow.app.subscriptions.dto.SubscriptionTypeResponse;
 import com.gymflow.app.core.gym.GymRepository;
+import com.gymflow.app.courses.repository.CourseRepository;
 import com.gymflow.app.subscriptions.repository.SubscriptionTypeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,11 @@ class CacheDeclarativeTest {
         }
 
         @Bean
+        public CourseRepository courseRepository() {
+            return mock(CourseRepository.class);
+        }
+
+        @Bean
         public RealtimeEventService realtimeEventService() {
             return mock(RealtimeEventService.class);
         }
@@ -66,9 +72,10 @@ class CacheDeclarativeTest {
         public SubscriptionTypeService subscriptionTypeService(
             SubscriptionTypeRepository subscriptionTypeRepository,
             GymRepository gymRepository,
+            CourseRepository courseRepository,
             RealtimeEventService realtimeEventService
         ) {
-            return new SubscriptionTypeService(subscriptionTypeRepository, gymRepository, realtimeEventService);
+            return new SubscriptionTypeService(subscriptionTypeRepository, gymRepository, courseRepository, realtimeEventService);
         }
 
         @Bean
@@ -182,7 +189,8 @@ class CacheDeclarativeTest {
             null,
             "Desc",
             "#ffffff",
-            true
+            true,
+            null
         );
         subscriptionTypeService.create(gymId, request);
 
@@ -262,7 +270,7 @@ class CacheDeclarativeTest {
         // Mutate otherGymId -> must NOT evict gymId cache
         SubscriptionTypeRequest req = new SubscriptionTypeRequest(
             "Mensile B", SubscriptionTypeEnum.ABBONAMENTO, BigDecimal.valueOf(60),
-            30, null, null, "Desc", "#000000", true
+            30, null, null, "Desc", "#000000", true, null
         );
         subscriptionTypeService.create(otherGymId, req);
 

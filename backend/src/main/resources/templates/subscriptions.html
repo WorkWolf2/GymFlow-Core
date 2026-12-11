@@ -15,10 +15,11 @@
 
         <div class="card overflow-hidden stagger-item">
             <div class="flex items-center gap-4 px-6 py-3.5 border-b border-surface-border bg-surface-hover/20 text-[10px] font-bold text-foreground-subtle tracking-wider uppercase select-none">
-                <div class="flex-1">Nome Piano</div>
-                <div class="w-32">Tipo</div>
-                <div class="flex-1">Prezzo</div>
-                <div class="flex-1">Scadenza / Validità</div>
+                <div class="flex-1 min-w-0">Nome Piano</div>
+                <div class="w-32 shrink-0">Tipo</div>
+                <div class="flex-1 min-w-0">Corso</div>
+                <div class="w-28 shrink-0">Prezzo</div>
+                <div class="flex-1 min-w-0">Scadenza / Validità</div>
                 <div class="w-20 shrink-0 text-right">Azioni</div>
             </div>
             <div id="subscriptions-list" class="divide-y divide-surface-border">
@@ -45,13 +46,19 @@
                         <select id="sub-type" class="input" required>
                             <option value="ABBONAMENTO">Abbonamento</option>
                             <option value="PACCHETTO">Pacchetto</option>
-                            <option value="ASSICURAZIONE">Assicurazione</option>
+                            <option value="ASSICURAZIONE">Quota Associativa</option>
                         </select>
                     </div>
                     <div id="sub-entries-container" class="hidden">
                         <label class="block text-xs font-medium text-foreground-muted mb-1.5">Numero di Ingressi Inclusi</label>
                         <input type="number" id="sub-total-entries" min="1" class="input" placeholder="es. 10" />
                         <p class="text-[10px] text-foreground-subtle mt-1">Numero fisso di ingressi che scaleranno a ogni accesso consentito.</p>
+                    </div>
+                    <div id="sub-course-container">
+                        <label for="sub-course-id" class="block text-xs font-medium text-foreground-muted mb-1.5">Corso Associato (opzionale)</label>
+                        <select id="sub-course-id" class="input">
+                            <option value="">-- Nessun corso associato --</option>
+                        </select>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-foreground-muted mb-1.5">Colore Associato</label>
@@ -93,6 +100,20 @@
 
         <script>
             $(document).ready(function() {
+                function escapeHtml(value) {
+                    if (value === null || value === undefined) return '';
+                    return String(value)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+                }
+
+                function safeHexColor(value, fallback) {
+                    return /^#[0-9A-Fa-f]{3,8}$/.test(String(value || '')) ? String(value) : (fallback || '#6366f1');
+                }
+
                 function formatDate(value) {
                     return value ? new Date(value).toLocaleDateString('it-IT') : '-';
                 }
@@ -113,6 +134,48 @@
                 });
 
                 let currentSubscriptionTypes = [];
+                let activeCourses = [];
+                let coursesLoadedPromise = null;
+
+                function loadActiveCourses() {
+                    if (!coursesLoadedPromise) {
+                        coursesLoadedPromise = $.ajax({
+                            url: '/api/courses?activeOnly=true',
+                            type: 'GET'
+                        }).then(function(data) {
+                            activeCourses = Array.isArray(data) ? data : [];
+                            return activeCourses;
+                        }).catch(function() {
+                            activeCourses = [];
+                            return [];
+                        });
+                    }
+                    return coursesLoadedPromise;
+                }
+
+                function populateCourseSelect(selectedId, fallbackName) {
+                    const select = $('#sub-course-id').empty();
+                    select.append('<option value="">-- Nessun corso associato --</option>');
+                    let foundSelected = false;
+                    activeCourses.forEach(function(c) {
+                        if (selectedId && c.id === selectedId) foundSelected = true;
+                        const typeLabel = c.courseTypeName ? ` (${escapeHtml(c.courseTypeName)})` : '';
+                        select.append(`<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${typeLabel}</option>`);
+                    });
+                    if (selectedId && !foundSelected && fallbackName) {
+                        select.append(`<option value="${escapeHtml(selectedId)}">${escapeHtml(fallbackName)} (Non attivo)</option>`);
+                    }
+                    select.val(selectedId || '');
+                }
+
+                function syncCourseVisibility(typeVal) {
+                    if (typeVal === 'ASSICURAZIONE') {
+                        $('#sub-course-container').addClass('hidden');
+                        $('#sub-course-id').val('');
+                    } else {
+                        $('#sub-course-container').removeClass('hidden');
+                    }
+                }
 
                 function loadSubscriptionTypes() {
                     $.ajax({
@@ -132,31 +195,42 @@
                                     ? `${sub.validityDays || '-'} giorni, fino al ${formatDate(sub.forcedExpiry)}`
                                     : `${sub.validityDays || '-'} giorni`;
                                 
-                                const color = sub.color || '#6366f1';
+                                const color = safeHexColor(sub.color, '#6366f1');
                                 let typeBadge = '';
                                 if (sub.type === 'PACCHETTO') {
-                                    const entriesBadge = sub.totalEntries ? ` (${sub.totalEntries} ingressi)` : '';
+                                    const entriesBadge = sub.totalEntries ? ` (${escapeHtml(sub.totalEntries)} ingressi)` : '';
                                     typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border" style="background-color: ${color}20; color: ${color}; border-color: ${color}40;">Pacchetto${entriesBadge}</span>`;
                                 } else if (sub.type === 'ASSICURAZIONE') {
-                                    typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Assicurazione</span>`;
+                                    typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Quota Associativa</span>`;
                                 } else {
                                     typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-active text-foreground-muted border border-surface-border">Abbonamento</span>`;
                                 }
 
+                                const matchedCourse = sub.courseId ? activeCourses.find(c => c.id === sub.courseId) : null;
+                                const courseName = sub.courseName || (matchedCourse ? matchedCourse.name : '');
+                                const courseColor = safeHexColor(sub.courseColor || (matchedCourse ? matchedCourse.color : null), '#6366f1');
+                                const courseCell = sub.courseId
+                                    ? `<span class="inline-flex items-center gap-1.5 text-xs text-foreground min-w-0">
+                                           <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/10" style="background-color: ${courseColor};"></span>
+                                           <span class="truncate">${escapeHtml(courseName || 'Corso associato')}</span>
+                                       </span>`
+                                    : `<span class="text-xs text-foreground-subtle">-</span>`;
+
                                 list.append(`
                                     <div class="flex items-center gap-4 px-5 py-3 border-b border-surface-border hover:bg-surface-hover transition-colors">
-                                        <div class="flex-1 flex items-center gap-2.5 text-sm font-medium text-foreground">
+                                        <div class="flex-1 min-w-0 flex items-center gap-2.5 text-sm font-medium text-foreground">
                                             <span class="w-3.5 h-3.5 rounded-[4px] shrink-0 shadow-sm border border-white/10 inline-block" style="background-color: ${color};"></span>
-                                            <span>${sub.name}</span>
+                                            <span class="truncate">${escapeHtml(sub.name)}</span>
                                         </div>
-                                        <div class="w-32 text-xs">${typeBadge}</div>
-                                        <div class="flex-1 text-sm text-accent">${price}</div>
-                                        <div class="flex-1 text-sm text-foreground-muted">${expiryText}</div>
+                                        <div class="w-32 shrink-0 text-xs">${typeBadge}</div>
+                                        <div class="flex-1 min-w-0">${courseCell}</div>
+                                        <div class="w-28 shrink-0 text-sm text-accent">${price}</div>
+                                        <div class="flex-1 min-w-0 text-sm text-foreground-muted truncate">${escapeHtml(expiryText)}</div>
                                         <div class="w-20 shrink-0 flex items-center justify-end gap-1">
-                                            <button class="edit-btn text-foreground-muted hover:text-accent p-1.5 rounded hover:bg-surface-active transition-colors" data-id="${sub.id}" title="Modifica piano">
+                                            <button class="edit-btn text-foreground-muted hover:text-accent p-1.5 rounded hover:bg-surface-active transition-colors" data-id="${escapeHtml(sub.id)}" title="Modifica piano" aria-label="Modifica piano">
                                                 <i data-lucide="pencil" class="w-4 h-4"></i>
                                             </button>
-                                            <button class="delete-btn text-danger hover:text-red-400 p-1.5 rounded hover:bg-danger-bg transition-colors" data-id="${sub.id}" title="Elimina piano">
+                                            <button class="delete-btn text-danger hover:text-red-400 p-1.5 rounded hover:bg-danger-bg transition-colors" data-id="${escapeHtml(sub.id)}" title="Elimina piano" aria-label="Elimina piano">
                                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                                             </button>
                                         </div>
@@ -168,33 +242,42 @@
                     });
                 }
 
-                loadSubscriptionTypes();
+                loadActiveCourses().then(function() {
+                    populateCourseSelect(null, null);
+                    loadSubscriptionTypes();
+                });
 
                 $('#sub-type').on('change', function() {
-                    if ($(this).val() === 'PACCHETTO') {
+                    const typeVal = $(this).val();
+                    if (typeVal === 'PACCHETTO') {
                         $('#sub-entries-container').removeClass('hidden');
                     } else {
                         $('#sub-entries-container').addClass('hidden');
                         $('#sub-total-entries').val('');
                     }
+                    syncCourseVisibility(typeVal);
                 });
 
-                $('#new-sub-btn').click(function() {
+                $('#new-sub-btn').click(async function() {
+                    await loadActiveCourses();
                     $('#sub-id').val('');
                     $('#modal-title').text('Nuovo Piano / Pacchetto');
                     $('#subscription-form')[0].reset();
                     $('#sub-color').val('#6366f1');
                     $('#sub-color-hex').val('#6366f1');
                     $('#sub-entries-container').addClass('hidden');
+                    populateCourseSelect(null, null);
+                    syncCourseVisibility($('#sub-type').val());
                     $('#submit-sub-btn').text('Crea');
                     $('#subscription-modal').removeClass('hidden');
                 });
 
-                $(document).on('click', '.edit-btn', function() {
+                $(document).on('click', '.edit-btn', async function() {
                     const id = $(this).data('id');
                     const sub = currentSubscriptionTypes.find(s => s.id === id);
                     if (!sub) return;
 
+                    await loadActiveCourses();
                     $('#sub-id').val(sub.id);
                     $('#modal-title').text('Modifica Piano / Pacchetto');
                     $('#sub-name').val(sub.name);
@@ -206,6 +289,8 @@
                         $('#sub-entries-container').addClass('hidden');
                         $('#sub-total-entries').val('');
                     }
+                    populateCourseSelect(sub.courseId || '', sub.courseName || null);
+                    syncCourseVisibility(sub.type);
                     const color = sub.color || '#6366f1';
                     $('#sub-color').val(color);
                     $('#sub-color-hex').val(color);
@@ -222,6 +307,8 @@
                     $('#sub-id').val('');
                     $('#modal-title').text('Nuovo Piano / Pacchetto');
                     $('#sub-entries-container').addClass('hidden');
+                    $('#sub-course-container').removeClass('hidden');
+                    $('#sub-course-id').val('');
                     $('#submit-sub-btn').text('Crea');
                     $('#subscription-form')[0].reset();
                 });
@@ -240,6 +327,7 @@
                         forcedExpiry: $('#sub-forced-expiry').val() || null,
                         type: $('#sub-type').val(),
                         totalEntries: $('#sub-type').val() === 'PACCHETTO' && entriesVal ? parseInt(entriesVal, 10) : null,
+                        courseId: ($('#sub-type').val() !== 'ASSICURAZIONE' && $('#sub-course-id').val()) ? $('#sub-course-id').val() : null,
                         color: $('#sub-color-hex').val() || $('#sub-color').val() || '#6366f1',
                         active: true
                     };

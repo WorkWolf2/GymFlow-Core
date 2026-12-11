@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record SubscriptionTypeRequest(
     @NotBlank String name,
@@ -16,5 +17,6 @@ public record SubscriptionTypeRequest(
     Integer totalEntries,
     String description,
     String color,
-    Boolean active
+    Boolean active,
+    UUID courseId
 ) {}

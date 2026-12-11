@@ -1,8 +1,9 @@
 package com.gymflow.app.subscriptions.entity;
 
 
-import com.gymflow.app.shared.entity.BaseEntity;
 import com.gymflow.app.core.gym.Gym;
+import com.gymflow.app.courses.entity.Course;
+import com.gymflow.app.shared.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -55,4 +56,8 @@ public class SubscriptionType extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     private boolean active = true;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_id")
+    private Course course;
 }

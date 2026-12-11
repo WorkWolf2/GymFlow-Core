@@ -595,6 +595,7 @@
                         <select id="sub-course-id" name="courseId" class="input">
                             <option value="">-- Seleziona un corso --</option>
                         </select>
+                        <p id="sub-course-auto-hint" class="text-[11px] text-accent mt-1 hidden">Corso associato automaticamente dal piano</p>
                         <p id="sub-no-courses-hint" class="text-[10px] text-warning mt-1 hidden">Nessun corso attivo disponibile. Crea un corso nella sezione Corsi.</p>
                     </div>
                     <div id="sub-entries-container" class="hidden">
@@ -624,9 +625,16 @@
                         <span class="text-foreground-muted">Totale da incassare</span>
                         <strong id="sub-net-preview" class="text-accent">€ 0,00</strong>
                     </div>
-                    <p class="text-[10px] text-foreground-subtle">L'incasso, comprensivo dello sconto, verrà registrato automaticamente in data odierna.</p>
+                    <p id="sub-payment-helper-text" class="text-[10px] text-foreground-subtle">L'incasso, comprensivo dello sconto, verrà registrato automaticamente in data odierna.</p>
                     <div>
-                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Metodo di Pagamento</label>
+                        <label for="sub-paid" class="block text-xs font-medium text-foreground-muted mb-1.5">Stato Pagamento</label>
+                        <select id="sub-paid" class="input">
+                            <option value="true" selected>Saldato</option>
+                            <option value="false">Da saldare</option>
+                        </select>
+                    </div>
+                    <div id="sub-payment-method-wrapper">
+                        <label for="sub-payment-method" class="block text-xs font-medium text-foreground-muted mb-1.5">Metodo di Pagamento</label>
                         <select id="sub-payment-method" required class="input">
                             <option value="CASH">Contanti</option>
                             <option value="CARD">Carta / Bancomat</option>
@@ -720,7 +728,14 @@
                         <input type="number" step="0.01" min="0" id="edit-sub-price" required class="input" />
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Metodo di Pagamento</label>
+                        <label for="edit-sub-paid" class="block text-xs font-medium text-foreground-muted mb-1.5">Stato Pagamento</label>
+                        <select id="edit-sub-paid" class="input">
+                            <option value="true">Saldato</option>
+                            <option value="false">Da saldare</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="edit-sub-payment-method" class="block text-xs font-medium text-foreground-muted mb-1.5">Metodo di Pagamento</label>
                         <select id="edit-sub-payment-method" class="input">
                             <option value="CASH">Contanti</option>
                             <option value="CARD">Carta / Bancomat</option>
@@ -992,7 +1007,7 @@
                         <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
                             <i data-lucide="shield-alert" class="w-4 h-4"></i>
                         </div>
-                        <h2 class="text-base font-semibold text-foreground">Assicurazione Non Presente</h2>
+                        <h2 class="text-base font-semibold text-foreground">Quota Associativa Non Presente</h2>
                     </div>
                     <button type="button" class="insurance-modal-choice text-foreground-muted hover:text-foreground transition-colors" data-action="cancel">
                         <i data-lucide="x" class="w-5 h-5"></i>
@@ -1000,13 +1015,13 @@
                 </div>
                 <div class="p-6 space-y-4">
                     <p class="text-sm text-foreground-muted leading-relaxed">
-                        Questo cliente <strong class="text-foreground">non possiede un'assicurazione attiva</strong>.<br>
-                        Vuoi aggiungere anche l'assicurazione?
+                        Questo cliente <strong class="text-foreground">non possiede una quota associativa attiva</strong>.<br>
+                        Vuoi aggiungere anche la quota associativa?
                     </p>
 
                     <div class="p-3.5 rounded-lg bg-surface-hover/70 border border-surface-border space-y-2.5 text-xs">
                         <div class="flex items-center justify-between gap-2" id="insurance-select-container">
-                            <span class="text-foreground-muted">Piano assicurazione:</span>
+                            <span class="text-foreground-muted">Piano quota associativa:</span>
                             <select id="insurance-modal-type-select" class="input text-xs py-1 px-2 h-8 w-48 text-right font-medium"></select>
                             <span id="insurance-modal-single-name" class="font-medium text-foreground hidden"></span>
                         </div>
@@ -1024,7 +1039,7 @@
                         <button type="button" class="insurance-modal-choice btn-ghost text-xs" data-action="no">No, solo abbonamento</button>
                         <button type="button" class="insurance-modal-choice btn-primary text-xs flex items-center gap-1.5" data-action="yes">
                             <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                            Sì, aggiungi assicurazione
+                            Sì, aggiungi quota associativa
                         </button>
                     </div>
                 </div>
@@ -1812,7 +1827,7 @@
                         }
                         typeTag = `<span class="inline-flex items-center px-2 py-0.2 rounded text-[10px] font-semibold border" style="background-color: ${color}20; color: ${color}; border-color: ${color}40;">Pacchetto</span> ${entriesBadge}`;
                     } else if (subType.type === 'ASSICURAZIONE') {
-                        typeTag = `<span class="inline-flex items-center px-2 py-0.2 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Assicurazione</span>`;
+                        typeTag = `<span class="inline-flex items-center px-2 py-0.2 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Quota Associativa</span>`;
                     }
 
                     let courseBadge = '';
@@ -1855,6 +1870,28 @@
                         `;
                     }
 
+                    const paidBadge = s.paid === false
+                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">Da saldare</span>`
+                        : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Saldato</span>`;
+
+                    const togglePaidBtn = s.paid === false
+                        ? `<button type="button"
+                                class="toggle-paid-btn shrink-0 btn-ghost text-[11px] font-medium text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 px-2 py-1 rounded-md flex items-center gap-1 transition-colors"
+                                data-id="${s.id}"
+                                data-paid="false"
+                                title="Segna come Saldato">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                Segna Saldato
+                           </button>`
+                        : `<button type="button"
+                                class="toggle-paid-btn shrink-0 p-1.5 rounded hover:bg-amber-500/10 text-foreground-muted hover:text-amber-400 transition-colors"
+                                data-id="${s.id}"
+                                data-paid="true"
+                                title="Segna come Da saldare"
+                                aria-label="Segna come Da saldare">
+                                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                           </button>`;
+
                     return `
                         <div class="px-5 py-3 flex items-center justify-between gap-3 group hover:bg-surface-hover/30 transition-colors">
                             <div class="flex items-center gap-3 min-w-0">
@@ -1863,6 +1900,7 @@
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <p class="text-sm font-medium text-foreground">${subType.name}</p>
                                         ${typeTag}
+                                        ${paidBadge}
                                         ${courseBadge}
                                         ${suspensionBadge}
                                     </div>
@@ -1874,6 +1912,7 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
+                                ${canWriteSub ? togglePaidBtn : ''}
                                 ${canWriteSub ? stopGoBtn : ''}
                                 <button type="button"
                                     class="view-receipt-btn shrink-0 p-1.5 rounded hover:bg-surface-active text-foreground-muted hover:text-accent transition-colors"
@@ -2221,7 +2260,7 @@
                                     price: insuranceToAdd.price,
                                     discountAmount: 0,
                                     paymentMethod: insuranceToAdd.paymentMethod || req.paymentMethod,
-                                    notes: 'Assicurazione aggiunta contestualmente'
+                                    notes: 'Quota associativa aggiunta contestualmente'
                                 };
                                 try {
                                     const insRes = await $.ajax({
@@ -2234,8 +2273,8 @@
                                         insReceiptId = insRes.receiptId;
                                     }
                                 } catch (err) {
-                                    console.error('Errore durante la creazione dell\'assicurazione:', err);
-                                    showToast('Abbonamento creato con successo, ma si è verificato un errore durante l\'aggiunta dell\'assicurazione.', 'warning');
+                                    console.error('Errore durante la creazione della quota associativa:', err);
+                                    showToast('Abbonamento creato con successo, ma si è verificato un errore durante l\'aggiunta della quota associativa.', 'warning');
                                 }
                             }
 
@@ -2255,9 +2294,10 @@
                             showToast(xhr.responseJSON?.detail || xhr.responseJSON?.message || 'Errore durante la creazione dell\'abbonamento', 'error');
                         },
                         complete: function () {
+                            const isPaid = $('#sub-paid').val() !== 'false';
                             $('#submit-sub-btn')
                                 .prop('disabled', false)
-                                .text('Conferma ed Incassa');
+                                .text(isPaid ? 'Conferma ed Incassa' : 'Conferma (Da saldare)');
                         }
                     });
                 }
@@ -2498,6 +2538,8 @@
                     }
                 }
 
+                let activeCoursesCache = [];
+
                 $('#new-sub-btn').click(function () {
                     const coursesEnabled = isCoursesFeatureEnabled();
                     const coursesPromise = coursesEnabled ? loadActiveCourses() : Promise.resolve([]);
@@ -2512,7 +2554,7 @@
 
                             types.forEach(function (t) {
                                 typesMap[t.id] = t;
-                                const typePrefix = t.type === 'PACCHETTO' ? '[Pacchetto] ' : (t.type === 'ASSICURAZIONE' ? '[Assicurazione] ' : '');
+                                const typePrefix = t.type === 'PACCHETTO' ? '[Pacchetto] ' : (t.type === 'ASSICURAZIONE' ? '[Quota Associativa] ' : '');
                                 select.append(`
                                     <option value="${t.id}">
                                         ${typePrefix}${t.name} (${new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(t.defaultPrice || 0)})
@@ -2520,16 +2562,26 @@
                                 `);
                             });
 
+                            const defaultType = types[0] || null;
+                            const defaultCourseId = (defaultType && defaultType.type !== 'ASSICURAZIONE' && defaultType.courseId)
+                                ? defaultType.courseId
+                                : null;
+                            const defaultCourseName = defaultCourseId ? (defaultType.courseName || null) : null;
+
                             if (coursesEnabled) {
                                 const activeCourses = await coursesPromise;
-                                populateCourseSelect('#sub-course-id', activeCourses, null, null);
+                                activeCoursesCache = activeCourses;
+                                populateCourseSelect('#sub-course-id', activeCourses, defaultCourseId, defaultCourseName);
                                 $('#sub-course-container').removeClass('hidden');
                                 $('#sub-no-courses-hint').toggleClass('hidden', Array.isArray(activeCourses) && activeCourses.length > 0);
+                                $('#sub-course-auto-hint').toggleClass('hidden', !defaultCourseId);
                             } else {
+                                activeCoursesCache = [];
                                 $('#sub-course-container').addClass('hidden');
                                 $('#sub-course-id').empty().prop('required', false);
+                                $('#sub-course-auto-hint').addClass('hidden');
                             }
-                            syncCourseRequirement('#sub-course-container', '#sub-course-id', '#sub-course-required-star', types[0] || null);
+                            syncCourseRequirement('#sub-course-container', '#sub-course-id', '#sub-course-required-star', defaultType);
 
                             const today = new Date();
                             const y = today.getFullYear();
@@ -2538,8 +2590,10 @@
                             const todayStr = `${y}-${m}-${d}`;
                             $('#sub-start-date').val(todayStr);
 
+                            $('#sub-paid').val('true');
                             $('#sub-payment-method').val('CASH');
                             resetSubVoucherState();
+                            syncSubPaidState();
                             populateSubVouchers();
 
                             if (types.length > 0) {
@@ -2591,7 +2645,19 @@
                             $('#sub-total-entries').val('');
                         }
                         syncCourseRequirement('#sub-course-container', '#sub-course-id', '#sub-course-required-star', typesMap[id]);
+                        if (isCoursesFeatureEnabled() && typesMap[id].type !== 'ASSICURAZIONE') {
+                            const autoCourseId = typesMap[id].courseId || null;
+                            const autoCourseName = autoCourseId ? (typesMap[id].courseName || null) : null;
+                            populateCourseSelect('#sub-course-id', activeCoursesCache, autoCourseId, autoCourseName);
+                            $('#sub-course-auto-hint').toggleClass('hidden', !autoCourseId);
+                        } else {
+                            $('#sub-course-auto-hint').addClass('hidden');
+                        }
                     }
+                });
+
+                $('#sub-course-id').change(function () {
+                    $('#sub-course-auto-hint').addClass('hidden');
                 });
 
                 $('#sub-start-date').change(function () {
@@ -2658,6 +2724,7 @@
                     $('#sub-total-entries').val('');
                     $('#sub-course-container').addClass('hidden');
                     $('#sub-course-id').val('').prop('required', false);
+                    $('#sub-course-auto-hint').addClass('hidden');
                     resetSubVoucherState();
                     subPreviousEndDate = null;
                 });
@@ -2669,6 +2736,29 @@
                         $('#sub-voucher-info').addClass('hidden').find('#sub-voucher-info-text').text('');
                     }
                 });
+
+                function syncSubPaidState() {
+                    const isPaid = $('#sub-paid').val() !== 'false';
+                    if (!isPaid) {
+                        $('#sub-payment-method-wrapper').addClass('hidden');
+                        $('#sub-payment-method').prop('required', false);
+                        $('#sub-voucher-container').addClass('hidden');
+                        $('#sub-remainder-payment-container').addClass('hidden');
+                        $('#submit-sub-btn').text('Conferma (Da saldare)');
+                        $('#sub-payment-helper-text').text('L\'abbonamento verrà registrato come "Da saldare" senza registrare alcun incasso al momento.');
+                    } else {
+                        $('#sub-payment-method-wrapper').removeClass('hidden');
+                        $('#sub-payment-method').prop('required', true);
+                        $('#submit-sub-btn').text('Conferma ed Incassa');
+                        $('#sub-payment-helper-text').text('L\'incasso, comprensivo dello sconto, verrà registrato automaticamente in data odierna.');
+                        if ($('#sub-payment-method').val() === 'VOUCHER') {
+                            $('#sub-voucher-container').removeClass('hidden');
+                            applySelectedVoucher();
+                        }
+                    }
+                }
+
+                $('#sub-paid').change(syncSubPaidState);
 
                 $('#sub-payment-method').change(function () {
                     const method = $(this).val();
@@ -2696,11 +2786,12 @@
                     const isAddingInsurance = selectedType && selectedType.type === 'ASSICURAZIONE';
                     const entriesVal = $('#sub-total-entries').val();
 
+                    const isPaid = $('#sub-paid').val() !== 'false';
                     const paymentMethodVal = $('#sub-payment-method').val();
-                    let paymentMethodToSend = paymentMethodVal;
+                    let paymentMethodToSend = isPaid ? paymentMethodVal : null;
                     let extraNotes = '';
 
-                    if (paymentMethodVal === 'VOUCHER') {
+                    if (isPaid && paymentMethodVal === 'VOUCHER') {
                         const selectedVoucherId = $('#sub-voucher-select').val();
                         if (!selectedVoucherId) {
                             showToast('Seleziona il voucher del cliente da utilizzare', 'warning');
@@ -2732,6 +2823,7 @@
                         price: parseFloat($('#sub-price').val()),
                         discountAmount: subscriptionDiscount(),
                         paymentMethod: paymentMethodToSend,
+                        paid: isPaid,
                         notes: extraNotes,
                         totalEntries: (selectedType && selectedType.type === 'PACCHETTO' && entriesVal) ? parseInt(entriesVal, 10) : null
                     };
@@ -2810,6 +2902,29 @@
                     }
                 }
 
+                $(document).on('click', '.toggle-paid-btn', function () {
+                    const btn = $(this);
+                    const id = btn.data('id');
+                    const currentlyPaid = btn.data('paid') !== false && btn.data('paid') !== 'false';
+                    const nextPaid = !currentlyPaid;
+
+                    btn.prop('disabled', true);
+                    $.ajax({
+                        url: `/api/subscriptions/${id}/paid`,
+                        type: 'PATCH',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ paid: nextPaid, paymentMethod: 'CASH' }),
+                        success: function () {
+                            showToast(nextPaid ? 'Abbonamento segnato come Saldato' : 'Abbonamento segnato come Da saldare');
+                            loadData();
+                        },
+                        error: function (xhr) {
+                            btn.prop('disabled', false);
+                            showToast(xhr.responseJSON?.detail || xhr.responseJSON?.message || 'Errore durante l\'aggiornamento dello stato pagamento', 'error');
+                        }
+                    });
+                });
+
                 $(document).on('click', '.edit-sub-btn', async function () {
                     const id = $(this).data('id');
                     const sub = currentSubscriptions.find(function (s) { return s.id === id; });
@@ -2832,7 +2947,7 @@
 
                     const select = $('#edit-sub-type-id').empty();
                     Object.values(typesMap).forEach(function (t) {
-                        const typePrefix = t.type === 'PACCHETTO' ? '[Pacchetto] ' : (t.type === 'ASSICURAZIONE' ? '[Assicurazione] ' : '');
+                        const typePrefix = t.type === 'PACCHETTO' ? '[Pacchetto] ' : (t.type === 'ASSICURAZIONE' ? '[Quota Associativa] ' : '');
                         select.append(`
                             <option value="${t.id}">
                                 ${typePrefix}${t.name} (${new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(t.defaultPrice || 0)})
@@ -2860,7 +2975,8 @@
                         $('#edit-sub-total-entries').val('');
                     }
 
-                    // Metodo di pagamento e controllo sicurezza 30 giorni
+                    // Stato pagamento e metodo di pagamento (controllo sicurezza 30 giorni)
+                    $('#edit-sub-paid').val(sub.paid !== false ? 'true' : 'false');
                     if (sub.paymentMethod) {
                         $('#edit-sub-payment-method').val(sub.paymentMethod);
                     } else {
@@ -2918,6 +3034,7 @@
                         price: $('#edit-sub-price').val() ? parseFloat($('#edit-sub-price').val()) : null,
                         notes: $('#edit-sub-notes').val(),
                         paymentMethod: paymentMethodVal,
+                        paid: $('#edit-sub-paid').val() !== 'false',
                         totalEntries: totVal !== '' ? parseInt(totVal, 10) : null,
                         remainingEntries: remVal !== '' ? parseInt(remVal, 10) : null
                     };

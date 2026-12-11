@@ -685,7 +685,7 @@ function denialText(reason) {
         NO_USER: 'Tag non assegnato',
         USER_INACTIVE: 'Utente inattivo',
         NO_ACTIVE_SUBSCRIPTION: 'Abbonamento assente',
-        NO_ACTIVE_INSURANCE: 'Assicurazione assente',
+        NO_ACTIVE_INSURANCE: 'Quota Associativa assente',
         CERT_EXPIRED: 'Certificato scaduto',
         CERT_MISSING: 'Certificato assente',
         PACKAGE_ENTRIES_EXHAUSTED: 'Ingressi pacchetto esauriti'

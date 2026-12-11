@@ -191,6 +191,14 @@ public class AuthController {
             ? activePlan.getFeatures()
             : Map.of();
 
+        boolean pinRequired = false;
+        if (currentGym != null && currentGym.getSettings() != null) {
+            Map<String, Object> settings = currentGym.getSettings();
+            boolean pinEnabled = Boolean.TRUE.equals(settings.get("pinEnabled"));
+            Object pinCode = settings.get("pinCode");
+            pinRequired = pinEnabled && pinCode != null && !pinCode.toString().isBlank();
+        }
+
         return ResponseEntity.ok(Map.ofEntries(
             Map.entry("userId", principal.getUserId()),
             Map.entry("gymId", principal.getGymId()),
@@ -205,7 +213,8 @@ public class AuthController {
             Map.entry("planName", activePlan != null ? activePlan.getName() : "Base"),
             Map.entry("planFeatures", planFeatures),
             Map.entry("licenseValid", principal.isLicenseValid()),
-            Map.entry("mustChangePassword", principal.isMustChangePassword())
+            Map.entry("mustChangePassword", principal.isMustChangePassword()),
+            Map.entry("pinRequired", pinRequired)
         ));
     }
 

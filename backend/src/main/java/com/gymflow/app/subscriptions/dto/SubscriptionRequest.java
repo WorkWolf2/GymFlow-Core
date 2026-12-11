@@ -15,8 +15,24 @@ public record SubscriptionRequest(
     LocalDate endDate,
     @NotNull @DecimalMin("0") BigDecimal price,
     @DecimalMin("0.00") BigDecimal discountAmount,
-    @NotNull PaymentMethod paymentMethod,
+    PaymentMethod paymentMethod,
     String notes,
     Integer totalEntries,
-    UUID courseId
-) {}
+    UUID courseId,
+    Boolean paid
+) {
+    public SubscriptionRequest(
+        UUID userId,
+        UUID subscriptionTypeId,
+        LocalDate startDate,
+        LocalDate endDate,
+        BigDecimal price,
+        BigDecimal discountAmount,
+        PaymentMethod paymentMethod,
+        String notes,
+        Integer totalEntries,
+        UUID courseId
+    ) {
+        this(userId, subscriptionTypeId, startDate, endDate, price, discountAmount, paymentMethod, notes, totalEntries, courseId, true);
+    }
+}

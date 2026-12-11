@@ -16,5 +16,20 @@ public record SubscriptionUpdateRequest(
     PaymentMethod paymentMethod,
     Integer totalEntries,
     Integer remainingEntries,
-    UUID courseId
-) {}
+    UUID courseId,
+    Boolean paid
+) {
+    public SubscriptionUpdateRequest(
+        UUID subscriptionTypeId,
+        LocalDate startDate,
+        LocalDate endDate,
+        BigDecimal price,
+        String notes,
+        PaymentMethod paymentMethod,
+        Integer totalEntries,
+        Integer remainingEntries,
+        UUID courseId
+    ) {
+        this(subscriptionTypeId, startDate, endDate, price, notes, paymentMethod, totalEntries, remainingEntries, courseId, null);
+    }
+}

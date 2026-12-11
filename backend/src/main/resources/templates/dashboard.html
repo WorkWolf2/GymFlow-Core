@@ -134,6 +134,34 @@
         </button>
     </div>
 
+    <!-- ABBONAMENTI DA SALDARE -->
+    <div id="unpaid-subscriptions-card" class="card overflow-hidden stagger-item">
+        <div class="card-header bg-surface-subtle/50 flex-wrap gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="size-8 rounded-lg bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 shrink-0">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-sm font-semibold text-foreground tracking-tight">Abbonamenti da Saldare</h2>
+                        <span id="unpaid-subs-count" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-amber-500/15 text-amber-400 border border-amber-500/30">0</span>
+                    </div>
+                    <p class="text-[11px] text-foreground-muted">Quote assegnate con pagamento in sospeso</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] text-foreground-muted">Totale da incassare:</span>
+                <strong id="unpaid-subs-total" class="font-display text-sm font-bold text-amber-400 tabular-nums">€ 0,00</strong>
+            </div>
+        </div>
+        <div id="unpaid-subscriptions-list" class="divide-y divide-surface-border max-h-96 overflow-y-auto">
+            <div class="p-4 space-y-2.5">
+                <div class="skeleton h-12 w-full"></div>
+                <div class="skeleton h-12 w-full"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Popup elenco scadenze -->
     <div id="expiring-detail-modal" class="modal-overlay hidden">
         <div class="modal-panel max-w-lg shadow-card-elevated">
@@ -856,6 +884,126 @@
                 });
             });
 
+            function loadUnpaidSubscriptions() {
+                const list = $('#unpaid-subscriptions-list');
+                const esc = typeof gfEscapeHtml === 'function' ? gfEscapeHtml : (s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+                const fmtDate = (d) => {
+                    if (!d) return '-';
+                    if (typeof window.formatDate === 'function') return window.formatDate(d);
+                    const parts = String(d).split('-');
+                    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : String(d);
+                };
+
+                $.ajax({
+                    url: '/api/dashboard/unpaid-subscriptions',
+                    type: 'GET',
+                    success: function(items) {
+                        const rows = Array.isArray(items) ? items : [];
+                        const count = rows.length;
+                        const total = rows.reduce((acc, item) => acc + (Number(item.price) || 0), 0);
+
+                        $('#unpaid-subs-count').text(count);
+                        $('#unpaid-subs-total').text(formatEuro(total));
+
+                        if (count === 0) {
+                            list.html(`
+                                <div class="px-5 py-8 text-center">
+                                    <div class="size-10 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-2.5">
+                                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                    </div>
+                                    <p class="text-sm font-medium text-foreground-muted">Tutti gli abbonamenti risultano saldati</p>
+                                </div>
+                            `);
+                            if (window.lucide) lucide.createIcons();
+                            return;
+                        }
+
+                        const html = rows.map(function(item) {
+                            const fullName = item.userFullName
+                                || [item.firstName, item.lastName].filter(Boolean).join(' ').trim()
+                                || item.clientName
+                                || item.userName
+                                || 'Cliente';
+                            const nameParts = fullName.split(/\s+/).filter(Boolean);
+                            const initials = nameParts.length >= 2
+                                ? (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase()
+                                : fullName.slice(0, 2).toUpperCase();
+                            const subName = item.subscriptionName || item.subscriptionTypeName || item.planName || 'Abbonamento';
+                            const startLabel = fmtDate(item.startDate);
+                            const endLabel = fmtDate(item.endDate);
+                            const safeUserId = encodeURIComponent(item.userId || '');
+                            const safeSubId = esc(item.subscriptionId || '');
+
+                            return `
+                                <div class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-hover/30 transition-colors" data-unpaid-row="${safeSubId}">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <div class="size-9 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center text-xs font-bold shrink-0">
+                                            ${esc(initials)}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <a href="/clients/${safeUserId}" class="text-sm font-semibold text-foreground hover:text-accent transition-colors truncate block">
+                                                ${esc(fullName)}
+                                            </a>
+                                            <p class="text-xs text-foreground-muted truncate">
+                                                <span class="font-medium text-foreground-subtle">${esc(subName)}</span>
+                                                &bull; ${esc(startLabel)} &rarr; ${esc(endLabel)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                                        <span class="text-sm font-bold text-amber-400 tabular-nums">${formatEuro(item.price || 0)}</span>
+                                        <select class="unpaid-payment-method input !min-h-8 !h-8 !py-1 !px-2 !text-xs w-28" aria-label="Metodo di pagamento per ${esc(fullName)}">
+                                            <option value="CASH">Contanti</option>
+                                            <option value="CARD">Carta</option>
+                                            <option value="TRANSFER">Bonifico</option>
+                                        </select>
+                                        <button type="button"
+                                                class="unpaid-settle-btn btn-primary !min-h-8 !h-8 !px-3 !text-xs shrink-0 flex items-center gap-1.5"
+                                                data-sub-id="${safeSubId}">
+                                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                            Segna Saldato
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+
+                        list.html(html);
+                        if (window.lucide) lucide.createIcons();
+                    },
+                    error: function() {
+                        list.html('<p class="px-5 py-6 text-sm text-danger text-center">Errore nel caricamento degli abbonamenti da saldare</p>');
+                    }
+                });
+            }
+
+            $(document).on('click', '.unpaid-settle-btn', function() {
+                const btn = $(this);
+                const subId = btn.data('sub-id');
+                const row = btn.closest('[data-unpaid-row]');
+                const paymentMethod = row.find('.unpaid-payment-method').val() || 'CASH';
+
+                btn.prop('disabled', true).text('Salvataggio...');
+
+                $.ajax({
+                    url: `/api/subscriptions/${encodeURIComponent(subId)}/paid`,
+                    type: 'PATCH',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ paid: true, paymentMethod: paymentMethod }),
+                    success: function() {
+                        showToast('Abbonamento segnato come Saldato');
+                        loadUnpaidSubscriptions();
+                        loadDashboardSummary();
+                        loadAnalytics();
+                    },
+                    error: function(xhr) {
+                        btn.prop('disabled', false).html('<i data-lucide="check" class="w-3.5 h-3.5"></i> Segna Saldato');
+                        if (window.lucide) lucide.createIcons();
+                        showToast(xhr.responseJSON?.detail || xhr.responseJSON?.message || 'Errore durante il saldo dell\'abbonamento', 'error');
+                    }
+                });
+            });
+
             window.GymFlowRefreshDashboard = function() {
                 loadDashboardSummary();
                 loadAnalytics();
@@ -863,10 +1011,18 @@
             };
             window.GymFlowRefreshExpirationTemplates = loadExpirationTemplates;
 
+            window.addEventListener('gymflow:realtime', function(e) {
+                const type = e?.detail?.type;
+                if (type === 'SUBSCRIPTION' || type === 'PAYMENT' || type === 'DASHBOARD') {
+                    loadUnpaidSubscriptions();
+                }
+            });
+
             loadExpirationTemplates();
             loadDashboardSummary();
             loadAnalytics();
             loadLiveAccessesFeed();
+            loadUnpaidSubscriptions();
         });
     </script>
 

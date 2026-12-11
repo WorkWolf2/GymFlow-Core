@@ -261,7 +261,7 @@ public class AccessService {
             case NO_USER -> "Tag non associato a nessun cliente";
             case USER_INACTIVE -> "Cliente non attivo";
             case NO_ACTIVE_SUBSCRIPTION -> "Abbonamento non attivo";
-            case NO_ACTIVE_INSURANCE -> "Assicurazione non attiva";
+            case NO_ACTIVE_INSURANCE -> "Quota Associativa non attiva";
             case CERT_MISSING -> "Certificato medico mancante";
             case CERT_EXPIRED -> "Certificato medico scaduto";
             case PACKAGE_ENTRIES_EXHAUSTED -> "Ingressi pacchetto esauriti";
