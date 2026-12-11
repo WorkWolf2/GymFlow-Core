@@ -13,6 +13,7 @@ export interface SubscriptionType {
   active: boolean;
   courseId: string | null;
   courseName: string | null;
+  courseColor?: string | null;
 }
 
 export interface SubscriptionTypeRequest {
