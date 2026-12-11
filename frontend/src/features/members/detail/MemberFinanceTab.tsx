@@ -4,7 +4,7 @@ import {
   ChevronDown,
   Dumbbell,
   FileDown,
-  PauseCircle,
+  Pause,
   Pencil,
   Receipt,
   Ticket,
@@ -116,9 +116,13 @@ export function MemberFinanceTab({
                     <Badge variant={sub.paid ? 'success' : 'warning'}>
                       {sub.paid ? 'Saldato' : 'Da saldare'}
                     </Badge>
-                    {(sub.stopAndGoApplied || sub.stopAndGoUsed) && (
-                      <Badge variant="outline">Stop&amp;Go</Badge>
-                    )}
+                    {sub.suspended ? (
+                      <Badge variant="warning">
+                        Sospeso Stop&amp;Go: {formatDate(sub.suspendedFrom)} → {formatDate(sub.suspendedTo)}
+                      </Badge>
+                    ) : (sub.stopAndGoApplied || sub.stopAndGoUsed) ? (
+                      <Badge variant="outline">Stop&amp;Go applicato</Badge>
+                    ) : null}
                   </div>
                   <p className="text-xs text-foreground-muted">
                     {formatDate(sub.startDate)} → {formatDate(sub.endDate)} · {formatCurrency(sub.price)}
@@ -150,10 +154,11 @@ export function MemberFinanceTab({
                     <button
                       type="button"
                       onClick={() => onStopAndGo(sub)}
-                      className="rounded-md p-1.5 text-foreground-muted hover:bg-surface-active hover:text-primary"
-                      title="Attiva Stop & Go"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+                      title="Sospendi 1 mese e proroga scadenza di 1 mese (9,90 €)"
                     >
-                      <PauseCircle className="h-4 w-4" />
+                      <Pause className="h-3.5 w-3.5" />
+                      Stop&amp;Go (9,90 €)
                     </button>
                   )}
                   <button
