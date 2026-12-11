@@ -2,17 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Activity,
   CalendarDays,
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
   Clock,
   ExternalLink,
+  Flame,
   Info,
   Loader2,
   Phone,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   UserCheck,
   UserPlus,
@@ -63,6 +66,8 @@ const DAY_NAMES = [
   'Domenica',
 ] as const;
 
+const SLOT_CAPACITY = 16;
+
 type TrafficLevel = 'EMPTY' | 'LOW' | 'MEDIUM' | 'HIGH';
 type ViewMode = 'week' | 'day';
 
@@ -94,10 +99,12 @@ function getTrafficStyle(count: number) {
       eventBg: '',
       eventBorder: '',
       leftBar: '',
-      badgeClass: 'bg-surface-elevated text-txt-muted',
-      pillColor: 'bg-txt-muted',
-      bannerClass: 'bg-surface border-surface-border text-txt-secondary',
-      iconClass: 'bg-surface-elevated text-txt-muted',
+      progressColor: 'bg-white/10',
+      badgeClass: 'bg-surface-hover text-foreground-muted',
+      dotStyle: 'bg-foreground-subtle',
+      pillColor: 'bg-foreground-subtle',
+      bannerClass: 'bg-surface border-surface-border text-foreground-muted',
+      iconClass: 'bg-surface-hover text-foreground-subtle',
       statusTitle: 'Fascia Libera',
       desc: 'Nessun cliente attualmente prenotato in questa fascia oraria.',
     };
@@ -105,10 +112,13 @@ function getTrafficStyle(count: number) {
   if (count < 12) {
     return {
       level: 'LOW' as TrafficLevel,
-      eventBg: 'bg-emerald-500/[0.10] hover:bg-emerald-500/[0.16]',
-      eventBorder: 'border-emerald-500/25',
+      eventBg:
+        'bg-gradient-to-br from-emerald-500/[0.13] to-emerald-500/[0.04] hover:from-emerald-500/[0.20] hover:to-emerald-500/[0.08]',
+      eventBorder: 'border-emerald-500/30 hover:border-emerald-400/50',
       leftBar: 'bg-emerald-400',
-      badgeClass: 'bg-emerald-500/20 text-emerald-400',
+      progressColor: 'bg-emerald-400',
+      badgeClass: 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30',
+      dotStyle: 'glow-dot-success',
       pillColor: 'bg-emerald-400',
       bannerClass: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
       iconClass: 'bg-emerald-500/20 text-emerald-400',
@@ -119,10 +129,13 @@ function getTrafficStyle(count: number) {
   if (count <= 16) {
     return {
       level: 'MEDIUM' as TrafficLevel,
-      eventBg: 'bg-amber-500/[0.14] hover:bg-amber-500/[0.22]',
-      eventBorder: 'border-amber-500/35',
+      eventBg:
+        'bg-gradient-to-br from-amber-500/[0.17] to-amber-500/[0.05] hover:from-amber-500/[0.24] hover:to-amber-500/[0.10]',
+      eventBorder: 'border-amber-500/40 hover:border-amber-400/60',
       leftBar: 'bg-amber-400',
-      badgeClass: 'bg-amber-400/25 text-amber-300',
+      progressColor: 'bg-amber-400',
+      badgeClass: 'bg-amber-400/25 text-amber-300 border border-amber-400/40',
+      dotStyle: 'bg-amber-400 shadow-[0_0_8px_#fbbf24]',
       pillColor: 'bg-amber-400',
       bannerClass: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
       iconClass: 'bg-amber-500/20 text-amber-300',
@@ -132,10 +145,13 @@ function getTrafficStyle(count: number) {
   }
   return {
     level: 'HIGH' as TrafficLevel,
-    eventBg: 'bg-red-500/[0.16] hover:bg-red-500/[0.24]',
-    eventBorder: 'border-red-500/45',
+    eventBg:
+      'bg-gradient-to-br from-red-500/[0.22] to-red-500/[0.06] hover:from-red-500/[0.28] hover:to-red-500/[0.12]',
+    eventBorder: 'border-red-500/50 hover:border-red-400/70',
     leftBar: 'bg-red-500',
-    badgeClass: 'bg-red-500/25 text-red-300',
+    progressColor: 'bg-red-500',
+    badgeClass: 'bg-red-500/25 text-red-300 border border-red-500/45',
+    dotStyle: 'glow-dot-danger',
     pillColor: 'bg-red-500',
     bannerClass: 'bg-red-500/20 border-red-500/45 text-red-300',
     iconClass: 'bg-red-500/25 text-red-300',
@@ -160,9 +176,9 @@ export function ReservationsPage() {
   });
   const [gridSearch, setGridSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState<TrafficLevel | null>(null);
+  const [onlyBooked, setOnlyBooked] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
-  // Update live current-time indicator every minute
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
@@ -291,27 +307,47 @@ export function ReservationsPage() {
     const counts = weekQuery.data?.counts ?? {};
     const perDay: Record<string, number> = {};
     let peak = 0;
+    let peakSlot: { date: string; timeSlot: string; dayName: string } | null = null;
     let todayTotal = 0;
+    let activeSlotsCount = 0;
 
-    for (const d of dayDates) {
+    for (let idx = 0; idx < dayDates.length; idx += 1) {
+      const d = dayDates[idx]!;
       const iso = formatDateIso(d);
       let daySum = 0;
       for (const slot of TIME_SLOTS) {
         const c = counts[`${iso}_${slot}`] ?? 0;
         daySum += c;
-        if (c > peak) peak = c;
+        if (c > 0) activeSlotsCount += 1;
+        if (c > peak) {
+          peak = c;
+          peakSlot = {
+            date: iso,
+            timeSlot: slot,
+            dayName: DAY_NAMES[idx] ?? '',
+          };
+        }
       }
       perDay[iso] = daySum;
       if (iso === todayIso) todayTotal = daySum;
     }
 
+    const liveSlotCount = counts[`${todayIso}_${currentHourStr}`] ?? 0;
+    const avgPerSlot =
+      activeSlotsCount > 0
+        ? Math.round(((weekQuery.data?.totalReservations ?? 0) / activeSlotsCount) * 10) / 10
+        : 0;
+
     return {
       perDay,
       peak,
+      peakSlot,
       todayTotal,
+      liveSlotCount,
+      avgPerSlot,
       totalWeek: weekQuery.data?.totalReservations ?? 0,
     };
-  }, [weekQuery.data, dayDates, todayIso]);
+  }, [weekQuery.data, dayDates, todayIso, currentHourStr]);
 
   const slotReservations = useMemo(() => slotQuery.data ?? [], [slotQuery.data]);
 
@@ -376,10 +412,22 @@ export function ReservationsPage() {
   }
 
   const normalizedGridSearch = gridSearch.trim().toLowerCase();
-  const visibleDays =
-    viewMode === 'week'
-      ? dayDates.map((d, idx) => ({ date: d, idx }))
-      : [{ date: dayDates[selectedDayIndex] ?? dayDates[0]!, idx: selectedDayIndex }];
+  const visibleDays = useMemo(
+    () =>
+      viewMode === 'week'
+        ? dayDates.map((d, idx) => ({ date: d, idx }))
+        : [{ date: dayDates[selectedDayIndex] ?? dayDates[0]!, idx: selectedDayIndex }],
+    [viewMode, dayDates, selectedDayIndex],
+  );
+
+  const visibleTimeSlots = useMemo(() => {
+    if (!onlyBooked) return TIME_SLOTS;
+    const counts = weekQuery.data?.counts ?? {};
+    const filtered = TIME_SLOTS.filter((slot) =>
+      visibleDays.some(({ date }) => (counts[`${formatDateIso(date)}_${slot}`] ?? 0) > 0),
+    );
+    return filtered.length > 0 ? filtered : TIME_SLOTS;
+  }, [onlyBooked, weekQuery.data, visibleDays]);
 
   const activeSlotStyle = getTrafficStyle(slotReservations.length);
   const activeSlotFormattedDate = activeSlot
@@ -390,17 +438,153 @@ export function ReservationsPage() {
       })
     : '';
 
+  const isLiveSlotInGrid = (TIME_SLOTS as readonly string[]).includes(currentHourStr);
+
   return (
-    <div className="app-page max-w-full pb-6 select-none">
+    <div className="app-page max-w-full pb-8 select-none">
       {/* ========================================== */}
-      {/* UNIFIED CALENDAR WORKSPACE SHELL           */}
+      {/* HEADER + DYNAMIC KPI STRIP                 */}
       {/* ========================================== */}
-      <div className="card overflow-hidden border border-surface-border bg-surface shadow-card flex flex-col">
-        {/* Top Calendar Toolbar */}
-        <div className="px-4 py-3.5 border-b border-surface-border flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-surface">
-          {/* Left: Today + Prev/Next + Month Heading */}
+      <div className="page-header">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="page-title">Calendario Prenotazioni</h1>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+              <span className="glow-dot-success" />
+              Live
+            </span>
+          </div>
+          <p className="page-subtitle">
+            Pianificazione oraria settimanale, capienza sale e gestione rapida accessi
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {user?.gymSlug && (
+            <a
+              href={`/prenota/${user.gymSlug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-secondary min-h-9 px-3 py-1.5 text-xs"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-primary" />
+              Pagina Pubblica
+            </a>
+          )}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                setGenClient(null);
+                setGenDate(todayIso);
+                setGenSlot(isLiveSlotInGrid ? currentHourStr : '09:00');
+                setGenNotes('');
+                setGeneralModalOpen(true);
+              }}
+              className="btn-primary min-h-9 px-3.5 py-1.5 text-xs"
+            >
+              <Plus className="w-4 h-4" />
+              Nuova Prenotazione
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 4 GymFlow KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="card-stat ambient-canvas">
+          <div className="flex items-center justify-between">
+            <span className="stat-label">Presenze Settimana</span>
+            <CalendarDays className="w-4 h-4 text-primary" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="stat-value">{weekStats.totalWeek}</span>
+            <span className="text-[11px] text-foreground-muted font-medium">
+              Media {weekStats.avgPerSlot}/fascia
+            </span>
+          </div>
+        </div>
+
+        <div className="card-stat">
+          <div className="flex items-center justify-between">
+            <span className="stat-label">Oggi in Palestra</span>
+            <Users className="w-4 h-4 text-emerald-400" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="stat-value">{weekStats.todayTotal}</span>
+            <span className="text-[11px] text-emerald-400 font-semibold">
+              {now.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })}
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (weekStats.peakSlot) {
+              openSlotModal(
+                weekStats.peakSlot.date,
+                weekStats.peakSlot.timeSlot,
+                weekStats.peakSlot.dayName,
+              );
+            }
+          }}
+          disabled={!weekStats.peakSlot}
+          className="card-stat text-left hover:border-amber-500/40 disabled:opacity-60 cursor-pointer"
+        >
+          <div className="flex items-center justify-between">
+            <span className="stat-label">Picco Settimanale</span>
+            <Flame className="w-4 h-4 text-amber-400" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="stat-value">
+              {weekStats.peak}
+              <span className="text-sm font-normal text-foreground-subtle ml-1">
+                /{SLOT_CAPACITY}
+              </span>
+            </span>
+            <span className="text-[11px] text-amber-400 font-mono font-semibold truncate">
+              {weekStats.peakSlot
+                ? `${weekStats.peakSlot.dayName.slice(0, 3)} ${weekStats.peakSlot.timeSlot}`
+                : '—'}
+            </span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (isLiveSlotInGrid) {
+              const dayIdx = now.getDay() === 0 ? 6 : now.getDay() - 1;
+              openSlotModal(todayIso, currentHourStr, DAY_NAMES[dayIdx] ?? '');
+            }
+          }}
+          disabled={!isLiveSlotInGrid}
+          className="card-stat text-left hover:border-primary/40 disabled:opacity-60 cursor-pointer"
+        >
+          <div className="flex items-center justify-between">
+            <span className="stat-label">Fascia Attuale</span>
+            <Activity className="w-4 h-4 text-primary" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="stat-value">
+              {isLiveSlotInGrid ? weekStats.liveSlotCount : '—'}
+            </span>
+            <span className="text-[11px] text-primary font-mono font-semibold">
+              {isLiveSlotInGrid ? `${currentHourStr}–${getNextHour(currentHourStr)}` : 'Chiuso'}
+            </span>
+          </div>
+        </button>
+      </div>
+
+      {/* ========================================== */}
+      {/* DYNAMIC CALENDAR SHELL                     */}
+      {/* ========================================== */}
+      <div className="card overflow-hidden flex flex-col">
+        {/* Calendar Toolbar */}
+        <div className="px-4 py-3 border-b border-surface-border flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-surface">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center rounded-lg border border-surface-border bg-surface-elevated p-0.5">
+            <div className="inline-flex items-center rounded-lg border border-surface-border bg-background p-0.5">
               <button
                 type="button"
                 onClick={() => {
@@ -409,7 +593,7 @@ export function ReservationsPage() {
                   const day = current.getDay();
                   setSelectedDayIndex(day === 0 ? 6 : day - 1);
                 }}
-                className="px-3 py-1.5 text-xs font-semibold rounded-md hover:bg-surface text-txt-primary transition-colors"
+                className="px-3 py-1.5 text-xs font-semibold rounded-md hover:bg-surface-hover text-foreground transition-colors"
               >
                 Oggi
               </button>
@@ -417,7 +601,7 @@ export function ReservationsPage() {
               <button
                 type="button"
                 onClick={() => handleShiftWeek(-7)}
-                className="p-1.5 rounded-md hover:bg-surface text-txt-muted hover:text-txt-primary transition-colors"
+                className="p-1.5 rounded-md hover:bg-surface-hover text-foreground-muted hover:text-foreground transition-colors"
                 title="Settimana precedente"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -425,7 +609,7 @@ export function ReservationsPage() {
               <button
                 type="button"
                 onClick={() => handleShiftWeek(7)}
-                className="p-1.5 rounded-md hover:bg-surface text-txt-muted hover:text-txt-primary transition-colors"
+                className="p-1.5 rounded-md hover:bg-surface-hover text-foreground-muted hover:text-foreground transition-colors"
                 title="Settimana successiva"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -433,50 +617,46 @@ export function ReservationsPage() {
             </div>
 
             <div>
-              <h1 className="text-base sm:text-lg font-extrabold text-txt-primary tracking-tight capitalize leading-tight">
+              <h2 className="font-display text-base sm:text-lg font-bold text-foreground tracking-tight capitalize leading-tight">
                 {calendarTitle.monthHeading}
-              </h1>
-              <p className="text-[11px] font-medium text-txt-muted">
-                Settimana {calendarTitle.rangeSubtitle} ·{' '}
-                <span className="text-brand-400 font-semibold">
-                  {weekStats.totalWeek} prenotazioni
-                </span>
+              </h2>
+              <p className="text-[11px] font-medium text-foreground-muted">
+                {calendarTitle.rangeSubtitle}
               </p>
             </div>
           </div>
 
-          {/* Right: Search, View Switch, Date Jump, Public Link, New Booking */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* Quick client search in calendar */}
+            {/* Search client in calendar */}
             <div className="relative w-full sm:w-52">
-              <Search className="w-3.5 h-3.5 text-txt-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-foreground-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={gridSearch}
                 onChange={(e) => setGridSearch(e.target.value)}
-                placeholder="Cerca cliente..."
-                className="input pl-8 pr-7 py-1.5 text-xs w-full rounded-lg"
+                placeholder="Cerca cliente nella griglia..."
+                className="input min-h-9 pl-8 pr-7 py-1 text-xs w-full"
               />
               {gridSearch && (
                 <button
                   type="button"
                   onClick={() => setGridSearch('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-txt-muted hover:text-txt-primary"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Week / Day Switch */}
-            <div className="inline-flex items-center rounded-lg bg-surface-elevated p-0.5 border border-surface-border">
+            {/* Week / Day Toggle */}
+            <div className="inline-flex items-center rounded-lg bg-background p-0.5 border border-surface-border">
               <button
                 type="button"
                 onClick={() => setViewMode('week')}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   viewMode === 'week'
-                    ? 'bg-surface text-txt-primary shadow-sm'
-                    : 'text-txt-muted hover:text-txt-primary'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-foreground-muted hover:text-foreground'
                 }`}
               >
                 Settimana
@@ -484,10 +664,10 @@ export function ReservationsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('day')}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   viewMode === 'day'
-                    ? 'bg-surface text-txt-primary shadow-sm'
-                    : 'text-txt-muted hover:text-txt-primary'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-foreground-muted hover:text-foreground'
                 }`}
               >
                 Giorno
@@ -498,109 +678,79 @@ export function ReservationsPage() {
               type="date"
               value={mondayIso}
               onChange={(e) => handleJumpDate(e.target.value)}
-              className="input py-1.5 px-2.5 text-xs w-auto font-mono rounded-lg cursor-pointer"
+              className="input min-h-9 py-1 px-2.5 text-xs w-auto font-mono cursor-pointer"
               title="Vai a una data specifica"
             />
-
-            {user?.gymSlug && (
-              <a
-                href={`/prenota/${user.gymSlug}`}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-ghost border border-surface-border text-xs px-2.5 py-1.5 rounded-lg"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Pubblica</span>
-              </a>
-            )}
-
-            {canEdit && (
-              <button
-                type="button"
-                onClick={() => {
-                  setGenClient(null);
-                  setGenDate(todayIso);
-                  setGenSlot('09:00');
-                  setGenNotes('');
-                  setGeneralModalOpen(true);
-                }}
-                className="btn-primary text-xs px-3 py-1.5 rounded-lg"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Nuova</span>
-              </button>
-            )}
           </div>
         </div>
 
-        {/* Sub-toolbar: Traffic Filter Pills & Compact Stats */}
-        <div className="px-4 py-2 border-b border-surface-border bg-surface-elevated/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        {/* Interactive Filter Strip */}
+        <div className="px-4 py-2 border-b border-surface-border bg-background/50 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-txt-muted font-semibold uppercase tracking-wider text-[10px] mr-1">
+            <span className="text-foreground-subtle font-semibold uppercase tracking-wider text-[10px] mr-1">
               Affluenza:
             </span>
             <button
               type="button"
               onClick={() => setLevelFilter((f) => (f === 'LOW' ? null : 'LOW'))}
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition-all ${
                 levelFilter === 'LOW'
-                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-semibold'
-                  : 'border-transparent hover:bg-surface-elevated text-txt-secondary'
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-semibold shadow-sm'
+                  : 'border-transparent hover:bg-surface-hover text-foreground-muted'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span className="glow-dot-success" />
               Regolare (0–11)
             </button>
             <button
               type="button"
               onClick={() => setLevelFilter((f) => (f === 'MEDIUM' ? null : 'MEDIUM'))}
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition-all ${
                 levelFilter === 'MEDIUM'
-                  ? 'bg-amber-500/20 border-amber-400 text-amber-300 font-semibold'
-                  : 'border-transparent hover:bg-surface-elevated text-txt-secondary'
+                  ? 'bg-amber-500/20 border-amber-400 text-amber-300 font-semibold shadow-sm'
+                  : 'border-transparent hover:bg-surface-hover text-foreground-muted'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-amber-400" />
+              <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
               Sostenuta (12–16)
             </button>
             <button
               type="button"
               onClick={() => setLevelFilter((f) => (f === 'HIGH' ? null : 'HIGH'))}
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition-all ${
                 levelFilter === 'HIGH'
-                  ? 'bg-red-500/20 border-red-400 text-red-300 font-semibold'
-                  : 'border-transparent hover:bg-surface-elevated text-txt-secondary'
+                  ? 'bg-red-500/20 border-red-400 text-red-300 font-semibold shadow-sm'
+                  : 'border-transparent hover:bg-surface-hover text-foreground-muted'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-red-500" />
+              <span className="glow-dot-danger" />
               Picco (16+)
             </button>
+
             {levelFilter && (
               <button
                 type="button"
                 onClick={() => setLevelFilter(null)}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-txt-muted hover:text-txt-primary"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-foreground-muted hover:text-foreground bg-surface-hover"
               >
                 <X className="w-3 h-3" />
-                Tutti
+                Reset
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-3 text-txt-muted">
-            <span>
-              Oggi:{' '}
-              <strong className="text-txt-primary font-mono">
-                {weekStats.todayTotal}
-              </strong>
-            </span>
-            <span>
-              Picco slot:{' '}
-              <strong className="text-txt-primary font-mono">
-                {weekStats.peak}
-              </strong>
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={() => setOnlyBooked((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium transition-all ${
+              onlyBooked
+                ? 'bg-primary/15 border-primary/40 text-primary'
+                : 'border-surface-border text-foreground-muted hover:text-foreground hover:bg-surface-hover'
+            }`}
+          >
+            <Sparkles className="w-3 h-3" />
+            Solo fasce con prenotati
+          </button>
         </div>
 
         {/* Day Selector Strip (Day View Only) */}
@@ -616,17 +766,17 @@ export function ReservationsPage() {
                   key={iso}
                   type="button"
                   onClick={() => setSelectedDayIndex(idx)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2 ${
                     isSelected
-                      ? 'bg-brand-500/15 border-brand-400 text-brand-400'
-                      : 'border-surface-border bg-surface-elevated/40 text-txt-secondary hover:text-txt-primary'
+                      ? 'bg-primary/15 border-primary text-primary shadow-sm'
+                      : 'border-surface-border bg-background/60 text-foreground-muted hover:text-foreground'
                   }`}
                 >
                   <span>
                     {DAY_NAMES_SHORT[idx]} {d.getDate()}
                     {isToday ? ' · Oggi' : ''}
                   </span>
-                  <span className="text-[10px] font-mono opacity-75">
+                  <span className="text-[10px] font-mono opacity-80">
                     ({dayCount})
                   </span>
                 </button>
@@ -636,19 +786,19 @@ export function ReservationsPage() {
         )}
 
         {/* ========================================== */}
-        {/* SEAMLESS CALENDAR TIME-GRID                */}
+        {/* SEAMLESS DYNAMIC CALENDAR TIME-GRID        */}
         {/* ========================================== */}
-        <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto relative">
-          <div className={viewMode === 'week' ? 'min-w-[980px]' : 'min-w-[340px]'}>
-            {/* Sticky Day Column Headers */}
+        <div className="overflow-x-auto max-h-[calc(100vh-300px)] overflow-y-auto relative">
+          <div className={viewMode === 'week' ? 'min-w-[1000px]' : 'min-w-[360px]'}>
+            {/* Sticky Day Headers */}
             <div
-              className="sticky top-0 z-30 grid border-b border-surface-border bg-surface/95 backdrop-blur-sm"
+              className="sticky top-0 z-30 grid border-b border-surface-border bg-surface/95 backdrop-blur-md"
               style={{
-                gridTemplateColumns: `68px repeat(${visibleDays.length}, minmax(0, 1fr))`,
+                gridTemplateColumns: `72px repeat(${visibleDays.length}, minmax(0, 1fr))`,
               }}
             >
-              <div className="py-2.5 px-2 border-r border-surface-border flex flex-col items-center justify-center text-[10px] font-mono text-txt-muted">
-                <Clock className="w-3.5 h-3.5 mb-0.5 opacity-70" />
+              <div className="py-2.5 px-2 border-r border-surface-border flex flex-col items-center justify-center text-[10px] font-mono text-foreground-subtle">
+                <Clock className="w-3.5 h-3.5 mb-0.5 text-primary/70" />
                 ORA
               </div>
 
@@ -659,35 +809,38 @@ export function ReservationsPage() {
                 return (
                   <div
                     key={iso}
-                    className={`py-2 px-3 border-r last:border-r-0 border-surface-border flex items-center justify-between ${
-                      isToday ? 'bg-brand-500/[0.06]' : ''
+                    className={`py-2.5 px-3 border-r last:border-r-0 border-surface-border flex items-center justify-between transition-colors ${
+                      isToday
+                        ? 'bg-primary/[0.08] border-t-2 border-t-primary'
+                        : ''
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <span
                         className={`text-[10px] font-bold uppercase tracking-wider ${
-                          isToday ? 'text-brand-400' : 'text-txt-muted'
+                          isToday ? 'text-primary' : 'text-foreground-subtle'
                         }`}
                       >
                         {DAY_NAMES_SHORT[idx]}
                       </span>
                       <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-extrabold ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-extrabold transition-all ${
                           isToday
-                            ? 'bg-brand-500 text-white shadow-sm'
-                            : 'text-txt-primary'
+                            ? 'bg-primary text-primary-foreground shadow-glow'
+                            : 'text-foreground'
                         }`}
                       >
                         {date.getDate()}
                       </span>
                     </div>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${
-                        dayCount > 0
-                          ? 'bg-surface-elevated text-txt-secondary'
-                          : 'text-txt-muted/50'
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                        isToday
+                          ? 'bg-primary/20 text-primary'
+                          : dayCount > 0
+                            ? 'bg-surface-hover text-foreground-muted'
+                            : 'text-foreground-subtle/50'
                       }`}
-                      title="Totale prenotazioni del giorno"
                     >
                       {dayCount}
                     </span>
@@ -696,37 +849,44 @@ export function ReservationsPage() {
               })}
             </div>
 
-            {/* Body Rows */}
+            {/* Time Rows */}
             {weekQuery.isLoading ? (
-              <div className="p-16 text-center text-txt-muted">
-                <Loader2 className="w-7 h-7 animate-spin mx-auto mb-2 text-brand-400" />
+              <div className="p-16 text-center text-foreground-muted">
+                <Loader2 className="w-7 h-7 animate-spin mx-auto mb-2 text-primary" />
                 <p className="text-xs">Caricamento calendario...</p>
               </div>
             ) : (
-              TIME_SLOTS.map((slot) => {
+              visibleTimeSlots.map((slot) => {
                 const nextH = getNextHour(slot);
                 const isCurrentHour = slot === currentHourStr;
 
                 return (
                   <div
                     key={slot}
-                    className="grid border-b last:border-b-0 border-surface-border/70 min-h-[82px]"
+                    className={`grid border-b last:border-b-0 border-surface-border/70 min-h-[88px] ${
+                      isCurrentHour ? 'bg-primary/[0.025]' : ''
+                    }`}
                     style={{
-                      gridTemplateColumns: `68px repeat(${visibleDays.length}, minmax(0, 1fr))`,
+                      gridTemplateColumns: `72px repeat(${visibleDays.length}, minmax(0, 1fr))`,
                     }}
                   >
-                    {/* Time Gutter Cell */}
-                    <div className="border-r border-surface-border px-2 pt-1.5 flex flex-col items-end justify-start bg-surface-elevated/20">
+                    {/* Time Gutter */}
+                    <div className="border-r border-surface-border px-2 pt-2 flex flex-col items-end justify-start bg-background/40">
                       <span
                         className={`font-mono text-[11px] font-bold leading-none ${
-                          isCurrentHour ? 'text-brand-400' : 'text-txt-muted'
+                          isCurrentHour ? 'text-primary' : 'text-foreground-muted'
                         }`}
                       >
                         {slot}
                       </span>
-                      <span className="font-mono text-[9px] text-txt-muted/60 mt-0.5">
+                      <span className="font-mono text-[9px] text-foreground-subtle mt-0.5">
                         {nextH}
                       </span>
+                      {isCurrentHour && (
+                        <span className="mt-1.5 px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-primary/20 text-primary border border-primary/30">
+                          ORA
+                        </span>
+                      )}
                     </div>
 
                     {/* Day Cells */}
@@ -737,6 +897,10 @@ export function ReservationsPage() {
                       const slotList = weekQuery.data?.slots?.[key] ?? [];
                       const count = weekQuery.data?.counts?.[key] ?? slotList.length;
                       const style = getTrafficStyle(count);
+                      const fillPercent = Math.min(
+                        100,
+                        Math.round((count / SLOT_CAPACITY) * 100),
+                      );
 
                       const matchesSearch =
                         !normalizedGridSearch ||
@@ -770,57 +934,69 @@ export function ReservationsPage() {
                               openSlotModal(iso, slot, DAY_NAMES[idx] ?? '');
                             }
                           }}
-                          className={`relative border-r last:border-r-0 border-surface-border/70 p-1 cursor-pointer transition-colors group ${
-                            isToday ? 'bg-brand-500/[0.03]' : ''
-                          } hover:bg-surface-elevated/45 ${
+                          className={`relative border-r last:border-r-0 border-surface-border/70 p-1.5 cursor-pointer transition-all group ${
+                            isToday ? 'bg-primary/[0.03]' : ''
+                          } hover:bg-surface-hover/50 ${
                             dimmed ? 'opacity-25' : 'opacity-100'
                           } ${
                             normalizedGridSearch && matchesSearch && count > 0
-                              ? 'ring-2 ring-inset ring-brand-400'
+                              ? 'ring-2 ring-inset ring-primary'
                               : ''
                           }`}
                         >
-                          {/* Live Current-Time Line on Today's active hour */}
+                          {/* Live Current-Time Red Line */}
                           {isToday && isCurrentHour && (
                             <div
                               className="absolute left-0 right-0 z-20 pointer-events-none flex items-center"
                               style={{ top: `${currentMinutePercent}%` }}
                             >
-                              <span className="w-2 h-2 rounded-full bg-red-500 -ml-1 shadow-sm" />
+                              <span className="w-2 h-2 rounded-full bg-red-500 -ml-1 shadow-[0_0_8px_#ef4444]" />
                               <div className="flex-1 h-[1.5px] bg-red-500/90" />
                             </div>
                           )}
 
                           {count > 0 ? (
                             <div
-                              className={`h-full w-full rounded-lg border overflow-hidden flex flex-col pl-2 pr-1.5 py-1 relative transition-colors ${style.eventBg} ${style.eventBorder}`}
+                              className={`h-full w-full rounded-xl border overflow-hidden flex flex-col pl-2.5 pr-2 py-1.5 relative transition-all duration-150 group-hover:-translate-y-[1px] group-hover:shadow-md ${style.eventBg} ${style.eventBorder}`}
                             >
-                              {/* Left 3px Calendar Event Accent Bar */}
+                              {/* Left 3px glowing bar */}
                               <div
                                 className={`absolute left-0 top-0 bottom-0 w-[3px] ${style.leftBar}`}
                               />
 
-                              {/* Event Header: Time + Count */}
+                              {/* Header: status dot + time + count */}
                               <div className="flex items-center justify-between gap-1 mb-1">
-                                <span className="text-[10px] font-mono font-semibold text-txt-muted">
-                                  {slot}–{nextH}
-                                </span>
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotStyle}`}
+                                  />
+                                  <span className="text-[10px] font-mono font-semibold text-foreground-muted truncate">
+                                    {slot}
+                                  </span>
+                                </div>
                                 <span
-                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold leading-none ${style.badgeClass}`}
+                                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold leading-none ${style.badgeClass}`}
                                 >
-                                  {count}
-                                  {style.level === 'HIGH' ? ' PICCO' : ''}
+                                  {count}/{SLOT_CAPACITY}
                                 </span>
                               </div>
 
-                              {/* Attendee Compact Rows */}
+                              {/* Mini Occupancy Progress Bar */}
+                              <div className="w-full h-1 rounded-full bg-black/25 overflow-hidden mb-1.5">
+                                <div
+                                  className={`h-full rounded-full transition-all duration-300 ${style.progressColor}`}
+                                  style={{ width: `${fillPercent}%` }}
+                                />
+                              </div>
+
+                              {/* Attendee Chips */}
                               <div className="space-y-0.5 overflow-hidden">
                                 {previewList.map((c) => (
                                   <div
                                     key={c.id}
                                     className="text-[11px] leading-tight flex items-center justify-between gap-1 truncate"
                                   >
-                                    <span className="truncate font-medium text-txt-primary">
+                                    <span className="truncate font-medium text-foreground">
                                       {c.userFullName}
                                     </span>
                                     {c.isGuest ? (
@@ -828,24 +1004,24 @@ export function ReservationsPage() {
                                         Ospite
                                       </span>
                                     ) : c.clientCode ? (
-                                      <span className="font-mono text-[9px] text-txt-muted shrink-0">
+                                      <span className="font-mono text-[9px] text-foreground-subtle shrink-0">
                                         #{c.clientCode}
                                       </span>
                                     ) : null}
                                   </div>
                                 ))}
                                 {extraCount > 0 && (
-                                  <div className="text-[10px] font-semibold text-brand-400">
+                                  <div className="text-[10px] font-semibold text-primary">
                                     +{extraCount} altri
                                   </div>
                                 )}
                               </div>
                             </div>
                           ) : (
-                            <div className="h-full w-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-txt-muted bg-surface-elevated px-2 py-0.5 rounded-md border border-surface-border">
+                            <div className="h-full w-full rounded-xl border border-dashed border-transparent group-hover:border-primary/35 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-lg">
                                 <Plus className="w-3 h-3" />
-                                Aggiungi
+                                Prenota
                               </span>
                             </div>
                           )}
@@ -879,7 +1055,7 @@ export function ReservationsPage() {
                     ? `Fascia Oraria ${activeSlot.timeSlot} - ${getNextHour(activeSlot.timeSlot)}`
                     : 'Fascia Oraria'}
                 </DialogTitle>
-                <p className="text-xs text-txt-muted font-medium mt-0.5">
+                <p className="text-xs text-foreground-muted font-medium mt-0.5">
                   {activeSlot
                     ? `${activeSlot.dayName}, ${activeSlotFormattedDate}`
                     : ''}
@@ -907,21 +1083,21 @@ export function ReservationsPage() {
               <span
                 className={`px-3 py-1 text-xs font-bold rounded-lg shrink-0 ${activeSlotStyle.badgeClass}`}
               >
-                {slotReservations.length} Persone
+                {slotReservations.length} / {SLOT_CAPACITY}
               </span>
             </div>
 
             {/* Add Client to Slot */}
             {canEdit && (
-              <div className="card p-4 bg-surface border border-surface-border rounded-xl">
-                <h3 className="text-xs font-bold text-txt-primary flex items-center gap-1.5 mb-3">
-                  <UserPlus className="w-4 h-4 text-brand-400" />
+              <div className="card p-4">
+                <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-3">
+                  <UserPlus className="w-4 h-4 text-primary" />
                   Aggiungi Cliente a Questa Fascia
                 </h3>
 
                 <form onSubmit={handleSlotAddSubmit} className="space-y-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-txt-muted mb-1">
+                    <label className="block text-[11px] font-semibold text-foreground-muted mb-1">
                       Cerca Cliente
                     </label>
                     <ClientAutocomplete
@@ -932,7 +1108,7 @@ export function ReservationsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-txt-muted mb-1">
+                    <label className="block text-[11px] font-semibold text-foreground-muted mb-1">
                       Note (Opzionali)
                     </label>
                     <input
@@ -940,14 +1116,14 @@ export function ReservationsPage() {
                       value={slotNotes}
                       onChange={(e) => setSlotNotes(e.target.value)}
                       placeholder="Es. Personal Trainer, Recupero lezione, ecc."
-                      className="input text-xs rounded-lg py-2 w-full"
+                      className="input text-xs py-2 w-full"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={createMutation.isPending}
-                    className="btn-primary w-full py-2 text-xs font-bold rounded-lg"
+                    className="btn-primary w-full py-2 text-xs font-bold"
                   >
                     <Plus className="w-4 h-4" />
                     {createMutation.isPending
@@ -961,8 +1137,8 @@ export function ReservationsPage() {
             {/* Booked Clients List */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-txt-primary flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-brand-400" />
+                <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-primary" />
                   Clienti Prenotati ({slotReservations.length})
                 </h3>
                 <input
@@ -970,18 +1146,18 @@ export function ReservationsPage() {
                   value={slotBookedFilter}
                   onChange={(e) => setSlotBookedFilter(e.target.value)}
                   placeholder="Filtra prenotati..."
-                  className="input py-1 px-2.5 text-[11px] w-44 rounded-lg"
+                  className="input min-h-8 py-1 px-2.5 text-[11px] w-44"
                 />
               </div>
 
               <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
                 {slotQuery.isLoading ? (
-                  <div className="p-6 text-center text-txt-muted text-xs">
-                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-1.5 text-brand-400" />
+                  <div className="p-6 text-center text-foreground-muted text-xs">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-1.5 text-primary" />
                     Caricamento clienti prenotati...
                   </div>
                 ) : filteredSlotReservations.length === 0 ? (
-                  <div className="p-6 text-center rounded-xl border border-dashed border-surface-border text-txt-muted text-xs bg-surface/40">
+                  <div className="p-6 text-center rounded-xl border border-dashed border-surface-border text-foreground-muted text-xs bg-surface/40">
                     <UserCheck className="w-5 h-5 mx-auto mb-1.5 opacity-50" />
                     {slotReservations.length === 0
                       ? 'Nessun cliente prenotato per questa fascia.'
@@ -991,7 +1167,7 @@ export function ReservationsPage() {
                   filteredSlotReservations.map((r) => (
                     <div
                       key={r.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-surface border border-surface-border hover:border-brand-500/40 transition-all"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-surface border border-surface-border hover:border-primary/40 transition-all"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1001,26 +1177,26 @@ export function ReservationsPage() {
                             </span>
                           )}
                           {r.clientCode && (
-                            <span className="px-1.5 py-0.5 rounded bg-surface-elevated text-txt-secondary font-mono font-extrabold text-[11px]">
+                            <span className="px-1.5 py-0.5 rounded bg-surface-hover text-foreground-muted font-mono font-extrabold text-[11px]">
                               #{r.clientCode}
                             </span>
                           )}
                           {r.userId ? (
                             <Link
                               to={`/clients/${r.userId}`}
-                              className="text-xs font-bold text-txt-primary hover:text-brand-400 truncate transition-colors"
+                              className="text-xs font-bold text-foreground hover:text-primary truncate transition-colors"
                             >
                               {r.userFullName}
                             </Link>
                           ) : (
-                            <span className="text-xs font-bold text-txt-primary truncate">
+                            <span className="text-xs font-bold text-foreground truncate">
                               {r.userFullName}
                             </span>
                           )}
                           {r.userPhone && (
                             <a
                               href={`tel:${r.userPhone}`}
-                              className="text-brand-400 hover:underline font-mono text-xs inline-flex items-center gap-1 bg-surface-elevated px-2 py-0.5 rounded-md"
+                              className="text-primary hover:underline font-mono text-xs inline-flex items-center gap-1 bg-surface-hover px-2 py-0.5 rounded-md"
                             >
                               <Phone className="w-3 h-3" />
                               {r.userPhone}
@@ -1028,7 +1204,7 @@ export function ReservationsPage() {
                           )}
                         </div>
                         {r.notes && (
-                          <p className="text-xs text-brand-400 font-medium mt-1 flex items-center gap-1">
+                          <p className="text-xs text-primary font-medium mt-1 flex items-center gap-1">
                             <Info className="w-3 h-3 shrink-0" />
                             {r.notes}
                           </p>
@@ -1039,7 +1215,7 @@ export function ReservationsPage() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(r)}
-                          className="p-1.5 rounded-lg text-txt-muted hover:text-red-400 hover:bg-red-500/10 ml-2 shrink-0 transition-colors"
+                          className="p-1.5 rounded-lg text-foreground-muted hover:text-red-400 hover:bg-red-500/10 ml-2 shrink-0 transition-colors"
                           title="Cancella prenotazione"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1061,14 +1237,14 @@ export function ReservationsPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CalendarPlus className="w-5 h-5 text-brand-400" />
+              <CalendarPlus className="w-5 h-5 text-primary" />
               Nuova Prenotazione
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleGeneralSubmit} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-txt-muted mb-1.5">
+              <label className="block text-xs font-semibold text-foreground-muted mb-1.5">
                 Cliente
               </label>
               <ClientAutocomplete
@@ -1080,7 +1256,7 @@ export function ReservationsPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-txt-muted mb-1.5">
+                <label className="block text-xs font-semibold text-foreground-muted mb-1.5">
                   Data
                 </label>
                 <input
@@ -1088,18 +1264,18 @@ export function ReservationsPage() {
                   required
                   value={genDate}
                   onChange={(e) => setGenDate(e.target.value)}
-                  className="input text-sm rounded-lg w-full"
+                  className="input text-sm w-full"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-txt-muted mb-1.5">
+                <label className="block text-xs font-semibold text-foreground-muted mb-1.5">
                   Fascia Oraria
                 </label>
                 <select
                   required
                   value={genSlot}
                   onChange={(e) => setGenSlot(e.target.value)}
-                  className="input text-sm rounded-lg font-mono font-medium w-full"
+                  className="input text-sm font-mono font-medium w-full"
                 >
                   {TIME_SLOTS.map((slot) => (
                     <option key={slot} value={slot}>
@@ -1111,7 +1287,7 @@ export function ReservationsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-txt-muted mb-1.5">
+              <label className="block text-xs font-semibold text-foreground-muted mb-1.5">
                 Note (Opzionali)
               </label>
               <input
@@ -1119,7 +1295,7 @@ export function ReservationsPage() {
                 value={genNotes}
                 onChange={(e) => setGenNotes(e.target.value)}
                 placeholder="Es. Recupero, PT, ecc."
-                className="input text-sm rounded-lg w-full"
+                className="input text-sm w-full"
               />
             </div>
 
@@ -1127,14 +1303,14 @@ export function ReservationsPage() {
               <button
                 type="button"
                 onClick={() => setGeneralModalOpen(false)}
-                className="btn-ghost text-sm rounded-lg"
+                className="btn-ghost text-sm"
               >
                 Annulla
               </button>
               <button
                 type="submit"
                 disabled={createMutation.isPending}
-                className="btn-primary text-sm rounded-lg"
+                className="btn-primary text-sm"
               >
                 <CalendarDays className="w-4 h-4" />
                 {createMutation.isPending
