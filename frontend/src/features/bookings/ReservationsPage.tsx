@@ -38,11 +38,11 @@ export function ReservationsPage() {
   const entries = Object.entries(weekQuery.data?.slots ?? {}).sort(([a], [b]) => a.localeCompare(b));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-5 lg:space-y-6">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Prenotazioni</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="page-title">Prenotazioni Corsi</h1>
+          <p className="page-subtitle">
             {weekQuery.data
               ? `${weekQuery.data.totalReservations} prenotazioni (${formatDate(weekQuery.data.startDate)} - ${formatDate(weekQuery.data.endDate)})`
               : 'Calendario settimanale slot'}

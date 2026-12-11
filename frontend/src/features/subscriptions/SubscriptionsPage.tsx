@@ -7,7 +7,6 @@ import { ApiError } from '@core/api/httpClient';
 import { PermissionGuard } from '@core/auth/guards';
 import { Badge } from '@core/components/ui/badge';
 import { Button } from '@core/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@core/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@core/components/ui/dialog';
 import { Input } from '@core/components/ui/input';
 import { Label } from '@core/components/ui/label';
@@ -26,6 +25,7 @@ export function SubscriptionsPage() {
   const [price, setPrice] = useState('50');
   const [validityDays, setValidityDays] = useState('30');
   const [totalEntries, setTotalEntries] = useState('');
+  const [color, setColor] = useState('#6366f1');
 
   const typesQuery = useQuery({
     queryKey: ['subscription-types'],
@@ -41,7 +41,7 @@ export function SubscriptionsPage() {
     mutationFn: subscriptionsApi.createType,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['subscription-types'] });
-      toast.success('Tipologia creata');
+      toast.success('Piano creato');
       setCreateOpen(false);
       setName('');
     },
@@ -52,7 +52,7 @@ export function SubscriptionsPage() {
     mutationFn: subscriptionsApi.deleteType,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['subscription-types'] });
-      toast.success('Tipologia eliminata');
+      toast.success('Piano eliminato');
       setDeleteTarget(null);
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Errore eliminazione'),
@@ -63,7 +63,7 @@ export function SubscriptionsPage() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['subscriptions', 'unpaid'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
-      toast.success('Abbonamento segnato come pagato');
+      toast.success('Abbonamento segnato come saldato');
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Errore aggiornamento'),
   });
@@ -76,74 +76,89 @@ export function SubscriptionsPage() {
       defaultPrice: Number(price) || 0,
       validityDays: validityDays ? Number(validityDays) : null,
       totalEntries: type === 'PACCHETTO' && totalEntries ? Number(totalEntries) : null,
+      color,
       active: true,
     });
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-5 lg:space-y-6">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Abbonamenti</h1>
-          <p className="text-sm text-muted-foreground">Catalogo listini e stato pagamenti</p>
+          <h1 className="page-title">Piani di Abbonamento</h1>
+          <p className="page-subtitle">Configura i piani disponibili per i clienti</p>
         </div>
 
         <PermissionGuard permission="SUBSCRIPTION_WRITE">
           <Button onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            Nuova Tipologia
+            Nuovo Piano
           </Button>
         </PermissionGuard>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {(typesQuery.data ?? []).map((t) => (
-          <Card key={t.id}>
-            <CardHeader className="flex flex-row items-start justify-between space-y-0">
-              <div>
-                <CardTitle className="text-base">{t.name}</CardTitle>
-                <CardDescription>
-                  {t.type}
-                  {t.courseName ? ` · ${t.courseName}` : ''}
-                </CardDescription>
+      {/* Table matching subscriptions.html */}
+      <div className="card overflow-hidden">
+        <div className="flex items-center gap-4 border-b border-surface-border bg-surface-hover/20 px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider text-foreground-subtle select-none">
+          <div className="min-w-0 flex-1">Nome Piano</div>
+          <div className="w-32 shrink-0">Tipo</div>
+          <div className="hidden min-w-0 flex-1 sm:block">Corso</div>
+          <div className="w-28 shrink-0">Prezzo</div>
+          <div className="hidden min-w-0 flex-1 md:block">Scadenza / Validità</div>
+          <div className="w-20 shrink-0 text-right">Azioni</div>
+        </div>
+        <div className="divide-y divide-surface-border">
+          {(typesQuery.data ?? []).map((t) => (
+            <div key={t.id} className="flex items-center gap-4 px-6 py-3.5 text-sm hover:bg-surface-hover/40">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span
+                  className="size-3 shrink-0 rounded-full"
+                  style={{ backgroundColor: t.color ?? '#6366f1' }}
+                />
+                <span className="truncate font-medium text-foreground">{t.name}</span>
               </div>
-              <Badge variant={t.active ? 'success' : 'secondary'}>
-                {t.active ? 'Attivo' : 'Disattivo'}
-              </Badge>
-            </CardHeader>
-            <CardContent className="flex items-center justify-between">
-              <div>
-                <div className="text-xl font-bold">{formatCurrency(t.defaultPrice)}</div>
-                <div className="text-xs text-muted-foreground">
-                  {t.validityDays ? `${t.validityDays} giorni` : 'Durata custom'}
-                  {t.totalEntries ? ` · ${t.totalEntries} ingressi` : ''}
-                </div>
+              <div className="w-32 shrink-0">
+                <Badge variant="outline">{t.type}</Badge>
               </div>
-              <PermissionGuard permission="SUBSCRIPTION_WRITE">
-                <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(t)}>
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </PermissionGuard>
-            </CardContent>
-          </Card>
-        ))}
+              <div className="hidden min-w-0 flex-1 truncate text-xs text-foreground-muted sm:block">
+                {t.courseName ?? '—'}
+              </div>
+              <div className="w-28 shrink-0 font-semibold tabular-nums">{formatCurrency(t.defaultPrice)}</div>
+              <div className="hidden min-w-0 flex-1 text-xs text-foreground-muted md:block">
+                {t.validityDays ? `${t.validityDays} giorni` : 'Custom'}
+                {t.totalEntries ? ` · ${t.totalEntries} ingressi` : ''}
+              </div>
+              <div className="flex w-20 shrink-0 justify-end">
+                <PermissionGuard permission="SUBSCRIPTION_WRITE">
+                  <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(t)}>
+                    <Trash2 className="h-4 w-4 text-danger" />
+                  </Button>
+                </PermissionGuard>
+              </div>
+            </div>
+          ))}
+          {typesQuery.data?.length === 0 && (
+            <p className="px-5 py-8 text-center text-sm text-foreground-subtle">Nessun piano configurato</p>
+          )}
+        </div>
       </div>
 
-      {/* Unpaid subscriptions */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Abbonamenti da Incassare</CardTitle>
-          <CardDescription>{unpaidQuery.data?.length ?? 0} posizioni aperte</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {unpaidQuery.data?.length ? (
-            unpaidQuery.data.map((u) => (
-              <div key={u.subscriptionId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+      {/* Unpaid list */}
+      {(unpaidQuery.data?.length ?? 0) > 0 && (
+        <div className="card overflow-hidden">
+          <div className="border-b border-surface-border bg-surface-subtle/50 px-6 py-3.5">
+            <h2 className="text-sm font-semibold text-foreground">
+              Abbonamenti da Saldare ({unpaidQuery.data?.length ?? 0})
+            </h2>
+          </div>
+          <div className="divide-y divide-surface-border">
+            {unpaidQuery.data?.map((u) => (
+              <div key={u.subscriptionId} className="flex flex-wrap items-center justify-between gap-2 px-6 py-3 text-sm">
                 <div>
                   <Link to={`/clients/${u.userId}`} className="font-medium hover:underline">
                     {u.userFullName}
                   </Link>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-xs text-foreground-muted">
                     {u.subscriptionName} · {formatDate(u.startDate)} → {formatDate(u.endDate)}
                   </div>
                 </div>
@@ -162,59 +177,61 @@ export function SubscriptionsPage() {
                   </PermissionGuard>
                 </div>
               </div>
-            ))
-          ) : (
-            <p className="text-sm text-muted-foreground">Nessun abbonamento da incassare</p>
-          )}
-        </CardContent>
-      </Card>
+            ))}
+          </div>
+        </div>
+      )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Nuova Tipologia Abbonamento</DialogTitle>
+            <DialogTitle>Nuovo Piano / Pacchetto</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Nome *</Label>
+              <Label>Nome Piano / Pacchetto</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Categoria</Label>
+                <Label>Tipo</Label>
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value as SubscriptionCategory)}
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="input"
                 >
-                  <option value="ABBONAMENTO">ABBONAMENTO</option>
-                  <option value="ASSICURAZIONE">ASSICURAZIONE</option>
-                  <option value="PACCHETTO">PACCHETTO</option>
+                  <option value="ABBONAMENTO">Abbonamento</option>
+                  <option value="PACCHETTO">Pacchetto</option>
+                  <option value="ASSICURAZIONE">Quota Associativa</option>
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label>Prezzo (€) *</Label>
-                <Input type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} required />
+                <Label>Colore</Label>
+                <Input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-10 p-1" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
+                <Label>Prezzo (€)</Label>
+                <Input type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} required />
+              </div>
+              <div className="space-y-1.5">
                 <Label>Validità (giorni)</Label>
                 <Input type="number" min="1" value={validityDays} onChange={(e) => setValidityDays(e.target.value)} />
               </div>
-              {type === 'PACCHETTO' && (
-                <div className="space-y-1.5">
-                  <Label>Ingressi totali</Label>
-                  <Input type="number" min="1" value={totalEntries} onChange={(e) => setTotalEntries(e.target.value)} />
-                </div>
-              )}
             </div>
+            {type === 'PACCHETTO' && (
+              <div className="space-y-1.5">
+                <Label>Numero di Ingressi Inclusi</Label>
+                <Input type="number" min="1" value={totalEntries} onChange={(e) => setTotalEntries(e.target.value)} />
+              </div>
+            )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                 Annulla
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? 'Salvataggio...' : 'Crea'}
+                {createMutation.isPending ? 'Salvataggio...' : 'Crea Piano'}
               </Button>
             </div>
           </form>
@@ -224,7 +241,7 @@ export function SubscriptionsPage() {
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title="Eliminare tipologia?"
+        title="Eliminare il piano?"
         description={`Eliminare "${deleteTarget?.name ?? ''}"?`}
         destructive
         loading={deleteMutation.isPending}

@@ -33,10 +33,12 @@ export function EmailsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Comunicazioni Email</h1>
-        <p className="text-sm text-muted-foreground">Invio singolo o massivo ai soci con email valida</p>
+    <div className="mx-auto max-w-3xl space-y-5 lg:space-y-6">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Comunicazioni Email</h1>
+          <p className="page-subtitle">Invio singolo o massivo ai soci con email valida</p>
+        </div>
       </div>
 
       <div className="flex gap-2">

@@ -40,10 +40,12 @@ export function ReportsPage() {
   const a = analyticsQuery.data;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Report &amp; Statistiche</h1>
-        <p className="text-sm text-muted-foreground">Esportazioni contabili e analisi avanzate</p>
+    <div className="space-y-5 lg:space-y-6">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Report &amp; Statistiche</h1>
+          <p className="page-subtitle">Esportazioni contabili e analisi avanzate</p>
+        </div>
       </div>
 
       {a && (

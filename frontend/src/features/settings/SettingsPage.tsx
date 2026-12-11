@@ -46,10 +46,12 @@ export function SettingsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Impostazioni Palestra</h1>
-        <p className="text-sm text-muted-foreground">Configurazione ASD, branding prenotazioni e sicurezza</p>
+    <div className="mx-auto max-w-3xl space-y-5 lg:space-y-6">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Impostazioni Palestra</h1>
+          <p className="page-subtitle">Configurazione ASD, branding prenotazioni e sicurezza</p>
+        </div>
       </div>
 
       <Card>

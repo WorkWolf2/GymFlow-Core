@@ -10,25 +10,52 @@ export interface RealtimeEvent {
   [key: string]: unknown;
 }
 
+export type RealtimeStatus = 'connected' | 'connecting' | 'disconnected';
 type Listener = (event: RealtimeEvent) => void;
+type StatusListener = (status: RealtimeStatus) => void;
 
 class RealtimeService {
   private client: Client | null = null;
   private listeners = new Map<string, Set<Listener>>();
   private activeSubs = new Map<string, StompSubscription>();
+  private statusListeners = new Set<StatusListener>();
+  private status: RealtimeStatus = 'disconnected';
+
+  private setStatus(next: RealtimeStatus) {
+    this.status = next;
+    this.statusListeners.forEach((cb) => cb(next));
+  }
+
+  getStatus(): RealtimeStatus {
+    return this.status;
+  }
+
+  onStatusChange(cb: StatusListener): () => void {
+    this.statusListeners.add(cb);
+    cb(this.status);
+    return () => {
+      this.statusListeners.delete(cb);
+    };
+  }
 
   connect(endpoint = '/ws'): void {
     if (this.client?.active) return;
 
+    this.setStatus('connecting');
     this.client = new Client({
       webSocketFactory: () => new SockJS(endpoint) as WebSocket,
       reconnectDelay: 5000,
       heartbeatIncoming: 10000,
       heartbeatOutgoing: 10000,
       onConnect: () => {
+        this.setStatus('connected');
         for (const topic of this.listeners.keys()) {
           this.ensureSubscribed(topic);
         }
+      },
+      onDisconnect: () => this.setStatus('disconnected'),
+      onWebSocketClose: () => {
+        if (this.client?.active) this.setStatus('connecting');
       },
     });
 
@@ -40,6 +67,7 @@ class RealtimeService {
     this.activeSubs.clear();
     void this.client?.deactivate();
     this.client = null;
+    this.setStatus('disconnected');
   }
 
   subscribe(topic: string, listener: Listener): () => void {

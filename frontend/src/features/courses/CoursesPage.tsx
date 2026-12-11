@@ -59,11 +59,11 @@ export function CoursesPage() {
   const courseTypes = typesQuery.data ?? [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-5 lg:space-y-6">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Corsi</h1>
-          <p className="text-sm text-muted-foreground">Discipline, corsi attivi e istruttori</p>
+          <h1 className="page-title">Corsi</h1>
+          <p className="page-subtitle">Discipline, corsi attivi e istruttori</p>
         </div>
 
         <PermissionGuard permission="SUBSCRIPTION_WRITE">

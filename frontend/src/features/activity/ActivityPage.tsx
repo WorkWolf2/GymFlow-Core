@@ -39,11 +39,11 @@ export function ActivityPage() {
   const totalPages = query.data?.totalPages ?? 1;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5 lg:space-y-6">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Attività &amp; Audit</h1>
-          <p className="text-sm text-muted-foreground">Registro eventi di sistema e sicurezza</p>
+          <h1 className="page-title">Audit Log Attività</h1>
+          <p className="page-subtitle">Registro eventi di sistema e sicurezza</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void handleExport()}>
           <Download className="h-4 w-4" />

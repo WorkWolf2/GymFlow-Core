@@ -33,6 +33,13 @@ export interface MonthlyTrendPoint {
   profit: number;
 }
 
+export interface DashboardInsight {
+  type?: string;
+  severity?: string;
+  title?: string;
+  message: string;
+}
+
 export interface DashboardAnalytics {
   economics: {
     revenue: number;
@@ -55,12 +62,17 @@ export interface DashboardAnalytics {
     visitsThisWeek: number;
     weeklyChangePercent: number;
   };
+  payments: {
+    amountByMethod: Record<string, number>;
+    percentageByMethod: Record<string, number>;
+  };
   forecast: {
     subscriptionsExpiringIn7Days: number;
     renewalValueAtRisk: number;
     expectedRevenueNextMonth: number;
   };
   monthlyTrend: MonthlyTrendPoint[];
+  insights: DashboardInsight[];
 }
 
 export interface AccessLogItem {

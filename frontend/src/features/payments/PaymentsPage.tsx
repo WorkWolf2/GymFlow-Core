@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Plus, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Calendar, FileText, MinusCircle, Plus, Scale, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError } from '@core/api/httpClient';
 import { PermissionGuard } from '@core/auth/guards';
 import { useRealtime } from '@core/ws/useRealtime';
 import { Badge } from '@core/components/ui/badge';
 import { Button } from '@core/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@core/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@core/components/ui/dialog';
 import { Input } from '@core/components/ui/input';
 import { Label } from '@core/components/ui/label';
@@ -18,7 +17,7 @@ import { paymentsApi, type PaymentMethod, type PaymentType } from './api';
 export function PaymentsPage() {
   const qc = useQueryClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [filterDate, setFilterDate] = useState('');
+  const [filterDate, setFilterDate] = useState(today);
   const [createOpen, setCreateOpen] = useState(false);
 
   const [amount, setAmount] = useState('');
@@ -36,11 +35,6 @@ export function PaymentsPage() {
   const listQuery = useQuery({
     queryKey: ['payments', filterDate],
     queryFn: () => paymentsApi.list(filterDate || undefined),
-  });
-
-  const statsQuery = useQuery({
-    queryKey: ['payments', 'stats'],
-    queryFn: paymentsApi.getStats,
   });
 
   const createMutation = useMutation({
@@ -64,6 +58,17 @@ export function PaymentsPage() {
     },
   });
 
+  const items = listQuery.data ?? [];
+  const { totalIncome, totalExpense, netBalance } = useMemo(() => {
+    let inc = 0;
+    let exp = 0;
+    for (const p of items) {
+      if (p.type === 'EXPENSE') exp += Number(p.amount) || 0;
+      else inc += Number(p.amount) || 0;
+    }
+    return { totalIncome: inc, totalExpense: exp, netBalance: inc - exp };
+  }, [items]);
+
   const handleExport = async (fmt: 'csv' | 'pdf') => {
     const monthStart = `${today.slice(0, 7)}-01`;
     try {
@@ -77,116 +82,185 @@ export function PaymentsPage() {
     }
   };
 
-  const items = listQuery.data ?? [];
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-5 lg:space-y-6">
+      {/* Header matching payments.html */}
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Incassi &amp; Movimenti</h1>
-          <p className="text-sm text-muted-foreground">
-            {statsQuery.data?.totalMonth != null
-              ? `Totale mese: ${formatCurrency(Number(statsQuery.data.totalMonth))}`
-              : 'Registro entrate e uscite'}
-          </p>
+          <h1 className="page-title">Cassa &amp; Incassi</h1>
+          <p className="page-subtitle">Gestione entrate, uscite di cassa e bilancio</p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => void handleExport('csv')}>
-            <Download className="h-4 w-4" />
-            CSV Mese
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-lg border border-surface-border bg-surface p-0.5 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setFilterDate(today)}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                filterDate === today ? 'bg-surface-active text-foreground' : 'text-foreground-muted hover:text-foreground'
+              }`}
+            >
+              Oggi
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterDate('')}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                filterDate === '' ? 'bg-surface-active text-foreground' : 'text-foreground-muted hover:text-foreground'
+              }`}
+            >
+              Tutti
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-lg border border-surface-border bg-surface px-3 py-1.5 shadow-sm">
+            <Calendar className="h-4 w-4 text-primary" />
+            <input
+              type="date"
+              value={filterDate}
+              onChange={(e) => setFilterDate(e.target.value)}
+              className="cursor-pointer border-none bg-transparent p-0 text-xs font-medium text-foreground focus:outline-none sm:text-sm"
+            />
+            {filterDate && (
+              <button type="button" onClick={() => setFilterDate('')} className="ml-1 text-foreground-muted hover:text-foreground">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <Button variant="secondary" size="sm" onClick={() => void handleExport('pdf')}>
+            <FileText className="h-3.5 w-3.5" />
+            <span>Esporta Report</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={() => void handleExport('pdf')}>
-            <Download className="h-4 w-4" />
-            PDF Mese
-          </Button>
+
           <PermissionGuard permission="PAYMENT_WRITE">
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" />
-              Nuovo Movimento
+            <Button
+              variant="ghost"
+              size="sm"
+              className="border border-danger/30 text-danger hover:bg-danger/10"
+              onClick={() => {
+                setType('EXPENSE');
+                setCreateOpen(true);
+              }}
+            >
+              <MinusCircle className="h-3.5 w-3.5" />
+              <span>Nuova Uscita</span>
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setType('INCOME');
+                setCreateOpen(true);
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Nuovo Incasso</span>
             </Button>
           </PermissionGuard>
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <Input
-          type="date"
-          value={filterDate}
-          onChange={(e) => setFilterDate(e.target.value)}
-          className="max-w-xs"
-        />
-        {filterDate && (
-          <Button variant="ghost" size="sm" onClick={() => setFilterDate('')}>
-            Mostra tutti
-          </Button>
-        )}
+      {/* Metrics Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="card flex flex-col justify-between p-4 transition-colors hover:border-emerald-500/30 sm:p-5">
+          <div className="flex items-center justify-between">
+            <span className="stat-label">Totale Entrate</span>
+            <div className="flex size-8 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
+              <ArrowDownLeft className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="mt-2">
+            <strong className="stat-value">{formatCurrency(totalIncome)}</strong>
+            <p className="mt-0.5 text-[11px] text-foreground-subtle">Incassi del periodo filtrato</p>
+          </div>
+        </div>
+
+        <div className="card flex flex-col justify-between p-4 transition-colors hover:border-danger/30 sm:p-5">
+          <div className="flex items-center justify-between">
+            <span className="stat-label">Totale Uscite</span>
+            <div className="flex size-8 items-center justify-center rounded-lg border border-danger/20 bg-danger/10 text-danger">
+              <ArrowUpRight className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="mt-2">
+            <strong className="stat-value">{formatCurrency(totalExpense)}</strong>
+            <p className="mt-0.5 text-[11px] text-foreground-subtle">Spese registrate</p>
+          </div>
+        </div>
+
+        <div className="card flex flex-col justify-between p-4 transition-colors hover:border-primary/30 sm:p-5">
+          <div className="flex items-center justify-between">
+            <span className="stat-label">Bilancio Netto</span>
+            <div className="flex size-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+              <Scale className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="mt-2">
+            <strong className="stat-value">{formatCurrency(netBalance)}</strong>
+            <p className="mt-0.5 text-[11px] text-foreground-subtle">Differenza cassa netta</p>
+          </div>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Movimenti ({items.length})</CardTitle>
-          <CardDescription>Storico transazioni registrate</CardDescription>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="py-2 pr-4">Data</th>
-                <th className="py-2 pr-4">Tipo</th>
-                <th className="py-2 pr-4">Socio</th>
-                <th className="py-2 pr-4">Metodo</th>
-                <th className="py-2 pr-4">Importo</th>
-                <th className="py-2 pr-4">Note</th>
-                <th className="py-2 text-right">Azioni</th>
+      {/* Table */}
+      <div className="table-shell">
+        <table className="w-full text-left text-sm">
+          <thead className="table-header border-b border-surface-border">
+            <tr>
+              <th className="px-5 py-3">Data</th>
+              <th className="px-5 py-3">Tipo</th>
+              <th className="px-5 py-3">Socio</th>
+              <th className="px-5 py-3">Metodo</th>
+              <th className="px-5 py-3">Importo</th>
+              <th className="px-5 py-3">Note</th>
+              <th className="px-5 py-3 text-right">Azioni</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-surface-border">
+            {items.map((p) => (
+              <tr key={p.id} className="data-row">
+                <td className="px-5 py-3 text-xs">{formatDate(p.paymentDate)}</td>
+                <td className="px-5 py-3">
+                  <Badge variant={p.type === 'INCOME' ? 'success' : 'destructive'}>
+                    {p.type === 'INCOME' ? 'Entrata' : 'Uscita'}
+                  </Badge>
+                </td>
+                <td className="px-5 py-3">
+                  {p.userId ? (
+                    <Link to={`/clients/${p.userId}`} className="font-medium hover:underline">
+                      {p.userFullName ?? 'Socio'}
+                    </Link>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td className="px-5 py-3 text-xs">{p.method}</td>
+                <td className="px-5 py-3 font-semibold tabular-nums">{formatCurrency(p.amount)}</td>
+                <td className="px-5 py-3 text-xs text-foreground-muted">{p.notes ?? '—'}</td>
+                <td className="px-5 py-3 text-right">
+                  <PermissionGuard permission="PAYMENT_WRITE">
+                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(p.id)}>
+                      <Trash2 className="h-4 w-4 text-danger" />
+                    </Button>
+                  </PermissionGuard>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y">
-              {items.map((p) => (
-                <tr key={p.id}>
-                  <td className="py-2.5 pr-4">{formatDate(p.paymentDate)}</td>
-                  <td className="py-2.5 pr-4">
-                    <Badge variant={p.type === 'INCOME' ? 'success' : 'destructive'}>
-                      {p.type === 'INCOME' ? 'Entrata' : 'Uscita'}
-                    </Badge>
-                  </td>
-                  <td className="py-2.5 pr-4">
-                    {p.userId ? (
-                      <Link to={`/clients/${p.userId}`} className="font-medium hover:underline">
-                        {p.userFullName ?? 'Socio'}
-                      </Link>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className="py-2.5 pr-4">{p.method}</td>
-                  <td className="py-2.5 pr-4 font-semibold">{formatCurrency(p.amount)}</td>
-                  <td className="py-2.5 pr-4 text-xs text-muted-foreground">{p.notes ?? '—'}</td>
-                  <td className="py-2.5 text-right">
-                    <PermissionGuard permission="PAYMENT_WRITE">
-                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(p.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </PermissionGuard>
-                  </td>
-                </tr>
-              ))}
-              {items.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-muted-foreground">
-                    Nessun movimento trovato
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
+            ))}
+            {items.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-5 py-8 text-center text-sm text-foreground-subtle">
+                  Nessun movimento trovato
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Registra Movimento</DialogTitle>
+            <DialogTitle>{type === 'INCOME' ? 'Nuovo Incasso' : 'Nuova Uscita'}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -203,38 +277,21 @@ export function PaymentsPage() {
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Tipo</Label>
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value as PaymentType)}
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="INCOME">Entrata</option>
-                  <option value="EXPENSE">Uscita</option>
-                </select>
-              </div>
-              <div className="space-y-1.5">
                 <Label>Metodo</Label>
-                <select
-                  value={method}
-                  onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
+                <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className="input">
                   <option value="CASH">Contanti (CASH)</option>
                   <option value="CARD">Carta (CARD)</option>
                   <option value="TRANSFER">Bonifico (TRANSFER)</option>
                 </select>
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Importo (€) *</Label>
                 <Input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
               </div>
-              <div className="space-y-1.5">
-                <Label>Data *</Label>
-                <Input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
-              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Data *</Label>
+              <Input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
               <Label>Note</Label>
