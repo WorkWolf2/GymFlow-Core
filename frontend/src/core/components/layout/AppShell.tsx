@@ -7,6 +7,7 @@ import { useAuth } from '@core/auth/AuthContext';
 import { useTheme } from '@core/theme/ThemeProvider';
 import { httpClient } from '@core/api/httpClient';
 import { realtimeClient, type RealtimeStatus } from '@core/ws/StompClient';
+import { NfcAccessAlerts } from '@core/ws/NfcAccessAlerts';
 import { cn } from '@core/utils/cn';
 import { Button } from '@core/components/ui/button';
 import { Input } from '@core/components/ui/input';
@@ -377,6 +378,8 @@ export function AppShell({ brandName, navItems }: AppShellProps) {
           </form>
         </DialogContent>
       </Dialog>
+
+      <NfcAccessAlerts />
     </div>
   );
 }

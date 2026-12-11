@@ -20,6 +20,14 @@ class RealtimeService {
   private activeSubs = new Map<string, StompSubscription>();
   private statusListeners = new Set<StatusListener>();
   private status: RealtimeStatus = 'disconnected';
+  private gymId: string | null = null;
+
+  private resolveTopic(topic: string): string {
+    if ((topic === '/topic/realtime' || topic === '/topic/accesses') && this.gymId) {
+      return `${topic}/${this.gymId}`;
+    }
+    return topic;
+  }
 
   private setStatus(next: RealtimeStatus) {
     this.status = next;
@@ -38,8 +46,13 @@ class RealtimeService {
     };
   }
 
-  connect(endpoint = '/ws'): void {
-    if (this.client?.active) return;
+  connect(endpoint = '/ws', gymId?: string | null): void {
+    const nextGymId = gymId ?? null;
+    if (this.client?.active && this.gymId === nextGymId) return;
+    if (this.client?.active && this.gymId !== nextGymId) {
+      this.disconnect();
+    }
+    this.gymId = nextGymId;
 
     this.setStatus('connecting');
     this.client = new Client({
@@ -98,9 +111,10 @@ class RealtimeService {
   }
 
   private ensureSubscribed(topic: string): void {
+    const resolved = this.resolveTopic(topic);
     if (!this.client?.connected || this.activeSubs.has(topic)) return;
 
-    const sub = this.client.subscribe(topic, (msg: IMessage) => {
+    const sub = this.client.subscribe(resolved, (msg: IMessage) => {
       let parsed: RealtimeEvent = {};
       try {
         parsed = JSON.parse(msg.body) as RealtimeEvent;

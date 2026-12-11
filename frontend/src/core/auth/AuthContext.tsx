@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (user) {
-      realtimeClient.connect('/ws');
+      realtimeClient.connect('/ws', user.gymId);
     } else {
       realtimeClient.disconnect();
     }
