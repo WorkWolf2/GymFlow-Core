@@ -1,0 +1,52 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { ProtectedRoute } from '@core/auth/guards';
+import { AppShell } from '@core/components/layout/AppShell';
+import { LoginPage } from '@features/auth/LoginPage';
+import { ChangePasswordPage } from '@features/auth/ChangePasswordPage';
+import { OnboardingPage } from '@features/auth/OnboardingPage';
+import { FeatureLockedPage, LicenseExpiredPage, SuspendedPage } from '@features/auth/StatusPages';
+import { GYMFLOW_NAV_ITEMS } from './navigation';
+
+function ModulePlaceholder({ title }: { title: string }) {
+  return (
+    <div className="space-y-2">
+      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+      <p className="text-sm text-muted-foreground">
+        Modulo pronto per l&apos;implementazione nelle fasi successive della roadmap.
+      </p>
+    </div>
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/suspended" element={<SuspendedPage />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/change-password" element={<ChangePasswordPage />} />
+        <Route path="/license-expired" element={<LicenseExpiredPage />} />
+        <Route path="/onboarding" element={<OnboardingPage />} />
+
+        <Route element={<AppShell brandName="GymFlow" navItems={GYMFLOW_NAV_ITEMS} />}>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<ModulePlaceholder title="Dashboard" />} />
+          <Route path="/clients" element={<ModulePlaceholder title="Clienti" />} />
+          <Route path="/subscriptions" element={<ModulePlaceholder title="Abbonamenti" />} />
+          <Route path="/courses" element={<ModulePlaceholder title="Corsi" />} />
+          <Route path="/payments" element={<ModulePlaceholder title="Incassi" />} />
+          <Route path="/accesses" element={<ModulePlaceholder title="Accessi & Tornelli" />} />
+          <Route path="/reservations" element={<ModulePlaceholder title="Prenotazioni" />} />
+          <Route path="/emails" element={<ModulePlaceholder title="Comunicazioni Email" />} />
+          <Route path="/reports" element={<ModulePlaceholder title="Report & Statistiche" />} />
+          <Route path="/activity" element={<ModulePlaceholder title="Attività & Audit" />} />
+          <Route path="/settings" element={<ModulePlaceholder title="Impostazioni" />} />
+          <Route path="/feature-locked" element={<FeatureLockedPage />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+}
