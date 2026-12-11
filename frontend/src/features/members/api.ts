@@ -50,6 +50,15 @@ export const membersApi = {
     return httpClient.post<Member>(`/api/users/${id}/avatar`, fd);
   },
 
+  uploadDocuments: (id: string, docFront?: File, docBack?: File) => {
+    const fd = new FormData();
+    if (docFront) fd.append('docFront', docFront);
+    if (docBack) fd.append('docBack', docBack);
+    return httpClient.post<Member>(`/api/users/${id}/documents`, fd);
+  },
+
+  sendWelcomeEmail: (id: string) => httpClient.post<void>(`/api/emails/welcome/${id}`),
+
   downloadSheetPdf: (id: string) => httpClient.blob(`/api/users/${id}/sheet/pdf`),
   downloadGdprExport: (id: string) => httpClient.blob(`/api/users/${id}/export`),
 
