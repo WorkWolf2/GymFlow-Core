@@ -1,16 +1,26 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, Download, PauseCircle, PlayCircle, Plus } from 'lucide-react';
+import {
+  CalendarPlus,
+  Download,
+  KeyRound,
+  Layers,
+  PauseCircle,
+  PlayCircle,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError } from '@core/api/httpClient';
 import { Badge } from '@core/components/ui/badge';
 import { Button } from '@core/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@core/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@core/components/ui/dialog';
+import { ConfirmDialog } from '@core/components/feedback/ConfirmDialog';
 import { Input } from '@core/components/ui/input';
 import { Label } from '@core/components/ui/label';
 import { formatDate, triggerBlobDownload } from '@core/utils/format';
-import { platformApi } from './api';
+import { platformApi, type PlatformTenant } from './api';
 
 export function PlatformTenantsPage() {
   const qc = useQueryClient();
@@ -19,10 +29,27 @@ export function PlatformTenantsPage() {
   const [slug, setSlug] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
+  const [planCode, setPlanCode] = useState('BASE');
+
+  const [extendTarget, setExtendTarget] = useState<PlatformTenant | null>(null);
+  const [extendDays, setExtendDays] = useState('30');
+
+  const [planTarget, setPlanTarget] = useState<PlatformTenant | null>(null);
+  const [selectedPlanCode, setSelectedPlanCode] = useState('BASE');
+
+  const [resetTarget, setResetTarget] = useState<PlatformTenant | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+
+  const [purgeTarget, setPurgeTarget] = useState<PlatformTenant | null>(null);
 
   const tenantsQuery = useQuery({
     queryKey: ['platform', 'tenants'],
     queryFn: platformApi.listTenants,
+  });
+
+  const plansQuery = useQuery({
+    queryKey: ['platform', 'plans'],
+    queryFn: platformApi.listPlans,
   });
 
   const createMutation = useMutation({
@@ -35,6 +62,7 @@ export function PlatformTenantsPage() {
       setSlug('');
       setAdminEmail('');
       setAdminPassword('');
+      setPlanCode('BASE');
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Errore creazione tenant'),
   });
@@ -45,6 +73,7 @@ export function PlatformTenantsPage() {
       void qc.invalidateQueries({ queryKey: ['platform', 'tenants'] });
       toast.success('Tenant sospeso');
     },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Errore sospensione'),
   });
 
   const activateMutation = useMutation({
@@ -53,14 +82,50 @@ export function PlatformTenantsPage() {
       void qc.invalidateQueries({ queryKey: ['platform', 'tenants'] });
       toast.success('Tenant riattivato');
     },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Errore attivazione'),
   });
 
   const extendMutation = useMutation({
-    mutationFn: (gymId: string) => platformApi.extendLicense(gymId, 30),
+    mutationFn: ({ gymId, days }: { gymId: string; days: number }) =>
+      platformApi.extendLicense(gymId, days),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['platform', 'tenants'] });
-      toast.success('Licenza estesa di 30 giorni');
+      toast.success('Licenza estesa con successo');
+      setExtendTarget(null);
     },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Errore estensione licenza'),
+  });
+
+  const changePlanMutation = useMutation({
+    mutationFn: ({ gymId, code }: { gymId: string; code: string }) =>
+      platformApi.changePlan(gymId, code),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['platform', 'tenants'] });
+      toast.success('Piano aggiornato');
+      setPlanTarget(null);
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Errore cambio piano'),
+  });
+
+  const resetPwdMutation = useMutation({
+    mutationFn: ({ gymId, pwd }: { gymId: string; pwd: string }) =>
+      platformApi.resetAdminPassword(gymId, pwd),
+    onSuccess: () => {
+      toast.success('Password admin reimpostata');
+      setResetTarget(null);
+      setNewPassword('');
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Errore reset password'),
+  });
+
+  const purgeMutation = useMutation({
+    mutationFn: (gymId: string) => platformApi.purgeTenant(gymId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['platform', 'tenants'] });
+      toast.success('Tenant eliminato definitivamente');
+      setPurgeTarget(null);
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Errore eliminazione tenant'),
   });
 
   const handleExport = async (gymId: string, gymSlug: string) => {
@@ -73,6 +138,7 @@ export function PlatformTenantsPage() {
   };
 
   const tenants = tenantsQuery.data ?? [];
+  const plans = plansQuery.data ?? [];
 
   return (
     <div className="space-y-6">
@@ -115,8 +181,38 @@ export function PlatformTenantsPage() {
                   <td className="py-2.5 pr-4">{formatDate(t.licenseExpiresAt)}</td>
                   <td className="py-2.5 text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" title="Estendi +30gg" onClick={() => extendMutation.mutate(t.id)}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Estendi licenza"
+                        onClick={() => {
+                          setExtendDays('30');
+                          setExtendTarget(t);
+                        }}
+                      >
                         <CalendarPlus className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Cambia piano"
+                        onClick={() => {
+                          setSelectedPlanCode(t.planCode ?? plans[0]?.code ?? 'BASE');
+                          setPlanTarget(t);
+                        }}
+                      >
+                        <Layers className="h-4 w-4 text-primary" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Reset password admin"
+                        onClick={() => {
+                          setNewPassword('');
+                          setResetTarget(t);
+                        }}
+                      >
+                        <KeyRound className="h-4 w-4 text-sky-400" />
                       </Button>
                       {t.status === 'ACTIVE' ? (
                         <Button variant="ghost" size="icon" title="Sospendi" onClick={() => suspendMutation.mutate(t.id)}>
@@ -130,6 +226,14 @@ export function PlatformTenantsPage() {
                       <Button variant="ghost" size="icon" title="Esporta JSON" onClick={() => void handleExport(t.id, t.slug)}>
                         <Download className="h-4 w-4" />
                       </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Elimina tenant (Purge)"
+                        onClick={() => setPurgeTarget(t)}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -139,6 +243,7 @@ export function PlatformTenantsPage() {
         </CardContent>
       </Card>
 
+      {/* Create Tenant Modal */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
@@ -147,7 +252,7 @@ export function PlatformTenantsPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              createMutation.mutate({ name, slug, adminEmail, adminPassword });
+              createMutation.mutate({ name, slug, adminEmail, adminPassword, planCode });
             }}
             className="space-y-4"
           >
@@ -158,6 +263,20 @@ export function PlatformTenantsPage() {
             <div className="space-y-1.5">
               <Label>Slug *</Label>
               <Input value={slug} onChange={(e) => setSlug(e.target.value)} required />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Piano</Label>
+              <select value={planCode} onChange={(e) => setPlanCode(e.target.value)} className="input">
+                {plans.length > 0 ? (
+                  plans.map((p) => (
+                    <option key={p.id} value={p.code}>
+                      {p.name} ({p.code})
+                    </option>
+                  ))
+                ) : (
+                  <option value="BASE">BASE</option>
+                )}
+              </select>
             </div>
             <div className="space-y-1.5">
               <Label>Email Admin *</Label>
@@ -178,6 +297,139 @@ export function PlatformTenantsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Extend License Modal */}
+      <Dialog open={Boolean(extendTarget)} onOpenChange={(o) => !o && setExtendTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Estendi Licenza — {extendTarget?.name}</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!extendTarget) return;
+              extendMutation.mutate({
+                gymId: extendTarget.id,
+                days: Number.parseInt(extendDays, 10) || 30,
+              });
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-1.5">
+              <Label>Giorni da aggiungere</Label>
+              <Input
+                type="number"
+                min={1}
+                max={3650}
+                required
+                value={extendDays}
+                onChange={(e) => setExtendDays(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setExtendTarget(null)}>
+                Annulla
+              </Button>
+              <Button type="submit" disabled={extendMutation.isPending}>
+                Estendi
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Change Plan Modal */}
+      <Dialog open={Boolean(planTarget)} onOpenChange={(o) => !o && setPlanTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Cambia Piano — {planTarget?.name}</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!planTarget) return;
+              changePlanMutation.mutate({ gymId: planTarget.id, code: selectedPlanCode });
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-1.5">
+              <Label>Seleziona Piano</Label>
+              <select
+                value={selectedPlanCode}
+                onChange={(e) => setSelectedPlanCode(e.target.value)}
+                className="input"
+              >
+                {plans.map((p) => (
+                  <option key={p.id} value={p.code}>
+                    {p.name} ({p.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setPlanTarget(null)}>
+                Annulla
+              </Button>
+              <Button type="submit" disabled={changePlanMutation.isPending}>
+                Aggiorna Piano
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reset Admin Password Modal */}
+      <Dialog open={Boolean(resetTarget)} onOpenChange={(o) => !o && setResetTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Reset Password Admin — {resetTarget?.name}</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!resetTarget || newPassword.length < 8) {
+                toast.warning('Inserisci almeno 8 caratteri');
+                return;
+              }
+              resetPwdMutation.mutate({ gymId: resetTarget.id, pwd: newPassword });
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-1.5">
+              <Label>Nuova Password (min. 8 caratteri)</Label>
+              <Input
+                type="password"
+                minLength={8}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setResetTarget(null)}>
+                Annulla
+              </Button>
+              <Button type="submit" disabled={resetPwdMutation.isPending}>
+                Reimposta Password
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Purge Tenant Confirm */}
+      <ConfirmDialog
+        open={Boolean(purgeTarget)}
+        onOpenChange={(o) => !o && setPurgeTarget(null)}
+        title={`Eliminare definitivamente "${purgeTarget?.name ?? ''}"?`}
+        description="Attenzione: verranno eliminati tutti i dati, clienti, abbonamenti e ricevute del tenant. Operazione irreversibile."
+        confirmLabel="Sì, elimina definitivamente"
+        destructive
+        loading={purgeMutation.isPending}
+        onConfirm={() => {
+          if (purgeTarget) purgeMutation.mutate(purgeTarget.id);
+        }}
+      />
     </div>
   );
 }

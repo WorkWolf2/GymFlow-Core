@@ -45,10 +45,15 @@ export const platformApi = {
   }) => httpClient.post('/api/platform/tenants', payload),
   extendLicense: (gymId: string, days: number) =>
     httpClient.post(`/api/platform/tenants/${gymId}/extend`, { days }),
+  changePlan: (gymId: string, planCode: string) =>
+    httpClient.post(`/api/platform/tenants/${gymId}/plan`, { planCode }),
+  resetAdminPassword: (gymId: string, newPassword: string) =>
+    httpClient.post(`/api/platform/tenants/${gymId}/reset-password`, { newPassword }),
   suspendTenant: (gymId: string, reason?: string) =>
     httpClient.post(`/api/platform/tenants/${gymId}/suspend`, { reason }),
   activateTenant: (gymId: string) => httpClient.post(`/api/platform/tenants/${gymId}/activate`),
   exportTenant: (gymId: string) => httpClient.blob(`/api/platform/tenants/${gymId}/export`),
+  purgeTenant: (gymId: string) => httpClient.del(`/api/platform/tenants/${gymId}/purge`),
 
   listPlans: () => httpClient.get<PlatformPlan[]>('/api/platform/plans'),
   getUsage: () => httpClient.get<Array<Record<string, unknown>>>('/api/platform/usage'),

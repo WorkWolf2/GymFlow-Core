@@ -11,6 +11,21 @@ import { Input } from '@core/components/ui/input';
 import { formatDateTime } from '@core/utils/format';
 import { accessApi } from './api';
 
+const DENIAL_LABELS: Record<string, string> = {
+  TAG_UNKNOWN: 'Tag sconosciuto',
+  NO_USER: 'Tag non assegnato',
+  USER_INACTIVE: 'Utente inattivo',
+  NO_ACTIVE_SUBSCRIPTION: 'Abbonamento assente',
+  NO_ACTIVE_INSURANCE: 'Quota Associativa assente',
+  CERT_EXPIRED: 'Certificato scaduto',
+  CERT_MISSING: 'Certificato assente',
+};
+
+function denialText(reason?: string | null): string {
+  if (!reason) return 'Negato';
+  return DENIAL_LABELS[reason] ?? reason;
+}
+
 export function AccessesPage() {
   const qc = useQueryClient();
   const [page, setPage] = useState(0);
@@ -55,7 +70,9 @@ export function AccessesPage() {
 
   const rows = listQuery.data?.content ?? [];
   const totalPages = listQuery.data?.totalPages ?? 1;
-  const stats = statsQuery.data;
+  const stats = statsQuery.data as
+    | { accessesToday?: number; deniedToday?: number; todayGranted?: number; todayDenied?: number }
+    | undefined;
 
   return (
     <div className="space-y-5 lg:space-y-6">
@@ -81,7 +98,9 @@ export function AccessesPage() {
             </div>
           </div>
           <div className="mt-2">
-            <p className="stat-value text-emerald-400">{Number(stats?.todayGranted ?? 0)}</p>
+            <p className="stat-value text-emerald-400">
+              {Number(stats?.accessesToday ?? stats?.todayGranted ?? 0)}
+            </p>
             <p className="mt-0.5 text-[11px] text-foreground-subtle">Ingressi validati</p>
           </div>
         </div>
@@ -94,7 +113,9 @@ export function AccessesPage() {
             </div>
           </div>
           <div className="mt-2">
-            <p className="stat-value text-danger">{Number(stats?.todayDenied ?? 0)}</p>
+            <p className="stat-value text-danger">
+              {Number(stats?.deniedToday ?? stats?.todayDenied ?? 0)}
+            </p>
             <p className="mt-0.5 text-[11px] text-foreground-subtle">Respinte o non autorizzate</p>
           </div>
         </div>
@@ -148,14 +169,20 @@ export function AccessesPage() {
                 )}
               </div>
               <div className="hidden flex-1 font-mono text-xs text-foreground-muted sm:block">
-                {item.nfcTagUid ?? item.clientCode ?? '—'}
+                {item.clientCode && String(item.nfcTagUid) === String(item.clientCode)
+                  ? `ID #${item.clientCode}`
+                  : item.nfcTagUid
+                    ? `NFC ${item.nfcTagUid}`
+                    : item.clientCode
+                      ? `ID #${item.clientCode}`
+                      : '—'}
               </div>
               <div className="hidden flex-1 text-xs text-foreground-muted md:block">
                 {item.deviceId ?? 'Manuale'}
               </div>
               <div className="flex-1">
                 <Badge variant={item.granted ? 'success' : 'destructive'}>
-                  {item.granted ? 'Consentito' : item.denialReason ?? 'Negato'}
+                  {item.granted ? 'Concesso' : denialText(item.denialReason)}
                 </Badge>
               </div>
               <div className="flex-1 text-right text-xs tabular-nums text-foreground-muted">

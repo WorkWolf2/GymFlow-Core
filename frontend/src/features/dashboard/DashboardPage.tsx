@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   ArrowDownLeft,
@@ -10,6 +10,7 @@ import {
   CreditCard,
   DoorOpen,
   FileBadge2,
+  Mail,
   RefreshCw,
   ShieldCheck,
   ShieldX,
@@ -44,13 +45,44 @@ const METHOD_COLORS: Record<string, string> = {
   CASH: '#22c55e',
   CARD: '#6366f1',
   TRANSFER: '#38bdf8',
+  VOUCHER: '#fbbf24',
 };
 
 const METHOD_LABELS: Record<string, string> = {
   CASH: 'Contanti',
   CARD: 'Carta',
   TRANSFER: 'Bonifico',
+  VOUCHER: 'Voucher',
 };
+
+const DAY_NAMES_IT: Record<string, string> = {
+  MONDAY: 'Lunedì',
+  TUESDAY: 'Martedì',
+  WEDNESDAY: 'Mercoledì',
+  THURSDAY: 'Giovedì',
+  FRIDAY: 'Venerdì',
+  SATURDAY: 'Sabato',
+  SUNDAY: 'Domenica',
+};
+
+const DEFAULT_EXP_TEMPLATES = {
+  sub: {
+    subject: 'Avviso abbonamento in scadenza - GymFlow',
+    body: 'Ciao {name},<br><br>ti ricordiamo che il tuo abbonamento scadrà il <strong>{expiryDate}</strong>.<br><br>Passa in reception per il rinnovo.<br><br>Lo staff di GymFlow',
+  },
+  cert: {
+    subject: 'Scadenza certificato medico - GymFlow',
+    body: 'Ciao {name},<br><br>ti ricordiamo che il tuo certificato medico scadrà il <strong>{expiryDate}</strong>.<br><br>Consegna il certificato aggiornato in reception prima della scadenza.<br><br>Lo staff di GymFlow',
+  },
+};
+
+function applyExpiryDate(text: string, dateLabel: string): string {
+  return (text || '')
+    .replace(/\{expiryDate\}/g, dateLabel)
+    .replace(/\{dataScadenza\}/g, dateLabel)
+    .replace(/\{data_scadenza\}/g, dateLabel)
+    .replace(/\{scadenza\}/g, dateLabel);
+}
 
 export function DashboardPage() {
   const qc = useQueryClient();
@@ -65,16 +97,55 @@ export function DashboardPage() {
 
   const [expiringModal, setExpiringModal] = useState<'subs' | 'certs' | null>(null);
   const [modalSearch, setModalSearch] = useState('');
+  const [unpaidMethods, setUnpaidMethods] = useState<Record<string, string>>({});
+  const [remindedIds, setRemindedIds] = useState<Record<string, boolean>>({});
+  const [remindingId, setRemindingId] = useState<string | null>(null);
+
+  const expTemplatesQuery = useQuery({
+    queryKey: ['settings', 'expiration-templates'],
+    queryFn: () =>
+      httpClient.get<Array<{ id: string; subject: string; body: string }>>(
+        '/api/gym/settings/expiration-templates',
+      ),
+  });
+
+  const expTemplates = useMemo(() => {
+    const map = { ...DEFAULT_EXP_TEMPLATES };
+    for (const t of expTemplatesQuery.data ?? []) {
+      if (t.id === 'subscription-expiration') map.sub = t;
+      if (t.id === 'certificate-expiration') map.cert = t;
+    }
+    return map;
+  }, [expTemplatesQuery.data]);
 
   const markPaidMutation = useMutation({
-    mutationFn: (subscriptionId: string) =>
-      httpClient.patch(`/api/subscriptions/${subscriptionId}/paid`, { paid: true }),
+    mutationFn: ({ subscriptionId, paymentMethod }: { subscriptionId: string; paymentMethod: string }) =>
+      httpClient.patch(`/api/subscriptions/${subscriptionId}/paid`, { paid: true, paymentMethod }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
       toast.success('Abbonamento segnato come saldato');
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Errore aggiornamento'),
   });
+
+  async function handleSendReminder(userId: string, dateLabel: string, type: 'sub' | 'cert') {
+    setRemindingId(userId);
+    try {
+      const tmpl = type === 'sub' ? expTemplates.sub : expTemplates.cert;
+      await httpClient.post('/api/emails/send', {
+        userId,
+        subject: applyExpiryDate(tmpl.subject, dateLabel),
+        body: applyExpiryDate(tmpl.body, dateLabel),
+        expiryDate: dateLabel,
+      });
+      toast.success('Email inviata con successo');
+      setRemindedIds((prev) => ({ ...prev, [userId]: true }));
+    } catch {
+      toast.error("Errore durante l'invio della mail. Verifica l'email cliente e la configurazione SMTP.");
+    } finally {
+      setRemindingId(null);
+    }
+  }
 
   const s = summary.data;
   const a = analytics.data;
@@ -303,13 +374,30 @@ export function DashboardPage() {
                     {u.subscriptionName} · {formatDate(u.startDate)} → {formatDate(u.endDate)}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                   <Badge variant="warning">{formatCurrency(u.price)}</Badge>
+                  <select
+                    value={unpaidMethods[u.subscriptionId] ?? 'CASH'}
+                    onChange={(e) =>
+                      setUnpaidMethods((prev) => ({ ...prev, [u.subscriptionId]: e.target.value }))
+                    }
+                    className="input !min-h-8 !h-8 !py-1 !px-2 !text-xs w-28"
+                    aria-label={`Metodo di pagamento per ${u.userFullName}`}
+                  >
+                    <option value="CASH">Contanti</option>
+                    <option value="CARD">Carta</option>
+                    <option value="TRANSFER">Bonifico</option>
+                  </select>
                   <Button
                     size="sm"
                     variant="outline"
                     disabled={markPaidMutation.isPending}
-                    onClick={() => markPaidMutation.mutate(u.subscriptionId)}
+                    onClick={() =>
+                      markPaidMutation.mutate({
+                        subscriptionId: u.subscriptionId,
+                        paymentMethod: unpaidMethods[u.subscriptionId] ?? 'CASH',
+                      })
+                    }
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                     Segna Saldato
@@ -547,7 +635,9 @@ export function DashboardPage() {
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-foreground-muted">Giorno più attivo</span>
-              <strong className="text-foreground">{a?.attendance.busiestDay ?? '—'}</strong>
+              <strong className="text-foreground">
+                {a?.attendance.busiestDay ? (DAY_NAMES_IT[a.attendance.busiestDay] ?? a.attendance.busiestDay) : '—'}
+              </strong>
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-foreground-muted">Visite medie</span>
@@ -603,24 +693,84 @@ export function DashboardPage() {
           </div>
           <div className="max-h-96 divide-y divide-surface-border overflow-y-auto">
             {modalItems.length ? (
-              modalItems.map((item) => (
-                <Link
-                  key={`${item.userId}-${item.expiryDate}`}
-                  to={`/clients/${item.userId}`}
-                  onClick={() => setExpiringModal(null)}
-                  className="flex items-center justify-between px-5 py-3 text-sm hover:bg-surface-hover/50"
-                >
-                  <div>
-                    <div className="font-medium text-foreground">{item.userFullName}</div>
-                    {item.subscriptionName && (
-                      <div className="text-xs text-foreground-muted">{item.subscriptionName}</div>
-                    )}
+              modalItems.map((item) => {
+                const dateLabel = formatDate(item.expiryDate);
+                const todayMidnight = new Date();
+                todayMidnight.setHours(0, 0, 0, 0);
+                const expDate = item.expiryDate ? new Date(`${item.expiryDate}T00:00:00`) : null;
+                const diffDays = expDate
+                  ? Math.round((expDate.getTime() - todayMidnight.getTime()) / 86400000)
+                  : null;
+                const initials = item.userFullName
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((p) => p[0] ?? '')
+                  .join('')
+                  .toUpperCase();
+                const isSent = Boolean(remindedIds[item.userId]);
+                const isBusy = remindingId === item.userId;
+
+                return (
+                  <div
+                    key={`${item.userId}-${item.expiryDate}`}
+                    className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-surface-hover/50 transition-colors"
+                  >
+                    <Link
+                      to={`/clients/${item.userId}`}
+                      onClick={() => setExpiringModal(null)}
+                      className="flex items-center gap-3 flex-1 min-w-0 group"
+                    >
+                      <span className="size-9 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-bold flex items-center justify-center shrink-0">
+                        {initials || '?'}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs sm:text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                          {item.userFullName}
+                        </span>
+                        <span className="flex items-center gap-2 mt-0.5 flex-wrap">
+                          {diffDays !== null ? (
+                            <Badge variant={diffDays <= 3 ? 'destructive' : 'warning'} className="!text-[10px]">
+                              {diffDays <= 0 ? 'Scade oggi' : `Tra ${diffDays} gg`}
+                            </Badge>
+                          ) : (
+                            <Badge variant={expiringModal === 'subs' ? 'warning' : 'destructive'} className="!text-[10px]">
+                              {dateLabel}
+                            </Badge>
+                          )}
+                          {item.subscriptionName && (
+                            <span className="text-[11px] text-foreground-muted truncate">
+                              {item.subscriptionName}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() =>
+                        void handleSendReminder(
+                          item.userId,
+                          dateLabel,
+                          expiringModal === 'subs' ? 'sub' : 'cert',
+                        )
+                      }
+                      className="btn-secondary !min-h-8 !px-2.5 !py-1 !text-xs shrink-0"
+                      title="Invia Mail di Sollecito"
+                    >
+                      {isSent ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Mail className="w-3.5 h-3.5 text-primary" />
+                      )}
+                      <span className="hidden sm:inline">
+                        {isBusy ? 'Invio...' : isSent ? 'Inviata' : 'Sollecita'}
+                      </span>
+                    </button>
                   </div>
-                  <Badge variant={expiringModal === 'subs' ? 'warning' : 'destructive'}>
-                    {formatDate(item.expiryDate)}
-                  </Badge>
-                </Link>
-              ))
+                );
+              })
             ) : (
               <div className="p-6 text-center text-xs text-foreground-muted">Nessun elemento trovato</div>
             )}
