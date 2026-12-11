@@ -208,8 +208,8 @@ export function AppShell({ brandName, navItems }: AppShellProps) {
           </Button>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6">
-          <div className="mx-auto w-full max-w-[1600px]">
+        <main className="ambient-canvas flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6">
+          <div className="app-page">
             <Outlet />
           </div>
         </main>
