@@ -47,12 +47,37 @@ export interface PublicSlotAvailability {
   }>;
 }
 
+export interface ReservationCreateRequest {
+  userId: string;
+  reservationDate: string;
+  timeSlot: string;
+  notes?: string;
+}
+
+export interface ClientSearchHit {
+  id: string;
+  clientCode: number | null;
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+}
+
 export const bookingsApi = {
   getWeek: (startDate?: string) =>
     httpClient.get<WeekReservations>(
       startDate ? `/api/reservations/week?startDate=${startDate}` : '/api/reservations/week',
     ),
+  getSlot: (date: string, timeSlot: string) =>
+    httpClient.get<ReservationItem[]>(
+      `/api/reservations/slot?date=${encodeURIComponent(date)}&timeSlot=${encodeURIComponent(timeSlot)}`,
+    ),
+  createReservation: (payload: ReservationCreateRequest) =>
+    httpClient.post<ReservationItem>('/api/reservations', payload),
   deleteReservation: (id: string) => httpClient.del<void>(`/api/reservations/${id}`),
+  searchClients: (search: string, size = 8) =>
+    httpClient.get<{ content: ClientSearchHit[] }>(
+      `/api/users?search=${encodeURIComponent(search)}&size=${size}`,
+    ),
 
   // Public
   getPublicGym: (slug?: string) =>
