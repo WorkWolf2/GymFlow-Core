@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(WebController.class)
+@WebMvcTest(SpaFallbackController.class)
 @Import({SecurityConfig.class, RateLimitingFilter.class, JwtAuthFilter.class})
 class WebControllerSecurityTest {
 

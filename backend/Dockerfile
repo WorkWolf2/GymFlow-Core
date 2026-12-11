@@ -1,18 +1,22 @@
-# Build stage
+# Stage 1: Build React SPA
+FROM node:22-alpine AS frontend-build
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# Stage 2: Build Spring Boot JAR
 FROM eclipse-temurin:17-jdk-alpine AS build
 WORKDIR /app
-COPY pom.xml .
-COPY package.json .
-COPY package-lock.json .
-COPY tailwind.config.js .
-COPY src ./src
+COPY backend/pom.xml .
+COPY backend/src ./src
+COPY --from=frontend-build /frontend/dist ./src/main/resources/static/
 
-RUN apk add --no-cache maven nodejs npm && \
-    npm ci && \
-    npm run build:css:prod && \
+RUN apk add --no-cache maven && \
     mvn package -DskipTests -q
 
-# Runtime stage
+# Stage 3: Runtime
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 

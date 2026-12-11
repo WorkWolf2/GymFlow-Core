@@ -54,9 +54,9 @@ public class SecurityConfig {
     private static final String API_CSP = "default-src 'self'; frame-ancestors 'none'";
     private static final String UI_CSP =
             "default-src 'self'; " +
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://code.jquery.com https://cdn.jsdelivr.net; " +
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; " +
-            "font-src 'self' https://fonts.gstatic.com data:; " +
+            "script-src 'self'; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "font-src 'self' data:; " +
             "img-src 'self' data: blob:; " +
             "connect-src 'self' ws: wss:; " +
             "frame-ancestors 'none'";
@@ -160,6 +160,8 @@ public class SecurityConfig {
                                 "/booking",
                                 "/booking/**",
                                 "/public/**",
+                                "/index.html",
+                                "/assets/**",
                                 "/css/**",
                                 "/js/**",
                                 "/images/**",
