@@ -5,6 +5,10 @@ import { LoginPage } from '@features/auth/LoginPage';
 import { ChangePasswordPage } from '@features/auth/ChangePasswordPage';
 import { OnboardingPage } from '@features/auth/OnboardingPage';
 import { FeatureLockedPage, LicenseExpiredPage, SuspendedPage } from '@features/auth/StatusPages';
+import { DashboardPage } from '@features/dashboard/DashboardPage';
+import { MembersPage } from '@features/members/MembersPage';
+import { MemberFormPage } from '@features/members/MemberFormPage';
+import { MemberDetailPage } from '@features/members/MemberDetailPage';
 import { GYMFLOW_NAV_ITEMS } from './navigation';
 
 function ModulePlaceholder({ title }: { title: string }) {
@@ -31,8 +35,10 @@ export function AppRoutes() {
 
         <Route element={<AppShell brandName="GymFlow" navItems={GYMFLOW_NAV_ITEMS} />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<ModulePlaceholder title="Dashboard" />} />
-          <Route path="/clients" element={<ModulePlaceholder title="Clienti" />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/clients" element={<MembersPage />} />
+          <Route path="/clients/new" element={<MemberFormPage />} />
+          <Route path="/clients/:id" element={<MemberDetailPage />} />
           <Route path="/subscriptions" element={<ModulePlaceholder title="Abbonamenti" />} />
           <Route path="/courses" element={<ModulePlaceholder title="Corsi" />} />
           <Route path="/payments" element={<ModulePlaceholder title="Incassi" />} />
