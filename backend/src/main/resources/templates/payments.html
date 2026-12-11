@@ -1,0 +1,680 @@
+﻿<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(title='Incassi', hideNav=false, content=~{::div.payments-content})}">
+<body>
+    <div class="payments-content app-page">
+        <!-- Header -->
+        <div class="page-header stagger-item">
+            <div>
+                <h1 class="page-title">Cassa &amp; Incassi</h1>
+                <p class="page-subtitle">Gestione entrate, uscite di cassa e bilancio</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="inline-flex rounded-lg border border-surface-border bg-surface p-0.5 shadow-sm">
+                    <button type="button" id="quick-today-btn" class="px-2.5 py-1 rounded-md text-xs font-medium bg-surface-active text-foreground transition-colors">Oggi</button>
+                    <button type="button" id="quick-all-btn" class="px-2.5 py-1 rounded-md text-xs font-medium text-foreground-muted hover:text-foreground transition-colors">Tutti</button>
+                </div>
+                <div class="flex items-center gap-2 bg-surface border border-surface-border rounded-lg px-3 py-1.5 shadow-sm">
+                    <i data-lucide="calendar" class="w-4 h-4 text-accent"></i>
+                    <input type="date" id="filter-date" class="bg-transparent text-xs sm:text-sm font-medium border-none outline-none focus:ring-0 text-foreground p-0 cursor-pointer" title="Seleziona giorno" />
+                    <button id="clear-filter-btn" class="ml-1 text-foreground-muted hover:text-foreground hidden" title="Mostra tutti">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <button id="open-export-modal-btn" class="btn-secondary flex items-center gap-2 text-xs">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span>Esporta Report</span>
+                </button>
+                <button id="new-expense-btn" class="btn-ghost border border-danger/30 text-danger hover:bg-danger/10 flex items-center gap-2 text-xs">
+                    <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i>
+                    <span>Nuova Uscita</span>
+                </button>
+                <button id="new-payment-btn" class="btn-primary flex items-center gap-2 text-xs">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Nuovo Incasso</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Metrics Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 stagger-item">
+            <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-emerald-500/30 transition-colors">
+                <div class="flex items-center justify-between">
+                    <span class="stat-label">Totale Entrate</span>
+                    <div class="size-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <strong id="total-income" class="stat-value"><span class="skeleton inline-block h-7 w-24 align-middle"></span></strong>
+                    <p class="text-[11px] text-foreground-subtle mt-0.5">Incassi del periodo filtrato</p>
+                </div>
+            </div>
+
+            <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-danger/30 transition-colors">
+                <div class="flex items-center justify-between">
+                    <span class="stat-label">Totale Uscite</span>
+                    <div class="size-8 rounded-lg bg-danger/10 border border-danger/20 flex items-center justify-center text-danger">
+                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <strong id="total-expense" class="stat-value"><span class="skeleton inline-block h-7 w-24 align-middle"></span></strong>
+                    <p class="text-[11px] text-foreground-subtle mt-0.5">Spese registrate</p>
+                </div>
+            </div>
+
+            <div class="card p-4 sm:p-5 flex flex-col justify-between hover:border-accent/30 transition-colors">
+                <div class="flex items-center justify-between">
+                    <span class="stat-label">Bilancio Netto</span>
+                    <div class="size-8 rounded-lg bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
+                        <i data-lucide="scale" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <strong id="filtered-total" class="stat-value"><span class="skeleton inline-block h-7 w-24 align-middle"></span></strong>
+                    <p class="text-[11px] text-foreground-subtle mt-0.5">Differenza cassa netta</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters card -->
+        <div class="card p-4 space-y-3 stagger-item">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-semibold text-foreground-subtle uppercase tracking-wider mr-1">Tipo:</span>
+                    <div class="inline-flex rounded-lg border border-surface-border bg-background p-0.5">
+                        <button type="button" class="type-filter-btn px-3 py-1 rounded-md text-xs font-medium transition-colors bg-surface-active text-foreground" data-type="ALL">Tutti</button>
+                        <button type="button" class="type-filter-btn px-3 py-1 rounded-md text-xs font-medium transition-colors text-foreground-muted hover:text-foreground" data-type="INCOME">Incassi</button>
+                        <button type="button" class="type-filter-btn px-3 py-1 rounded-md text-xs font-medium transition-colors text-foreground-muted hover:text-foreground" data-type="EXPENSE">Uscite</button>
+                    </div>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-semibold text-foreground-subtle uppercase tracking-wider mr-1">Metodo:</span>
+                    <div class="inline-flex rounded-lg border border-surface-border bg-background p-0.5">
+                        <button type="button" class="method-filter-btn px-3 py-1 rounded-md text-xs font-medium transition-colors bg-surface-active text-foreground" data-method="ALL">Tutti</button>
+                        <button type="button" class="method-filter-btn px-3 py-1 rounded-md text-xs font-medium transition-colors text-foreground-muted hover:text-foreground" data-method="CASH">Contanti</button>
+                        <button type="button" class="method-filter-btn px-3 py-1 rounded-md text-xs font-medium transition-colors text-foreground-muted hover:text-foreground" data-method="CARD">Carta</button>
+                        <button type="button" class="method-filter-btn px-3 py-1 rounded-md text-xs font-medium transition-colors text-foreground-muted hover:text-foreground" data-method="TRANSFER">Bonifico</button>
+                        <button type="button" class="method-filter-btn px-3 py-1 rounded-md text-xs font-medium transition-colors text-foreground-muted hover:text-foreground" data-method="VOUCHER">Voucher</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table Card -->
+        <div class="card overflow-hidden stagger-item">
+            <div class="flex items-center gap-4 px-6 py-3.5 border-b border-surface-border bg-surface-subtle/80 text-[10px] font-bold text-foreground-subtle tracking-wider uppercase select-none">
+                <div class="w-24 shrink-0">Data</div>
+                <div class="w-20 shrink-0">Tipo</div>
+                <div class="flex-1 min-w-0">Cliente</div>
+                <div class="w-28 shrink-0">Importo</div>
+                <div class="w-24 shrink-0">Metodo</div>
+                <div class="flex-1 min-w-0">Note</div>
+                <div class="w-12 shrink-0"></div>
+            </div>
+            <div id="payments-list" class="divide-y divide-surface-border">
+                <div class="px-6 py-4 space-y-3">
+                    <div class="skeleton h-10 w-full"></div>
+                    <div class="skeleton h-10 w-full"></div>
+                    <div class="skeleton h-10 w-full"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Esporta PDF -->
+        <div id="export-pdf-modal" class="modal-overlay hidden">
+            <div class="modal-panel max-w-md shadow-card-elevated">
+                <div class="flex items-center justify-between px-6 py-4 border-b border-surface-border">
+                    <h2 class="text-lg font-semibold text-foreground">Esporta Report Movimenti</h2>
+                    <button type="button" class="close-export-modal text-foreground-muted hover:text-foreground transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <form id="export-pdf-form" class="p-6 space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">Da Data</label>
+                            <input type="date" id="export-from-date" required class="input" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-foreground-muted mb-1.5">A Data</label>
+                            <input type="date" id="export-to-date" required class="input" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Tipo Transazione</label>
+                        <select id="export-type" class="input">
+                            <option value="ALL">Tutti (Incassi e Uscite)</option>
+                            <option value="INCOME">Solo Incassi</option>
+                            <option value="EXPENSE">Solo Uscite</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Metodo di Pagamento</label>
+                        <select id="export-method" class="input">
+                            <option value="ALL">Tutti</option>
+                            <option value="CASH">Contanti</option>
+                            <option value="CARD">Carta / Bancomat</option>
+                            <option value="TRANSFER">Bonifico</option>
+                            <option value="VOUCHER">Voucher</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Formato</label>
+                        <select id="export-format" class="input">
+                            <option value="csv" selected>CSV (.csv) — Predefinito</option>
+                            <option value="pdf">PDF (.pdf)</option>
+                        </select>
+                    </div>
+                    <div class="pt-4 flex items-center justify-end gap-3">
+                        <button type="button" class="close-export-modal btn-ghost">Annulla</button>
+                        <button type="submit" id="submit-export-btn" class="btn-primary flex items-center gap-2">
+                            <i data-lucide="download" class="w-[15px] h-[15px]"></i>
+                            Scarica CSV
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="payment-modal" class="modal-overlay hidden">
+            <div class="modal-panel max-w-md shadow-card-elevated">
+                <div class="flex items-center justify-between px-6 py-4 border-b border-surface-border">
+                    <h2 id="payment-modal-title" class="text-lg font-semibold text-foreground">Nuovo Incasso</h2>
+                    <button type="button" class="close-modal text-foreground-muted hover:text-foreground transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <form id="payment-form" class="p-6 space-y-4">
+                    <input type="hidden" id="payment-type" value="INCOME" />
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Data</label>
+                        <input type="date" id="payment-date" required class="input" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Importo lordo (€)</label>
+                        <input type="number" step="0.01" min="0.01" id="payment-amount" required class="input" placeholder="es. 50.00" />
+                    </div>
+                    <div id="payment-discount-row">
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Sconto (€)</label>
+                        <input type="number" step="0.01" min="0" id="payment-discount" class="input" placeholder="es. 5.00" />
+                    </div>
+                    <div id="payment-net-row" class="flex items-center justify-between rounded border border-surface-border bg-background-tertiary px-3 py-2 text-sm">
+                        <span class="text-foreground-muted">Totale incassato</span>
+                        <strong id="payment-net-preview" class="text-accent">€ 0,00</strong>
+                    </div>
+                    <div class="relative">
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Cliente (opzionale)</label>
+                        <input type="hidden" id="payment-user" />
+                        <div class="relative">
+                            <input type="text" id="payment-user-search" class="input pr-8" placeholder="Cerca cliente per nome, cognome o codice..." autocomplete="off" />
+                            <button type="button" id="payment-user-clear-btn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground hidden" title="Rimuovi cliente">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div id="payment-user-results" class="absolute left-0 right-0 top-full mt-1 z-50 max-h-52 overflow-y-auto rounded-lg border border-surface-border bg-surface shadow-xl hidden"></div>
+                        <p id="payment-user-selected-badge" class="mt-1 text-xs text-accent font-medium hidden flex items-center gap-1"></p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Metodo</label>
+                        <select id="payment-method" required class="input">
+                            <option value="CASH">Contanti</option>
+                            <option value="CARD">Carta / Bancomat</option>
+                            <option value="TRANSFER">Bonifico</option>
+                            <option value="VOUCHER">Voucher</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Note (opzionale)</label>
+                        <input type="text" id="payment-notes" class="input" placeholder="es. Quota mensile, affitto, forniture..." />
+                    </div>
+                    <div class="pt-4 flex items-center justify-end gap-3">
+                        <button type="button" class="close-modal btn-ghost">Annulla</button>
+                        <button type="submit" id="submit-payment-btn" class="btn-primary">Salva</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+            $(document).ready(function() {
+                const todayStr = new Date().toISOString().split('T')[0];
+                $('#filter-date').val(todayStr);
+                $('#clear-filter-btn').removeClass('hidden');
+                let selectedMethod = 'ALL';
+                let selectedType = 'ALL';
+
+                function syncQuickDatePills() {
+                    const val = $('#filter-date').val();
+                    $('#quick-today-btn, #quick-all-btn').removeClass('bg-surface-active text-foreground').addClass('text-foreground-muted');
+                    if (val === todayStr) {
+                        $('#quick-today-btn').addClass('bg-surface-active text-foreground').removeClass('text-foreground-muted');
+                    } else if (!val) {
+                        $('#quick-all-btn').addClass('bg-surface-active text-foreground').removeClass('text-foreground-muted');
+                    }
+                }
+
+                $('#quick-today-btn').on('click', function() {
+                    $('#filter-date').val(todayStr).trigger('change');
+                    syncQuickDatePills();
+                });
+
+                $('#quick-all-btn').on('click', function() {
+                    $('#clear-filter-btn').trigger('click');
+                    syncQuickDatePills();
+                });
+
+                $('#filter-date').on('change', syncQuickDatePills);
+                $('#clear-filter-btn').on('click', syncQuickDatePills);
+
+                document.getElementById('payment-date').valueAsDate = new Date();
+
+                function formatEuro(amount) {
+                    return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(amount);
+                }
+
+                function signedAmount(p) {
+                    const amount = typeof p.amount === 'number' ? p.amount : parseFloat(p.amount || 0);
+                    return p.type === 'EXPENSE' ? -Math.abs(amount) : Math.abs(amount);
+                }
+
+                function paymentGross() {
+                    return parseFloat($('#payment-amount').val() || 0);
+                }
+
+                function paymentDiscount() {
+                    const gross = paymentGross();
+                    const discount = parseFloat($('#payment-discount').val() || 0);
+                    return Math.min(Math.max(discount, 0), Math.max(gross, 0));
+                }
+
+                function paymentNet() {
+                    return Math.max(paymentGross() - paymentDiscount(), 0);
+                }
+
+                function updatePaymentNetPreview() {
+                    $('#payment-net-preview').text(formatEuro(paymentNet()));
+                }
+
+                let searchClientXhr = null;
+                let searchClientTimer = null;
+
+                function renderPaymentUserResults(list) {
+                    const container = $('#payment-user-results').empty();
+                    if (!list || list.length === 0) {
+                        container.append('<div class="p-3 text-xs text-foreground-muted text-center">Nessun cliente trovato</div>').removeClass('hidden');
+                        return;
+                    }
+                    list.forEach(function(u) {
+                        const code = u.clientCode ? '#' + u.clientCode + ' - ' : '';
+                        const name = code + (u.fullName || (u.lastName + ' ' + u.firstName));
+                        const email = u.email ? '<span class="text-foreground-muted text-[11px] block truncate">' + u.email + '</span>' : '';
+                        const item = $('<button type="button" class="w-full text-left px-3 py-2 text-xs hover:bg-surface-hover border-b border-surface-border/40 last:border-0 transition-colors">' +
+                            '<div class="font-medium text-foreground">' + name + '</div>' + email +
+                        '</button>');
+                        item.on('click', function() {
+                            selectPaymentClient(u);
+                        });
+                        container.append(item);
+                    });
+                    container.removeClass('hidden');
+                }
+
+                function searchPaymentClients(q) {
+                    if (searchClientXhr) searchClientXhr.abort();
+                    const container = $('#payment-user-results').empty();
+                    if (!q || q.length < 1) {
+                        container.addClass('hidden');
+                        return;
+                    }
+                    container.append('<div class="p-3 text-xs text-foreground-muted text-center">Ricerca in corso...</div>').removeClass('hidden');
+                    searchClientXhr = $.get('/api/users?search=' + encodeURIComponent(q) + '&size=15&sort=lastName', function(data) {
+                        const list = data.content || [];
+                        renderPaymentUserResults(list);
+                    }).fail(function() {
+                        container.empty().append('<div class="p-3 text-xs text-danger text-center">Errore nella ricerca</div>').removeClass('hidden');
+                    });
+                }
+
+                function selectPaymentClient(u) {
+                    if (!u) {
+                        $('#payment-user').val('');
+                        $('#payment-user-search').val('');
+                        $('#payment-user-clear-btn').addClass('hidden');
+                        $('#payment-user-results').addClass('hidden').empty();
+                        $('#payment-user-selected-badge').addClass('hidden').empty();
+                        return;
+                    }
+                    const code = u.clientCode ? '#' + u.clientCode + ' - ' : '';
+                    const name = code + (u.fullName || (u.lastName + ' ' + u.firstName));
+                    $('#payment-user').val(u.id);
+                    $('#payment-user-search').val(name);
+                    $('#payment-user-clear-btn').removeClass('hidden');
+                    $('#payment-user-results').addClass('hidden').empty();
+                    $('#payment-user-selected-badge').html('<i data-lucide="check" class="w-3.5 h-3.5"></i> Cliente selezionato: ' + name).removeClass('hidden');
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                $('#payment-user-search').on('input', function() {
+                    const q = $(this).val().trim();
+                    if ($('#payment-user').val() && !q) {
+                        selectPaymentClient(null);
+                    }
+                    clearTimeout(searchClientTimer);
+                    searchClientTimer = setTimeout(function() {
+                        searchPaymentClients(q);
+                    }, 220);
+                });
+
+                $('#payment-user-search').on('focus', function() {
+                    const q = $(this).val().trim();
+                    if (!$('#payment-user').val() && q) {
+                        searchPaymentClients(q);
+                    }
+                });
+
+                $('#payment-user-clear-btn').on('click', function() {
+                    selectPaymentClient(null);
+                    $('#payment-user-search').focus();
+                });
+
+                $(document).on('click', function(e) {
+                    if (!$(e.target).closest('#payment-user-search, #payment-user-results, #payment-user-clear-btn').length) {
+                        $('#payment-user-results').addClass('hidden');
+                    }
+                });
+
+                function openPaymentModal(type) {
+                    $('#payment-type').val(type);
+                    const isExpense = type === 'EXPENSE';
+                    $('#payment-modal-title').text(isExpense ? 'Nuova Uscita' : 'Nuovo Incasso');
+                    $('#payment-discount-row, #payment-net-row').toggleClass('hidden', isExpense);
+                    $('#payment-discount').val('');
+                    updatePaymentNetPreview();
+                    $('#submit-payment-btn')
+                        .text(isExpense ? 'Salva Uscita' : 'Salva Incasso')
+                        .toggleClass('btn-primary', !isExpense)
+                        .toggleClass('btn-ghost border border-danger/30 text-danger hover:bg-danger-bg', isExpense);
+                    $('#payment-modal').removeClass('hidden');
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                function loadPayments() {
+                    const filterDate = $('#filter-date').val();
+                    let url = '/api/payments?size=100';
+
+                    if (filterDate) {
+                        url = '/api/payments/range?from=' + filterDate + '&to=' + filterDate;
+                        $('#clear-filter-btn').removeClass('hidden');
+                    } else {
+                        $('#clear-filter-btn').addClass('hidden');
+                    }
+
+                    $.ajax({
+                        url: url,
+                        type: 'GET',
+                        success: function(data) {
+                            const list = $('#payments-list');
+                            list.empty();
+
+                            const paymentsArray = Array.isArray(data) ? data : (data.content || []);
+
+                            let filtered = paymentsArray;
+                            if (selectedType !== 'ALL') {
+                                filtered = filtered.filter(p => p.type === selectedType);
+                            }
+                            if (selectedMethod !== 'ALL') {
+                                filtered = filtered.filter(p => p.method === selectedMethod);
+                            }
+
+                            let totalIncome = 0;
+                            let totalExpense = 0;
+                            filtered.forEach(function(p) {
+                                const signed = signedAmount(p);
+                                if (p.type === 'EXPENSE') {
+                                    totalExpense += Math.abs(signed);
+                                } else {
+                                    totalIncome += Math.abs(signed);
+                                }
+                            });
+
+                            $('#total-income').text(formatEuro(totalIncome));
+                            $('#total-expense').text(formatEuro(totalExpense));
+                            $('#filtered-total').text(formatEuro(totalIncome - totalExpense));
+
+                            if (filtered.length === 0) {
+                                list.html('<p class="px-5 py-8 text-center text-sm text-foreground-subtle">Nessuna transazione trovata.</p>');
+                                return;
+                            }
+
+                            filtered.forEach(function(p) {
+                                const methodStr = p.method === 'CASH' ? 'Contanti' : p.method === 'CARD' ? 'Carta' : p.method === 'TRANSFER' ? 'Bonifico' : 'Voucher';
+                                const signed = signedAmount(p);
+                                const amountClass = p.type === 'EXPENSE' ? 'text-danger' : 'text-accent';
+                                const amountText = (p.type === 'EXPENSE' ? '' : '') + formatEuro(Math.abs(typeof p.amount === 'number' ? p.amount : parseFloat(p.amount || 0)));
+                                const discount = typeof p.discountAmount === 'number' ? p.discountAmount : parseFloat(p.discountAmount || 0);
+                                const typeLabel = p.type === 'EXPENSE'
+                                    ? '<span class="badge badge-danger">Uscita</span>'
+                                    : '<span class="badge badge-success">Incasso</span>';
+                                const clientName = p.userFullName;
+                                const date = formatDate(p.paymentDate);
+                                const notes = p.notes;
+
+                                list.append(`
+                                    <div class="flex items-center gap-4 px-5 py-3 hover:bg-surface-hover transition-colors">
+                                        <div class="w-24 shrink-0 text-sm text-foreground">${date}</div>
+                                        <div class="w-20 shrink-0">${typeLabel}</div>
+                                        <div class="flex-1 min-w-0 text-sm text-foreground truncate">${clientName || "N/A"}</div>
+                                        <div class="w-28 shrink-0 text-sm font-medium ${amountClass}">${amountText}${discount > 0 ? '<div class="text-xs text-foreground-muted font-normal">Sconto ' + formatEuro(discount) + '</div>' : ''}</div>
+                                        <div class="w-24 shrink-0 text-sm text-foreground-muted">${methodStr}</div>
+                                        <div class="flex-1 min-w-0 text-sm text-foreground-muted truncate">${notes || "Nessuna nota"}</div>
+                                        <div class="w-12 shrink-0 text-right">
+                                            <button class="disable-btn text-danger hover:text-red-400 p-1 rounded hover:bg-danger-bg transition-colors" data-id="${p.id}" title="Elimina">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `);
+                            });
+                            if (window.lucide) lucide.createIcons();
+                        },
+                        error: function() {
+                            $('#payments-list').html('<p class="px-5 py-8 text-center text-sm text-danger">Errore nel caricamento dei movimenti.</p>');
+                            $('#total-income').text(formatEuro(0));
+                            $('#total-expense').text(formatEuro(0));
+                            $('#filtered-total').text(formatEuro(0));
+                        }
+                    });
+                }
+
+                loadPayments();
+
+                $('#filter-date').change(loadPayments);
+                $('#clear-filter-btn').click(function() {
+                    $('#filter-date').val('');
+                    loadPayments();
+                });
+
+                $('.method-filter-btn').click(function() {
+                    selectedMethod = $(this).data('method');
+                    $('.method-filter-btn').removeClass('bg-surface-active text-foreground').addClass('text-foreground-muted');
+                    $(this).addClass('bg-surface-active text-foreground').removeClass('text-foreground-muted');
+                    loadPayments();
+                });
+
+                $('.type-filter-btn').click(function() {
+                    selectedType = $(this).data('type');
+                    $('.type-filter-btn').removeClass('bg-surface-active text-foreground').addClass('text-foreground-muted');
+                    $(this).addClass('bg-surface-active text-foreground').removeClass('text-foreground-muted');
+                    loadPayments();
+                });
+
+                function syncExportButtonLabel() {
+                    const fmt = $('#export-format').val() || 'csv';
+                    $('#submit-export-btn').html(`<i data-lucide="download" class="w-[15px] h-[15px]"></i> Scarica ${fmt.toUpperCase()}`);
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                $('#export-format').on('change', syncExportButtonLabel);
+
+                $('#open-export-modal-btn').click(function() {
+                    const now = new Date();
+                    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+                    document.getElementById('export-from-date').valueAsDate = firstDay;
+                    document.getElementById('export-to-date').valueAsDate = now;
+                    $('#export-type').val('ALL');
+                    $('#export-method').val('ALL');
+                    $('#export-format').val('csv');
+                    syncExportButtonLabel();
+                    $('#export-pdf-modal').removeClass('hidden');
+                    if (window.lucide) lucide.createIcons();
+                });
+
+                $('.close-export-modal').click(function() {
+                    $('#export-pdf-modal').addClass('hidden');
+                });
+
+                $('#export-pdf-form').submit(function(e) {
+                    e.preventDefault();
+                    const btn = $('#submit-export-btn');
+                    const originalText = btn.html();
+                    btn.prop('disabled', true).text('Generazione...');
+
+                    const from = $('#export-from-date').val();
+                    const to = $('#export-to-date').val();
+                    const type = $('#export-type').val();
+                    const method = $('#export-method').val();
+                    const format = $('#export-format').val() || 'csv';
+                    
+                    let url = `/api/payments/report/${format}?from=` + from + '&to=' + to;
+                    if (type !== 'ALL') {
+                        url += '&type=' + type;
+                    }
+                    if (method !== 'ALL') {
+                        url += '&method=' + method;
+                    }
+                    
+                    window.gfFetch(url, {
+                        method: 'GET'
+                    })
+                    .then(response => {
+                        if (!response.ok) throw new Error(`Errore nella generazione del ${format.toUpperCase()}`);
+                        return response.blob();
+                    })
+                    .then(blob => {
+                        const downloadUrl = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = downloadUrl;
+                        a.download = `report_incassi_${from}_${to}.${format}`;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        window.URL.revokeObjectURL(downloadUrl);
+                        $('#export-pdf-modal').addClass('hidden');
+                        showToast(`${format.toUpperCase()} esportato con successo`);
+                    })
+                    .catch(error => {
+                        showToast(`Errore durante il download del ${format.toUpperCase()}`, 'error');
+                        console.error('Error downloading report:', error);
+                    })
+                    .finally(() => {
+                        btn.prop('disabled', false).html(originalText);
+                        if (window.lucide) lucide.createIcons();
+                    });
+                });
+
+                $('#new-payment-btn').click(function() {
+                    openPaymentModal('INCOME');
+                });
+
+                $('#new-expense-btn').click(function() {
+                    openPaymentModal('EXPENSE');
+                });
+
+                $('.close-modal').click(function() {
+                    $('#payment-modal').addClass('hidden');
+                    $('#payment-form')[0].reset();
+                    selectPaymentClient(null);
+                    document.getElementById('payment-date').valueAsDate = new Date();
+                    updatePaymentNetPreview();
+                });
+
+                $('#payment-amount, #payment-discount').on('input', updatePaymentNetPreview);
+
+                $('#payment-form').submit(function(e) {
+                    e.preventDefault();
+                    const paymentType = $('#payment-type').val();
+                    const isExpense = paymentType === 'EXPENSE';
+                    $('#submit-payment-btn').prop('disabled', true).text('Salvataggio...');
+
+                    const userId = $('#payment-user').val();
+                    const grossAmount = parseFloat($('#payment-amount').val());
+                    const discountAmount = isExpense ? 0 : paymentDiscount();
+                    const req = {
+                        amount: isExpense ? grossAmount : paymentNet(),
+                        grossAmount: grossAmount,
+                        discountAmount: discountAmount,
+                        method: $('#payment-method').val(),
+                        type: paymentType,
+                        paymentDate: $('#payment-date').val(),
+                        notes: $('#payment-notes').val() || null
+                    };
+                    if (userId) {
+                        req.userId = userId;
+                    }
+
+                    $.ajax({
+                        url: '/api/payments',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(req),
+                        success: function() {
+                            $('.close-modal').click();
+                            showToast(isExpense ? 'Uscita registrata con successo' : 'Incasso registrato con successo');
+                            loadPayments();
+                        },
+                        error: function(xhr) {
+                            const msg = xhr.responseJSON && xhr.responseJSON.detail
+                                ? xhr.responseJSON.detail
+                                : 'Errore durante il salvataggio.';
+                            showToast(msg, 'error');
+                        },
+                        complete: function() {
+                            $('#submit-payment-btn')
+                                .prop('disabled', false)
+                                .text(isExpense ? 'Salva Uscita' : 'Salva Incasso');
+                        }
+                    });
+                });
+
+                $(document).on('click', '.disable-btn', function() {
+                    const id = $(this).data('id');
+                    showConfirm({
+                        title: 'Eliminare questa transazione?',
+                        text: 'Verrà rimossa dai conteggi.',
+                        confirmButtonText: 'Sì, elimina',
+                        cancelButtonText: 'Annulla'
+                    }).then(confirmed => {
+                        if (!confirmed) return;
+                        $.ajax({
+                            url: '/api/payments/' + id,
+                            type: 'DELETE',
+                            success: function() {
+                                showToast('Transazione eliminata');
+                                loadPayments();
+                            },
+                            error: function() {
+                                showToast('Errore durante l\'eliminazione della transazione', 'error');
+                            }
+                        });
+                    });
+                });
+            });
+        </script>
+    </div>
+</body>
+</html>
+

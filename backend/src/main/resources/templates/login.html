@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(title='Login', hideNav=true, content=~{::div.login-content})}">
+<body>
+    <div class="login-content w-full max-w-4xl p-2 sm:p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl border border-white/[0.08] bg-surface shadow-card-elevated">
+            <!-- Brand / Visual Panel -->
+            <div class="relative lg:col-span-5 flex flex-col justify-between p-6 sm:p-8 bg-background-secondary border-b lg:border-b-0 lg:border-r border-surface-border overflow-hidden">
+                <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(circle at 20% 15%, rgb(var(--accent-rgb) / 0.18), transparent 60%), radial-gradient(circle at 85% 90%, rgb(var(--accent-rgb) / 0.1), transparent 55%);"></div>
+
+                <div class="relative z-10 flex items-center gap-3">
+                    <div class="size-10 rounded-xl bg-accent/15 border border-accent/30 flex items-center justify-center shadow-glow">
+                        <img th:src="@{/images/logo.png}" alt="Logo" class="w-6 h-6 object-contain border-0 outline-none">
+                    </div>
+                    <div>
+                        <span class="text-lg font-bold tracking-tight text-foreground block leading-none">GymFlow</span>
+                        <span class="text-[11px] font-medium text-foreground-subtle uppercase tracking-wider">Manager Suite</span>
+                    </div>
+                </div>
+
+                <div class="relative z-10 hidden lg:block space-y-5 my-8">
+                    <h2 class="text-xl font-bold tracking-tight text-foreground leading-snug">
+                        Controllo operativo completo per la tua palestra.
+                    </h2>
+                    <div class="space-y-3 text-xs text-foreground-muted">
+                        <div class="flex items-center gap-2.5">
+                            <span class="size-6 rounded-md bg-accent/10 border border-accent/20 text-accent flex items-center justify-center shrink-0">
+                                <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span>Accessi NFC & tornelli in tempo reale</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="size-6 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span>Abbonamenti, pacchetti ingressi e ricevute</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="size-6 rounded-md bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span>Dashboard e reportistica finanziaria</span>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="relative z-10 hidden lg:block text-[11px] text-foreground-subtle">
+                    Accesso riservato al personale autorizzato.
+                </p>
+            </div>
+
+            <!-- Form Panel -->
+            <div class="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
+                <div class="mb-6">
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Bentornato</h1>
+                    <p class="text-xs sm:text-sm text-foreground-muted mt-1">Inserisci le tue credenziali per accedere al pannello</p>
+                </div>
+
+                <form id="login-form" th:action="@{/login}" method="post" class="space-y-4">
+                    <div th:if="${param.error}" class="text-danger text-xs sm:text-sm font-medium bg-danger-bg border border-danger/25 px-3 py-2.5 rounded-lg">
+                        Credenziali non valide. Riprova.
+                    </div>
+                    <div th:if="${param.logout}" class="text-success text-xs sm:text-sm font-medium bg-success-bg border border-success/25 px-3 py-2.5 rounded-lg">
+                        Disconnessione effettuata con successo.
+                    </div>
+                    <div id="error-message" class="hidden text-danger text-xs sm:text-sm font-medium bg-danger-bg border border-danger/25 px-3 py-2.5 rounded-lg"></div>
+                    
+                    <div>
+                        <label for="email" class="block text-xs font-medium text-foreground-muted mb-1.5">
+                            Email
+                        </label>
+                        <input type="email" id="email" name="email" placeholder="admin@gymflow.com" required class="input" />
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-xs font-medium text-foreground-muted mb-1.5">
+                            Password
+                        </label>
+                        <div class="relative">
+                            <input type="password" id="password" name="password" placeholder="••••••••" required class="input pr-10" />
+                            <button type="button" id="toggle-password" aria-label="Mostra password" aria-pressed="false"
+                                    class="absolute inset-y-0 right-0 flex items-center px-3 text-foreground-muted hover:text-foreground transition-colors">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submit-btn" class="btn-primary w-full mt-2 flex items-center justify-center gap-2">
+                        <span id="spinner" class="w-4 h-4 border-2 border-accent-foreground/30 border-t-accent-foreground rounded-full animate-spin hidden"></span>
+                        <span id="btn-text">Accedi</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Login Script -->
+        <script>
+            $(document).ready(function() {
+                $('#toggle-password').on('click', function() {
+                    const passwordInput = $('#password');
+                    const isVisible = passwordInput.attr('type') === 'text';
+                    passwordInput.attr('type', isVisible ? 'password' : 'text');
+                    $(this)
+                        .attr('aria-label', isVisible ? 'Mostra password' : 'Nascondi password')
+                        .attr('aria-pressed', String(!isVisible))
+                        .html('<i data-lucide="' + (isVisible ? 'eye' : 'eye-off') + '" class="w-4 h-4"></i>');
+                    if (window.lucide) lucide.createIcons();
+                });
+
+                $('#login-form').on('submit', function(e) {
+                    e.preventDefault();
+                    const form = this;
+                    const email = $('#email').val();
+                    const password = $('#password').val();
+                    const btn = $('#submit-btn');
+                    const spinner = $('#spinner');
+                    const btnText = $('#btn-text');
+                    const errorMsg = $('#error-message');
+
+                    // Loading state
+                    btn.prop('disabled', true);
+                    spinner.removeClass('hidden');
+                    btnText.text('Accesso...');
+                    errorMsg.addClass('hidden');
+
+                    $.ajax({
+                        url: '/api/auth/login',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ email: email, password: password }),
+                        success: async function(response) {
+                            if (response.accessToken) {
+                                // HttpOnly cookies gf_access / gf_refresh are set by the server
+                                localStorage.setItem('user_full_name', response.fullName || '');
+                                localStorage.setItem('user_role', response.role || '');
+                                localStorage.setItem('user_permissions', JSON.stringify(response.permissions || []));
+                                if (response.gymId) {
+                                    localStorage.setItem('current_gym_id', response.gymId);
+                                }
+
+                                // Establish Spring Security session for Thymeleaf UI routes
+                                try {
+                                    const formData = new URLSearchParams(new FormData(form));
+                                    const sessionResp = await fetch('/login', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                                        body: formData.toString(),
+                                        credentials: 'same-origin'
+                                    });
+                                    if (!sessionResp.ok || (sessionResp.url && sessionResp.url.includes('/login?error'))) {
+                                        showError("Errore nella creazione della sessione");
+                                        return;
+                                    }
+                                    if (response.mustChangePassword) {
+                                        window.location.href = '/change-password';
+                                        return;
+                                    }
+                                    const perms = response.permissions || [];
+                                    const canViewDashboard = response.role === 'ADMIN' || perms.includes('ROLE_ADMIN') || perms.includes('DASHBOARD_READ');
+                                    if (!canViewDashboard) {
+                                        window.location.href = '/clients';
+                                    } else if (sessionResp.redirected && sessionResp.url && !sessionResp.url.includes('/login')) {
+                                        window.location.href = sessionResp.url;
+                                    } else {
+                                        window.location.href = '/';
+                                    }
+                                } catch (err) {
+                                    showError("Errore di rete durante l'avvio della sessione");
+                                }
+                            } else {
+                                showError("Autenticazione non riuscita");
+                            }
+                        },
+                        error: function() {
+                            showError("Credenziali non valide o errore di rete");
+                        },
+                        complete: function() {
+                            btn.prop('disabled', false);
+                            spinner.addClass('hidden');
+                            btnText.text('Accedi');
+                        }
+                    });
+
+                    function showError(msg) {
+                        errorMsg.text(msg).removeClass('hidden');
+                    }
+                });
+            });
+        </script>
+    </div>
+</body>
+</html>

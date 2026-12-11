@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{platform/layout :: head('Palestre & Licenze')}"></head>
+<body th:replace="~{platform/layout :: shell('tenants', ~{::section})}">
+<section class="space-y-5">
+    <div class="page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="page-title">Palestre &amp; Licenze</h1>
+            <p class="page-subtitle">Gestisci i tenant, cambia piani, verifica i codici licenza e controlla le scadenze.</p>
+        </div>
+        <button id="btn-new-tenant" class="btn-primary px-4 py-2 text-sm font-medium inline-flex items-center gap-2 self-start sm:self-auto">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Nuova Palestra</span>
+        </button>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="card-stat p-4">
+            <div class="text-xs text-foreground-muted">Totale Palestre</div>
+            <div id="kpi-total" class="stat-value mt-1 tabular-nums">-</div>
+        </div>
+        <div class="card-stat p-4">
+            <div class="text-xs text-foreground-muted">Attive</div>
+            <div id="kpi-active" class="stat-value text-success mt-1 tabular-nums">-</div>
+        </div>
+        <div class="card-stat p-4">
+            <div class="text-xs text-foreground-muted">Sospese / Scadute</div>
+            <div id="kpi-suspended" class="stat-value text-danger mt-1 tabular-nums">-</div>
+        </div>
+        <div class="card-stat p-4">
+            <div class="text-xs text-foreground-muted">Soci Attivi Totali</div>
+            <div id="kpi-members" class="stat-value text-accent mt-1 tabular-nums">-</div>
+        </div>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="card p-3 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-foreground-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="tenant-search" class="input w-full pl-9" placeholder="Cerca per nome palestra, slug o codice licenza (LIC-...)...">
+        </div>
+        <select id="filter-status" class="input sm:w-44">
+            <option value="">Tutti gli stati</option>
+            <option value="ACTIVE">Attive</option>
+            <option value="TRIAL">In Trial</option>
+            <option value="EXPIRED">Scadute</option>
+            <option value="SUSPENDED">Sospese</option>
+        </select>
+        <select id="filter-plan" class="input sm:w-44">
+            <option value="">Tutti i piani</option>
+        </select>
+    </div>
+
+    <!-- Table -->
+    <div class="table-shell overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="table-header border-b border-surface-border">
+                <tr>
+                    <th class="px-4 py-3 font-medium">Palestra / Slug</th>
+                    <th class="px-4 py-3 font-medium">Piano</th>
+                    <th class="px-4 py-3 font-medium">Codice Licenza &amp; Scadenza</th>
+                    <th class="px-4 py-3 font-medium">Utilizzo Soci / Staff</th>
+                    <th class="px-4 py-3 font-medium text-right">Azioni</th>
+                </tr>
+            </thead>
+            <tbody id="tenants-tbody" class="divide-y divide-surface-border">
+                <tr><td colspan="5" class="px-4 py-8 text-center text-foreground-muted">Caricamento palestre...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Modal: Nuova Palestra -->
+    <div id="modal-new-tenant" class="modal-overlay hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel card w-full max-w-lg p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold">Provisioning Nuova Palestra</h2>
+                <button type="button" class="btn-ghost p-1.5 close-modal" data-target="#modal-new-tenant"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="new-tenant-form" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-foreground-muted mb-1">Nome Palestra *</label>
+                        <input id="nt-name" class="input w-full" placeholder="ASD Iron Gym" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-foreground-muted mb-1">Slug URL *</label>
+                        <input id="nt-slug" class="input w-full font-mono" placeholder="iron-gym" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-foreground-muted mb-1">Piano SaaS *</label>
+                        <select id="nt-plan" class="input w-full" required></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-foreground-muted mb-1">Durata Licenza (mesi)</label>
+                        <input id="nt-months" type="number" min="1" value="1" class="input w-full">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs text-foreground-muted mb-1">Email Admin Iniziale *</label>
+                        <input id="nt-admin-email" type="email" class="input w-full" placeholder="admin@irongym.it" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-foreground-muted mb-1">Password Admin *</label>
+                        <input id="nt-admin-pass" type="password" class="input w-full" placeholder="Min. 8 caratteri" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-foreground-muted mb-1">Nome &amp; Cognome</label>
+                        <input id="nt-admin-first" class="input w-full" placeholder="Mario" value="Admin">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-surface-border">
+                    <button type="button" class="btn-ghost px-4 py-2 text-xs close-modal" data-target="#modal-new-tenant">Annulla</button>
+                    <button type="submit" class="btn-primary px-4 py-2 text-xs font-semibold">Crea e Genera Licenza</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Cambia Piano -->
+    <div id="modal-change-plan" class="modal-overlay hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel card w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold">Cambia Piano Palestra</h2>
+                <button type="button" class="btn-ghost p-1.5 close-modal" data-target="#modal-change-plan"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <p class="text-xs text-foreground-muted">Palestra: <strong id="cp-gym-name" class="text-foreground"></strong></p>
+            <form id="change-plan-form" class="space-y-4">
+                <input type="hidden" id="cp-gym-id">
+                <div>
+                    <label class="block text-xs text-foreground-muted mb-1">Seleziona Nuovo Piano</label>
+                    <select id="cp-plan" class="input w-full" required></select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" class="btn-ghost px-4 py-2 text-xs close-modal" data-target="#modal-change-plan">Annulla</button>
+                    <button type="submit" class="btn-primary px-4 py-2 text-xs font-semibold">Applica Piano</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Estendi Licenza -->
+    <div id="modal-extend-license" class="modal-overlay hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel card w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold">Estendi Licenza</h2>
+                <button type="button" class="btn-ghost p-1.5 close-modal" data-target="#modal-extend-license"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <p class="text-xs text-foreground-muted">Palestra: <strong id="ext-gym-name" class="text-foreground"></strong></p>
+            <form id="extend-license-form" class="space-y-4">
+                <input type="hidden" id="ext-gym-id">
+                <div class="flex gap-2">
+                    <button type="button" class="btn-secondary px-3 py-1.5 text-xs ext-preset" data-months="1">+1 mese</button>
+                    <button type="button" class="btn-secondary px-3 py-1.5 text-xs ext-preset" data-months="3">+3 mesi</button>
+                    <button type="button" class="btn-secondary px-3 py-1.5 text-xs ext-preset" data-months="6">+6 mesi</button>
+                    <button type="button" class="btn-secondary px-3 py-1.5 text-xs ext-preset" data-months="12">+12 mesi</button>
+                </div>
+                <div>
+                    <label class="block text-xs text-foreground-muted mb-1">Mesi da aggiungere</label>
+                    <input id="ext-months" type="number" min="1" value="1" class="input w-full" required>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" class="btn-ghost px-4 py-2 text-xs close-modal" data-target="#modal-extend-license">Annulla</button>
+                    <button type="submit" class="btn-primary px-4 py-2 text-xs font-semibold">Estendi Scadenza</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Purge GDPR -->
+    <div id="modal-purge-tenant" class="modal-overlay hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel card w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-danger">Eliminazione Definitiva Tenant (GDPR)</h2>
+                <button type="button" class="btn-ghost p-1.5 close-modal" data-target="#modal-purge-tenant"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="bg-danger-bg border border-danger/30 text-danger rounded-lg p-3 text-xs">
+                Azione irreversibile: elimina palestra, soci, abbonamenti, pagamenti e log. Esporta prima lo ZIP GDPR!
+            </div>
+            <form id="purge-tenant-form" class="space-y-3">
+                <input type="hidden" id="purge-gym-id">
+                <input type="hidden" id="purge-expected-slug">
+                <div>
+                    <label class="block text-xs text-foreground-muted mb-1">
+                        Digita lo slug <code id="purge-slug-label" class="font-mono text-foreground"></code> per confermare:
+                    </label>
+                    <input id="purge-confirm-slug" class="input w-full font-mono" required>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" class="btn-ghost px-4 py-2 text-xs close-modal" data-target="#modal-purge-tenant">Annulla</button>
+                    <button id="purge-submit-btn" type="submit" disabled class="btn-primary bg-danger hover:bg-danger/90 px-4 py-2 text-xs font-semibold disabled:opacity-40">Elimina Definitivamente</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Cambia Password Admin -->
+    <div id="modal-reset-pw" class="modal-overlay hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel card w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold">Cambia Password Admin</h2>
+                <button type="button" class="btn-ghost p-1.5 close-modal" data-target="#modal-reset-pw"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <p class="text-xs text-foreground-muted">Palestra: <strong id="rp-gym-name" class="text-foreground"></strong></p>
+            <form id="reset-pw-form" class="space-y-3">
+                <input type="hidden" id="rp-gym-id">
+                <div>
+                    <label class="block text-xs text-foreground-muted mb-1">Nuova Password Admin * (min. 8 caratteri)</label>
+                    <input id="rp-password" type="password" minlength="8" maxlength="128" class="input w-full" required placeholder="Nuova password temporanea">
+                </div>
+                <label class="flex items-center gap-2 text-xs text-foreground-muted pt-1">
+                    <input id="rp-require-change" type="checkbox" checked class="rounded border-surface-border">
+                    <span>Obbliga cambio password al prossimo accesso</span>
+                </label>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" class="btn-ghost px-4 py-2 text-xs close-modal" data-target="#modal-reset-pw">Annulla</button>
+                    <button type="submit" class="btn-primary px-4 py-2 text-xs font-semibold">Aggiorna Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let allTenants = [];
+        let allPlans = [];
+
+        function licenseBadge(status) {
+            const s = (status || 'NONE').toUpperCase();
+            if (s === 'ACTIVE') return '<span class="badge badge-success">ACTIVE</span>';
+            if (s === 'TRIAL') return '<span class="badge badge-info">TRIAL</span>';
+            if (s === 'EXPIRED') return '<span class="badge badge-warning">EXPIRED</span>';
+            if (s === 'SUSPENDED') return '<span class="badge badge-danger">SUSPENDED</span>';
+            return '<span class="badge badge-muted">NONE</span>';
+        }
+
+        function formatDate(iso) {
+            if (!iso) return 'N/D';
+            const d = new Date(iso);
+            return isNaN(d.getTime()) ? 'N/D' : d.toLocaleDateString('it-IT');
+        }
+
+        async function loadPlansIntoSelects() {
+            const res = await window.pfFetch('/api/platform/plans');
+            if (!res) return;
+            allPlans = await res.json();
+            const activePlans = allPlans.filter(p => p.active !== false);
+            const opts = activePlans.map(p => `<option value="${window.pfEsc(p.code)}">${window.pfEsc(p.name)} (${window.pfEsc(p.code)}) - €${p.monthlyPrice || 0}/m</option>`).join('');
+            $('#nt-plan, #cp-plan').html(opts);
+            const filterOpts = '<option value="">Tutti i piani</option>' + allPlans.map(p => `<option value="${window.pfEsc(p.code)}">${window.pfEsc(p.code)}</option>`).join('');
+            $('#filter-plan').html(filterOpts);
+        }
+
+        function renderTenants() {
+            const q = ($('#tenant-search').val() || '').trim().toLowerCase();
+            const statusFilter = $('#filter-status').val();
+            const planFilter = $('#filter-plan').val();
+
+            const filtered = allTenants.filter(t => {
+                const matchQ = !q || (t.name || '').toLowerCase().includes(q)
+                    || (t.slug || '').toLowerCase().includes(q)
+                    || (t.licenseCode || '').toLowerCase().includes(q);
+                const matchS = !statusFilter || (t.licenseStatus || '').toUpperCase() === statusFilter;
+                const matchP = !planFilter || (t.planCode || '').toUpperCase() === planFilter;
+                return matchQ && matchS && matchP;
+            });
+
+            if (!filtered.length) {
+                $('#tenants-tbody').html('<tr><td colspan="5" class="px-4 py-10 text-center text-foreground-muted">Nessuna palestra trovata.</td></tr>');
+                return;
+            }
+
+            const rows = filtered.map(t => {
+                const licCode = t.licenseCode || 'N/D';
+                const expDate = formatDate(t.expiresAt || t.trialEndsAt);
+                const members = t.activeMembers ?? 0;
+                const maxM = t.maxActiveMembers;
+                const pct = maxM ? Math.min(100, Math.round((members / maxM) * 100)) : 0;
+                const barColor = pct >= 100 ? 'bg-danger' : (pct >= 85 ? 'bg-warning' : 'bg-accent');
+                const isSuspended = (t.licenseStatus || '').toUpperCase() === 'SUSPENDED';
+
+                return `<tr class="hover:bg-surface-hover/40 transition-colors">
+                    <td class="px-4 py-3">
+                        <div class="font-semibold text-foreground">${window.pfEsc(t.name)}</div>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="font-mono text-xs text-foreground-subtle">${window.pfEsc(t.slug)}</span>
+                            <a href="/prenota/${window.pfEsc(t.slug)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] text-accent hover:underline">
+                                /prenota <i data-lucide="external-link" class="w-3 h-3"></i>
+                            </a>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="badge bg-accent/15 text-accent font-mono">${window.pfEsc(t.planCode)}</span>
+                        <div class="text-[11px] text-foreground-muted mt-1">${window.pfEsc(t.planName)}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-2">
+                            <button type="button" class="copy-lic font-mono text-xs bg-background px-2 py-0.5 rounded border border-surface-border hover:border-accent/50 inline-flex items-center gap-1.5" data-code="${window.pfEsc(licCode)}" title="Copia codice licenza">
+                                <span>${window.pfEsc(licCode)}</span>
+                                <i data-lucide="copy" class="w-3 h-3 text-foreground-muted"></i>
+                            </button>
+                            ${licenseBadge(t.licenseStatus)}
+                        </div>
+                        <div class="text-[11px] text-foreground-muted mt-1 tabular-nums">Scadenza: ${expDate}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="text-xs tabular-nums font-medium">${members} / ${maxM ?? '∞'} soci</div>
+                        ${maxM ? `<div class="h-1.5 w-28 rounded-full bg-surface-border overflow-hidden mt-1"><div class="h-full ${barColor}" style="width:${pct}%"></div></div>` : ''}
+                        <div class="text-[11px] text-foreground-muted mt-0.5">${t.staffCount ?? 0} staff</div>
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                        <div class="inline-flex items-center gap-1">
+                            <button type="button" class="btn-ghost p-1.5 text-xs btn-change-plan" data-id="${t.id}" data-name="${window.pfEsc(t.name)}" data-plan="${window.pfEsc(t.planCode)}" title="Cambia Piano">
+                                <i data-lucide="repeat" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" class="btn-ghost p-1.5 text-xs btn-extend" data-id="${t.id}" data-name="${window.pfEsc(t.name)}" title="Estendi Licenza">
+                                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" class="btn-ghost p-1.5 text-xs btn-reset-pw" data-id="${t.id}" data-name="${window.pfEsc(t.name)}" title="Cambia Password Admin">
+                                <i data-lucide="key-round" class="w-4 h-4"></i>
+                            </button>
+                            ${isSuspended
+                                ? `<button type="button" class="btn-ghost p-1.5 text-xs text-success btn-activate" data-id="${t.id}" title="Riattiva"><i data-lucide="play-circle" class="w-4 h-4"></i></button>`
+                                : `<button type="button" class="btn-ghost p-1.5 text-xs text-warning btn-suspend" data-id="${t.id}" title="Sospendi"><i data-lucide="pause-circle" class="w-4 h-4"></i></button>`
+                            }
+                            <button type="button" class="btn-ghost p-1.5 text-xs btn-export-gdpr" data-id="${t.id}" title="Export GDPR ZIP">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" class="btn-ghost p-1.5 text-xs text-danger hover:bg-danger-bg btn-purge" data-id="${t.id}" data-slug="${window.pfEsc(t.slug)}" title="Elimina Tenant">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            $('#tenants-tbody').html(rows);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function loadTenants() {
+            const res = await window.pfFetch('/api/platform/tenants');
+            if (!res) return;
+            allTenants = await res.json();
+
+            const activeCount = allTenants.filter(t => t.licenseStatus === 'ACTIVE' || t.licenseStatus === 'TRIAL').length;
+            const suspCount = allTenants.filter(t => t.licenseStatus === 'SUSPENDED' || t.licenseStatus === 'EXPIRED').length;
+            const totalMembers = allTenants.reduce((acc, t) => acc + (t.activeMembers || 0), 0);
+
+            $('#kpi-total').text(allTenants.length);
+            $('#kpi-active').text(activeCount);
+            $('#kpi-suspended').text(suspCount);
+            $('#kpi-members').text(totalMembers);
+            renderTenants();
+        }
+
+        $(function() {
+            loadPlansIntoSelects();
+            loadTenants();
+
+            $('#tenant-search, #filter-status, #filter-plan').on('input change', renderTenants);
+
+            $('.close-modal').on('click', function() { $($(this).data('target')).addClass('hidden'); });
+            $('#btn-new-tenant').on('click', () => $('#modal-new-tenant').removeClass('hidden'));
+
+            $('#nt-name').on('input', function() {
+                if (!$('#nt-slug').data('edited')) {
+                    $('#nt-slug').val($(this).val().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+                }
+            });
+            $('#nt-slug').on('input', function() { $(this).data('edited', true); });
+
+            $('#new-tenant-form').on('submit', async function(e) {
+                e.preventDefault();
+                const res = await window.pfFetch('/api/platform/tenants', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: $('#nt-name').val(),
+                        slug: $('#nt-slug').val(),
+                        planCode: $('#nt-plan').val(),
+                        months: Number($('#nt-months').val() || 1),
+                        adminEmail: $('#nt-admin-email').val(),
+                        adminPassword: $('#nt-admin-pass').val(),
+                        adminFirstName: $('#nt-admin-first').val() || 'Admin',
+                        adminLastName: 'Palestra'
+                    })
+                });
+                if (res) {
+                    $('#modal-new-tenant').addClass('hidden');
+                    $('#new-tenant-form')[0].reset();
+                    if (window.showToast) window.showToast('Palestra creata con successo', 'success');
+                    loadTenants();
+                }
+            });
+
+            $(document).on('click', '.copy-lic', async function() {
+                const code = $(this).data('code');
+                if (code && code !== 'N/D' && navigator.clipboard) {
+                    await navigator.clipboard.writeText(code);
+                    if (window.showToast) window.showToast('Codice licenza copiato: ' + code, 'success');
+                }
+            });
+
+            $(document).on('click', '.btn-change-plan', function() {
+                $('#cp-gym-id').val($(this).data('id'));
+                $('#cp-gym-name').text($(this).data('name'));
+                $('#cp-plan').val($(this).data('plan'));
+                $('#modal-change-plan').removeClass('hidden');
+            });
+
+            $('#change-plan-form').on('submit', async function(e) {
+                e.preventDefault();
+                const id = $('#cp-gym-id').val();
+                const res = await window.pfFetch(`/api/platform/tenants/${id}/plan`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ planCode: $('#cp-plan').val() })
+                });
+                if (res) {
+                    $('#modal-change-plan').addClass('hidden');
+                    if (window.showToast) window.showToast('Piano aggiornato', 'success');
+                    loadTenants();
+                }
+            });
+
+            $(document).on('click', '.btn-extend', function() {
+                $('#ext-gym-id').val($(this).data('id'));
+                $('#ext-gym-name').text($(this).data('name'));
+                $('#ext-months').val(1);
+                $('#modal-extend-license').removeClass('hidden');
+            });
+
+            $('.ext-preset').on('click', function() { $('#ext-months').val($(this).data('months')); });
+
+            $('#extend-license-form').on('submit', async function(e) {
+                e.preventDefault();
+                const id = $('#ext-gym-id').val();
+                const res = await window.pfFetch(`/api/platform/tenants/${id}/extend`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ months: Number($('#ext-months').val()) })
+                });
+                if (res) {
+                    $('#modal-extend-license').addClass('hidden');
+                    if (window.showToast) window.showToast('Licenza estesa', 'success');
+                    loadTenants();
+                }
+            });
+
+            $(document).on('click', '.btn-reset-pw', function() {
+                $('#rp-gym-id').val($(this).data('id'));
+                $('#rp-gym-name').text($(this).data('name'));
+                $('#rp-password').val('');
+                $('#rp-require-change').prop('checked', true);
+                $('#modal-reset-pw').removeClass('hidden');
+            });
+
+            $('#reset-pw-form').on('submit', async function(e) {
+                e.preventDefault();
+                const id = $('#rp-gym-id').val();
+                const res = await window.pfFetch(`/api/platform/tenants/${id}/reset-password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        newPassword: $('#rp-password').val(),
+                        requireChange: $('#rp-require-change').is(':checked')
+                    })
+                });
+                if (res) {
+                    const data = await res.json().catch(() => ({}));
+                    $('#modal-reset-pw').addClass('hidden');
+                    if (window.showToast) window.showToast(`Password aggiornata per ${data.adminEmail || 'admin'}`, 'success');
+                }
+            });
+
+            $(document).on('click', '.btn-suspend', async function() {
+                const id = $(this).data('id');
+                const ok = window.showConfirm
+                    ? await window.showConfirm({ title: 'Sospendere palestra?', text: 'Staff e soci non potranno più accedere.', confirmButtonText: 'Sospendi', isDanger: true })
+                    : confirm('Sospendere palestra?');
+                if (!ok) return;
+                const res = await window.pfFetch(`/api/platform/tenants/${id}/suspend`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+                if (res) {
+                    if (window.showToast) window.showToast('Palestra sospesa', 'success');
+                    loadTenants();
+                }
+            });
+
+            $(document).on('click', '.btn-activate', async function() {
+                const id = $(this).data('id');
+                const res = await window.pfFetch(`/api/platform/tenants/${id}/activate`, { method: 'POST' });
+                if (res) {
+                    if (window.showToast) window.showToast('Palestra riattivata', 'success');
+                    loadTenants();
+                }
+            });
+
+            $(document).on('click', '.btn-export-gdpr', function() {
+                window.location.href = `/api/platform/tenants/${$(this).data('id')}/export`;
+            });
+
+            $(document).on('click', '.btn-purge', function() {
+                const slug = $(this).data('slug');
+                $('#purge-gym-id').val($(this).data('id'));
+                $('#purge-expected-slug').val(slug);
+                $('#purge-slug-label').text(slug);
+                $('#purge-confirm-slug').val('');
+                $('#purge-submit-btn').prop('disabled', true);
+                $('#modal-purge-tenant').removeClass('hidden');
+            });
+
+            $('#purge-confirm-slug').on('input', function() {
+                $('#purge-submit-btn').prop('disabled', $(this).val().trim() !== $('#purge-expected-slug').val());
+            });
+
+            $('#purge-tenant-form').on('submit', async function(e) {
+                e.preventDefault();
+                const id = $('#purge-gym-id').val();
+                const slug = encodeURIComponent($('#purge-confirm-slug').val().trim());
+                const res = await window.pfFetch(`/api/platform/tenants/${id}/purge?confirmSlug=${slug}`, { method: 'DELETE' });
+                if (res) {
+                    $('#modal-purge-tenant').addClass('hidden');
+                    if (window.showToast) window.showToast('Tenant eliminato definitivamente', 'success');
+                    loadTenants();
+                }
+            });
+        });
+    </script>
+</section>
+</body>
+</html>

@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Prenotazione Ingressi | GymFlow</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#09090b">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS (CDN) aligned with GymFlow theme -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    },
+                    colors: {
+                        background: {
+                            DEFAULT: '#09090b',
+                            secondary: '#0e0e11',
+                            tertiary: '#141418'
+                        },
+                        surface: {
+                            DEFAULT: '#141418',
+                            subtle: '#18181d',
+                            hover: '#1f1f26',
+                            active: '#2a2a34',
+                            border: 'rgba(255, 255, 255, 0.08)'
+                        },
+                        accent: {
+                            DEFAULT: 'rgb(var(--accent-rgb) / <alpha-value>)',
+                            hover: 'rgb(var(--accent-hover-rgb) / <alpha-value>)',
+                            muted: 'var(--accent-muted)',
+                            foreground: 'var(--accent-foreground)'
+                        },
+                        foreground: {
+                            DEFAULT: '#f4f4f5',
+                            muted: '#a1a1aa',
+                            subtle: '#71717a'
+                        },
+                        success: {
+                            DEFAULT: '#22c55e',
+                            bg: 'rgba(34, 197, 94, 0.12)'
+                        },
+                        warning: {
+                            DEFAULT: '#f59e0b',
+                            bg: 'rgba(245, 158, 11, 0.12)'
+                        },
+                        danger: {
+                            DEFAULT: '#ef4444',
+                            bg: 'rgba(239, 68, 68, 0.12)'
+                        },
+                        info: {
+                            DEFAULT: '#3b82f6',
+                            bg: 'rgba(59, 130, 246, 0.12)'
+                        }
+                    },
+                    boxShadow: {
+                        subtle: '0 1px 2px rgba(0,0,0,0.3)',
+                        card: '0 1px 3px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)',
+                        'card-hover': '0 8px 24px -4px rgba(0,0,0,0.45), 0 2px 6px -1px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.08)',
+                        glow: '0 0 0 1px rgba(var(--accent-rgb), 0.35), 0 0 16px rgba(var(--accent-rgb), 0.22)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <style>
+        :root {
+            --accent-rgb: 99 102 241;
+            --accent-hover-rgb: 79 70 229;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --accent-muted: rgba(99, 102, 241, 0.12);
+            --accent-foreground: #ffffff;
+            --accent-subtitle: rgba(255, 255, 255, 0.85);
+        }
+
+        html {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a35;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3a3a48;
+        }
+
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .glass-header {
+            background: rgba(9, 9, 11, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .slot-card {
+            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .slot-card:active {
+            transform: scale(0.98);
+        }
+        .slot-card.selected {
+            border-color: var(--accent) !important;
+            background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.16) 0%, rgba(20, 20, 24, 0.96) 100%) !important;
+            box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35), 0 0 16px rgba(var(--accent-rgb), 0.22);
+        }
+
+        .day-chip.active {
+            background: var(--accent);
+            color: var(--accent-foreground);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35), 0 0 16px rgba(var(--accent-rgb), 0.25);
+        }
+
+        .day-chip.active .day-subtitle {
+            color: var(--accent-subtitle);
+            font-weight: 600;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.94); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body th:attr="data-gym-slug=${gymSlug}" class="min-h-screen flex flex-col justify-between bg-background text-foreground selection:bg-accent/50 selection:text-white antialiased">
+
+    <!-- Top Sticky Navigation Bar -->
+    <header class="sticky top-0 z-40 border-b border-surface-border glass-header px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="max-w-2xl lg:max-w-3xl mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-surface border border-surface-border p-1 shadow-subtle">
+                    <img th:src="@{/images/logo.png}" alt="Logo" class="w-full h-full object-contain rounded-sm">
+                </div>
+                <div class="min-w-0">
+                    <h1 id="gym-name-header" class="text-base sm:text-lg font-bold text-foreground tracking-tight flex items-center gap-2 leading-tight">
+                        <span class="truncate max-w-[170px] sm:max-w-none">GymFlow</span>
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success-bg text-success text-[11px] font-semibold shrink-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+                            Live
+                        </span>
+                    </h1>
+                    <p class="text-xs sm:text-sm font-medium text-foreground-muted flex items-center gap-1.5 mt-0.5 truncate">
+                        <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-accent shrink-0"></i>
+                        <span class="truncate">Prenotazione Allenamento Libero</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Direct Refresh Button & Live Status -->
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-surface-border text-xs text-foreground-muted">
+                    <i data-lucide="activity" class="w-3.5 h-3.5 text-accent"></i>
+                    <span>Tempo reale</span>
+                </div>
+                <button id="refresh-slots-btn" type="button" class="w-10 h-10 rounded-lg bg-surface border border-surface-border text-foreground-muted hover:text-foreground hover:bg-surface-hover hover:border-white/[0.14] active:rotate-180 transition-all duration-300 flex items-center justify-center shrink-0 shadow-subtle" title="Aggiorna disponibilità">
+                    <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container (Centered Guided 3-Step Flow) -->
+    <main class="flex-1 max-w-2xl lg:max-w-3xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 lg:py-8 space-y-4 sm:space-y-5" style="background-image: radial-gradient(ellipse 85% 40% at 50% -5%, rgba(var(--accent-rgb), 0.08), transparent 70%);">
+
+        <!-- Welcome & Info Banner -->
+        <div class="rounded-xl bg-surface border border-white/[0.09] p-4 sm:p-6 shadow-card relative overflow-hidden" style="box-shadow: 0 1px 3px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06);">
+            <div class="absolute -right-6 -bottom-6 w-36 h-36 bg-accent/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="flex items-start justify-between gap-4 relative z-10">
+                <div class="space-y-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent-muted text-accent text-xs font-semibold">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                        Accesso Rapido
+                    </span>
+
+                    <h2 id="welcome-greeting" class="text-xl sm:text-2xl font-bold text-foreground tracking-tight">Ciao! Indica il tuo orario di arrivo</h2>
+
+                    <p class="text-sm sm:text-base text-foreground-muted leading-relaxed">
+                        Bastano 30 secondi: scegli il giorno, indica l'orario di arrivo e scrivi il tuo nome. Nessuna password o registrazione.
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-foreground-muted">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-surface-border">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-accent"></i>
+                            Allenati senza limiti di tempo
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-surface-border">
+                            <i data-lucide="badge-check" class="w-3.5 h-3.5 text-success"></i>
+                            Conferma subito
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-surface-border">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-info"></i>
+                            Posto riservato
+                        </span>
+                    </div>
+                </div>
+
+                <div class="hidden sm:flex w-11 h-11 rounded-xl bg-accent-muted border border-accent/20 items-center justify-center text-accent shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Guided 3-Step Progress Bar -->
+        <nav aria-label="Avanzamento prenotazione" class="rounded-xl bg-surface border border-surface-border p-2 sm:p-3 shadow-card">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <button type="button" data-step-target="#step-1-section" id="stepper-1"
+                        class="stepper-pill flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-3 py-3 rounded-lg border border-accent/40 bg-accent-muted text-foreground transition-all cursor-pointer min-w-0">
+                    <span class="stepper-num w-5 h-5 rounded-full bg-accent text-accent-foreground flex items-center justify-center text-xs font-bold shrink-0">1</span>
+                    <span class="text-xs sm:text-sm font-semibold truncate">Giorno</span>
+                </button>
+
+                <button type="button" data-step-target="#step-2-section" id="stepper-2" disabled
+                        class="stepper-pill flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-3 py-3 rounded-lg border border-surface-border bg-background/60 text-foreground-subtle transition-all cursor-not-allowed opacity-60 min-w-0">
+                    <span class="stepper-num w-5 h-5 rounded-full bg-surface-active text-foreground-muted flex items-center justify-center text-xs font-bold shrink-0">2</span>
+                    <span class="text-xs sm:text-sm font-semibold truncate">Orario</span>
+                </button>
+
+                <button type="button" data-step-target="#step-3-section" id="stepper-3" disabled
+                        class="stepper-pill flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-3 py-3 rounded-lg border border-surface-border bg-background/60 text-foreground-subtle transition-all cursor-not-allowed opacity-60 min-w-0">
+                    <span class="stepper-num w-5 h-5 rounded-full bg-surface-active text-foreground-muted flex items-center justify-center text-xs font-bold shrink-0">3</span>
+                    <span class="text-xs sm:text-sm font-semibold truncate">Dati</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ========================================== -->
+        <!-- STEP 1: DATE SELECTION                     -->
+        <!-- ========================================== -->
+        <section id="step-1-section" class="rounded-xl bg-surface border border-surface-border p-4 sm:p-5 space-y-3.5 shadow-card transition-all duration-200">
+            <div class="flex items-center justify-between gap-2">
+                <label class="text-sm sm:text-base font-semibold text-foreground uppercase tracking-wider flex items-center gap-2.5">
+                    <span id="step-1-badge" class="w-6 h-6 rounded-full bg-accent text-accent-foreground flex items-center justify-center text-xs font-bold shadow-subtle shrink-0">1</span>
+                    <span>Seleziona il Giorno</span>
+                </label>
+                <!-- Custom Date Picker Trigger -->
+                <label for="custom-date-input" class="cursor-pointer text-xs sm:text-sm font-semibold text-accent hover:text-foreground flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-muted border border-accent/25 hover:bg-accent hover:border-accent transition-all shrink-0">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <span>Altra Data</span>
+                    <input type="date" id="custom-date-input" class="sr-only">
+                </label>
+            </div>
+
+            <p id="step-1-hint" class="text-sm text-foreground-muted flex items-center gap-2">
+                <span>1. Tocca qui sotto il giorno in cui vuoi venire in palestra.</span>
+            </p>
+
+            <!-- Horizontal Day Selector Carousel on Mobile, Grid on Desktop -->
+            <div id="day-chips-container" class="flex sm:grid sm:grid-cols-7 items-stretch gap-2.5 overflow-x-auto sm:overflow-visible pb-1.5 pt-0.5 hide-scrollbar -mx-1 px-1 sm:mx-0 sm:px-0">
+                <!-- Populated via JS -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- STEP 2: TIME SLOTS SELECTION               -->
+        <!-- ========================================== -->
+        <section id="step-2-section" class="hidden rounded-xl bg-surface border border-surface-border p-4 sm:p-5 space-y-4 shadow-card">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                <label class="text-sm sm:text-base font-semibold text-foreground uppercase tracking-wider flex items-center gap-2.5">
+                    <span id="step-2-badge" class="w-6 h-6 rounded-full bg-accent text-accent-foreground flex items-center justify-center text-xs font-bold shadow-subtle shrink-0">2</span>
+                    <span>Seleziona la Fascia Oraria</span>
+                </label>
+                <div id="active-date-display" class="text-sm font-mono font-semibold text-accent flex items-center gap-1.5 pl-8 sm:pl-0">
+                    <!-- e.g. Oggi, 15 Set -->
+                </div>
+            </div>
+
+            <p id="step-2-hint" class="text-sm text-foreground-muted">
+                Scegli l'orario di ingresso che preferisci.
+            </p>
+
+            <!-- Capacity / Legend Pills -->
+            <div class="flex flex-wrap items-center justify-between sm:justify-start gap-3 sm:gap-4 px-3.5 py-2.5 rounded-lg bg-background border border-surface-border text-xs">
+                <span class="text-foreground-subtle font-semibold text-[11px] uppercase tracking-wider mr-1 hidden sm:inline">Stato posti:</span>
+                <div class="flex items-center gap-1.5 text-success font-medium">
+                    <span class="w-2.5 h-2.5 rounded-full bg-success"></span>
+                    <span>Posti liberi</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-warning font-medium">
+                    <span class="w-2.5 h-2.5 rounded-full bg-warning"></span>
+                    <span>Si sta riempiendo</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-danger font-medium">
+                    <span class="w-2.5 h-2.5 rounded-full bg-danger"></span>
+                    <span>Quasi pieno</span>
+                </div>
+            </div>
+
+            <!-- Slots Grid -->
+            <div id="slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                <!-- Populated via JS -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- STEP 3: BOOKING DATA FORM                  -->
+        <!-- ========================================== -->
+        <section id="step-3-section" class="hidden space-y-3">
+            <form id="public-booking-form" novalidate class="rounded-xl bg-surface border border-surface-border p-4 sm:p-6 space-y-4 shadow-card relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-accent via-accent/60 to-accent"></div>
+
+                <div class="flex items-center justify-between">
+                    <label class="text-sm sm:text-base font-semibold text-foreground uppercase tracking-wider flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-full bg-accent text-accent-foreground flex items-center justify-center text-xs font-bold shadow-subtle shrink-0">3</span>
+                        <span>Inserisci i tuoi Dati</span>
+                    </label>
+                    <span class="text-xs text-foreground-muted font-medium hidden sm:inline">Ultimo passaggio</span>
+                </div>
+
+                <!-- Selected Slot Summary Banner -->
+                <div id="selected-summary-box" class="p-4 rounded-lg bg-accent-muted border border-accent/25 flex items-center justify-between gap-3 transition-all duration-200">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-11 h-11 rounded-lg bg-accent text-accent-foreground flex items-center justify-center font-bold shrink-0 shadow-subtle">
+                            <i data-lucide="clock" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div id="summary-slot-label" class="text-base font-bold text-foreground truncate">Stai prenotando: --:--</div>
+                            <div id="summary-date-label" class="text-xs sm:text-sm font-medium text-accent truncate">Giorno selezionato</div>
+                        </div>
+                    </div>
+                    <button type="button" id="change-slot-btn" class="text-xs font-semibold px-3 py-2 rounded-md bg-surface hover:bg-surface-hover border border-surface-border text-foreground-muted hover:text-foreground shrink-0 transition-colors cursor-pointer">
+                        Cambia
+                    </button>
+                </div>
+
+                <!-- Hidden Selected Fields -->
+                <input type="hidden" id="form-selected-date" name="reservationDate" required>
+                <input type="hidden" id="form-selected-slot" name="timeSlot" required>
+
+                <!-- Full Name -->
+                <div>
+                    <label class="block text-sm font-medium text-foreground-muted mb-1.5 flex items-center gap-1" for="form-fullname">
+                        <span>Nome e Cognome</span>
+                        <span class="text-accent">*</span>
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-foreground-subtle pointer-events-none">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </span>
+                        <input type="text" id="form-fullname" name="fullName" required placeholder="Scrivi nome e cognome (es. Mario Rossi)"
+                               class="w-full min-h-12 pl-10 pr-3.5 py-2.5 rounded-lg bg-background border border-surface-border text-foreground placeholder:text-foreground-subtle text-base focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/35 transition-all" />
+                    </div>
+                    <p id="error-fullname" class="hidden mt-1.5 text-xs font-medium text-danger flex items-center gap-1.5">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Inserisci il tuo nome e cognome per continuare.</span>
+                    </p>
+                </div>
+
+                <!-- Phone -->
+                <div>
+                    <label class="block text-sm font-medium text-foreground-muted mb-1.5 flex items-center justify-between gap-2" for="form-phone">
+                        <span class="flex items-center gap-1">
+                            <span>Numero di Telefono</span>
+                            <span class="text-accent">*</span>
+                        </span>
+                        <span class="text-xs text-foreground-subtle font-normal">Serve per la conferma</span>
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-foreground-subtle pointer-events-none">
+                            <i data-lucide="phone" class="w-4 h-4"></i>
+                        </span>
+                        <input type="tel" id="form-phone" name="phone" required placeholder="Es. 333 1234567"
+                               class="w-full min-h-12 pl-10 pr-3.5 py-2.5 rounded-lg bg-background border border-surface-border text-foreground placeholder:text-foreground-subtle text-base font-mono focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/35 transition-all" />
+                    </div>
+                    <p id="error-phone" class="hidden mt-1.5 text-xs font-medium text-danger flex items-center gap-1.5">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Inserisci un numero di telefono valido (es. 333 1234567).</span>
+                    </p>
+                </div>
+
+                <!-- Email (Optional) -->
+                <div>
+                    <label class="block text-sm font-medium text-foreground-muted mb-1.5 flex items-center justify-between">
+                        <span>Email</span>
+                        <span class="text-xs text-foreground-subtle font-normal">Facoltativa</span>
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-foreground-subtle pointer-events-none">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </span>
+                        <input type="email" id="form-email" name="email" placeholder="Es. mario.rossi@email.it"
+                               class="w-full min-h-12 pl-10 pr-3.5 py-2.5 rounded-lg bg-background border border-surface-border text-foreground placeholder:text-foreground-subtle text-base focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/35 transition-all" />
+                    </div>
+                </div>
+
+                <!-- Notes (Optional) -->
+                <div>
+                    <label class="block text-sm font-medium text-foreground-muted mb-1.5 flex items-center justify-between">
+                        <span>Note o Richieste</span>
+                        <span class="text-xs text-foreground-subtle font-normal">Facoltativo</span>
+                    </label>
+                    <div class="relative">
+                        <textarea id="form-notes" name="notes" rows="2" placeholder="Eventuali annotazioni per la reception..."
+                                  class="w-full p-3 rounded-lg bg-background border border-surface-border text-foreground placeholder:text-foreground-subtle text-base focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/35 transition-all resize-none"></textarea>
+                    </div>
+                </div>
+
+                <!-- Submit Action Button -->
+                <div class="pt-2">
+                    <button type="submit" id="submit-booking-btn" class="w-full min-h-14 py-3.5 px-5 rounded-xl bg-accent hover:bg-accent-hover text-accent-foreground font-bold text-base tracking-wide shadow-sm hover:shadow-glow active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        <span>Conferma Prenotazione</span>
+                    </button>
+                    <p class="text-xs text-center text-foreground-subtle mt-3 flex items-center justify-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-success"></i>
+                        Prenotazione istantanea salvata sul registro palestra
+                    </p>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-8 border-t border-surface-border py-6 px-4 lg:px-6 text-center text-xs text-foreground-subtle max-w-2xl lg:max-w-3xl mx-auto w-full space-y-2.5">
+        <p class="font-semibold text-foreground-muted text-sm" id="gym-name-footer">GymFlow</p>
+        <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs">
+            <button type="button" id="open-terms-modal-btn" class="text-foreground-muted hover:text-accent underline underline-offset-4 transition-colors cursor-pointer">
+                Termini di Servizio
+            </button>
+            <span aria-hidden="true" class="text-surface-border">&bull;</span>
+            <button type="button" id="open-gdpr-modal-btn" class="text-foreground-muted hover:text-accent underline underline-offset-4 transition-colors cursor-pointer">
+                Informativa Privacy &amp; GDPR
+            </button>
+        </div>
+        <p id="footer-privacy-contact" class="text-[11px] text-foreground-subtle hidden"></p>
+        <p class="text-xs text-foreground-subtle">Powered by <a href="https://github.com/WorkWolf2" class="text-foreground-muted hover:text-accent transition-colors">GymFlow System</a> &bull; Prenotazioni Aperte al Pubblico</p>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- SUCCESS CONFIRMATION MODAL / TICKET       -->
+    <!-- ========================================== -->
+    <div id="success-modal" class="fixed inset-0 z-50 bg-background/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-sm rounded-xl bg-surface border border-surface-border p-6 text-center space-y-4 shadow-2xl animate-pop-in relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-accent via-accent/60 to-accent"></div>
+
+            <!-- Success Icon -->
+            <div class="w-14 h-14 rounded-2xl bg-success-bg border border-success/25 text-success mx-auto flex items-center justify-center">
+                <i data-lucide="badge-check" class="w-8 h-8"></i>
+            </div>
+
+            <div>
+                <span class="text-xs font-semibold uppercase tracking-widest text-success">Prenotazione Confermata</span>
+                <h3 class="text-xl font-bold text-foreground mt-1">Ti aspettiamo in palestra!</h3>
+                <p class="text-sm text-foreground-muted mt-1">La tua presenza è stata registrata con successo.</p>
+            </div>
+
+            <!-- Digital Ticket Card -->
+            <div class="rounded-lg bg-background border border-surface-border p-4 text-left space-y-2.5 font-mono text-xs sm:text-sm">
+                <div class="flex justify-between items-center border-b border-surface-border pb-2 gap-2">
+                    <span class="text-foreground-subtle text-xs">CLIENTE</span>
+                    <span id="ticket-name" class="font-semibold text-foreground font-sans text-sm text-right">-</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-surface-border pb-2 gap-2">
+                    <span class="text-foreground-subtle text-xs">DATA</span>
+                    <span id="ticket-date" class="font-semibold text-accent text-sm text-right">-</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-surface-border pb-2 gap-2">
+                    <span class="text-foreground-subtle text-xs">ORARIO</span>
+                    <span id="ticket-slot" class="font-semibold text-foreground text-sm text-right">-</span>
+                </div>
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-foreground-subtle text-xs">TELEFONO</span>
+                    <span id="ticket-phone" class="font-semibold text-foreground-muted text-sm text-right">-</span>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="space-y-2.5 pt-1">
+                <a id="ticket-gcal-btn" target="_blank" rel="noopener noreferrer" class="w-full min-h-11 py-2.5 px-3 rounded-lg bg-background border border-surface-border hover:bg-surface-hover hover:border-white/[0.14] text-foreground text-sm font-medium flex items-center justify-center gap-2 transition-all">
+                    <i data-lucide="calendar-plus" class="w-4 h-4 text-accent"></i>
+                    <span>Aggiungi a Google Calendar</span>
+                </a>
+
+                <button id="book-another-btn" type="button" class="w-full min-h-11 py-2.5 px-3 rounded-lg bg-accent hover:bg-accent-hover text-accent-foreground font-semibold text-sm hover:shadow-glow active:scale-[0.98] transition-all cursor-pointer">
+                    Effettua un'altra prenotazione
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-sm pointer-events-none space-y-2"></div>
+
+    <!-- Legal Modal (Termini di Servizio & GDPR) -->
+    <div id="legal-modal" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title" class="fixed inset-0 z-50 bg-background/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-lg rounded-xl bg-surface border border-surface-border shadow-2xl animate-pop-in overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-accent-muted text-accent flex items-center justify-center shrink-0">
+                        <i data-lucide="scale" class="w-4 h-4"></i>
+                    </div>
+                    <h3 id="legal-modal-title" class="text-sm font-semibold text-foreground truncate">Documento Legale</h3>
+                </div>
+                <button type="button" id="close-legal-modal-btn" aria-label="Chiudi" class="p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-3">
+                <div id="legal-modal-body" class="text-xs leading-relaxed text-foreground-muted whitespace-pre-wrap break-words"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-surface-border bg-background/40 flex items-center justify-between gap-3">
+                <span id="legal-modal-contact" class="text-[11px] text-foreground-subtle truncate"></span>
+                <button type="button" id="legal-modal-ok-btn" class="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer shrink-0">
+                    Chiudi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- INTERACTIVE SCRIPT                         -->
+    <!-- ========================================== -->
+    <script>
+        $(document).ready(function() {
+            const DAY_NAMES_SHORT = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
+            const MONTH_NAMES_SHORT = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"];
+
+            let selectedDateIso = null;
+            let selectedSlot = null;
+            let availabilityCache = {};
+            let gymInfo = null;
+
+            // Initialize Lucide icons
+            if (window.lucide) lucide.createIcons();
+
+            // Dynamic greeting based on time of day
+            updateWelcomeGreeting();
+
+            // Prevent selecting past dates in custom date input
+            $('#custom-date-input').attr('min', formatDateIso(new Date()));
+
+            function updateWelcomeGreeting() {
+                const hour = new Date().getHours();
+                let greeting = 'Ciao! Indica il tuo orario di arrivo';
+                if (hour >= 5 && hour < 12) {
+                    greeting = 'Buongiorno! Indica il tuo orario di arrivo';
+                } else if (hour >= 12 && hour < 18) {
+                    greeting = 'Buon pomeriggio! Indica il tuo orario di arrivo';
+                } else {
+                    greeting = 'Buonasera! Indica il tuo orario di arrivo';
+                }
+                $('#welcome-greeting').text(greeting);
+            }
+
+            // Load Gym Info
+            loadGymInfo();
+
+            // Render Day Selector Chips (no day pre-selected for guided flow)
+            renderDayChips();
+            updateStepper();
+
+            // ==========================================
+            // Helper Functions
+            // ==========================================
+            function formatDateIso(d) {
+                const year = d.getFullYear();
+                const month = (d.getMonth() + 1).toString().padStart(2, '0');
+                const day = d.getDate().toString().padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            function formatDisplayDate(dateStr) {
+                const d = new Date(dateStr + 'T00:00:00');
+                const dayName = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"][d.getDay()];
+                const dayNum = d.getDate();
+                const monthName = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"][d.getMonth()];
+                return `${dayName} ${dayNum} ${monthName}`;
+            }
+
+            function scrollToElement(selector, offset = 80) {
+                const $el = $(selector);
+                if ($el.length && !$el.hasClass('hidden')) {
+                    $('html, body').stop(true).animate({
+                        scrollTop: Math.max(0, $el.offset().top - offset)
+                    }, 320);
+                }
+            }
+
+            function setStepperState($pill, state, stepNum) {
+                const $num = $pill.find('.stepper-num');
+                $pill.removeClass(
+                    'border-accent/40 bg-accent-muted text-foreground ' +
+                    'border-success/30 bg-success-bg text-success ' +
+                    'border-surface-border bg-background/60 text-foreground-subtle cursor-not-allowed opacity-60 cursor-pointer'
+                );
+                $num.removeClass('bg-accent text-accent-foreground bg-success text-black bg-surface-active text-foreground-muted');
+
+                if (state === 'completed') {
+                    $pill.prop('disabled', false)
+                         .addClass('border-success/30 bg-success-bg text-success cursor-pointer');
+                    $num.addClass('bg-success text-black').text('✓');
+                } else if (state === 'active') {
+                    $pill.prop('disabled', false)
+                         .addClass('border-accent/40 bg-accent-muted text-foreground cursor-pointer');
+                    $num.addClass('bg-accent text-accent-foreground').text(stepNum);
+                } else {
+                    $pill.prop('disabled', true)
+                         .addClass('border-surface-border bg-background/60 text-foreground-subtle cursor-not-allowed opacity-60');
+                    $num.addClass('bg-surface-active text-foreground-muted').text(stepNum);
+                }
+            }
+
+            function updateStepper() {
+                // Step 1: Day
+                setStepperState($('#stepper-1'), selectedDateIso ? 'completed' : 'active', '1');
+                // Step 2: Time Slot
+                if (!selectedDateIso) {
+                    setStepperState($('#stepper-2'), 'locked', '2');
+                } else {
+                    setStepperState($('#stepper-2'), selectedSlot ? 'completed' : 'active', '2');
+                }
+                // Step 3: User Data
+                setStepperState($('#stepper-3'), selectedSlot ? 'active' : 'locked', '3');
+            }
+
+            // Stepper click navigation
+            $(document).on('click', '.stepper-pill:not(:disabled)', function() {
+                const target = $(this).data('step-target');
+                scrollToElement(target);
+            });
+
+            function showToast(msg, type = 'success') {
+                const isErr = type === 'error' || type === 'danger';
+                const bg = isErr ? 'bg-danger/95 border-danger text-white' : 'bg-surface/95 border-accent/50 text-foreground';
+                const icon = isErr ? 'alert-triangle' : 'check-circle-2';
+                const iconColor = isErr ? 'text-white' : 'text-accent';
+
+                const toast = $('<div>', {
+                    class: `p-3 rounded-xl border shadow-2xl flex items-center gap-2.5 text-xs font-semibold transition-all duration-200 pointer-events-auto backdrop-blur-md ${bg}`
+                });
+
+                toast.append(`<i data-lucide="${icon}" class="w-4 h-4 shrink-0 ${iconColor}"></i>`);
+                toast.append($('<span>', { class: 'flex-1' }).text(msg));
+
+                $('#toast-box').append(toast);
+                if (window.lucide) lucide.createIcons();
+
+                setTimeout(() => {
+                    toast.fadeOut(300, function() { $(this).remove(); });
+                }, 3500);
+            }
+
+            function applyAccentTheme(hex) {
+                if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+                const r = parseInt(hex.slice(1, 3), 16);
+                const g = parseInt(hex.slice(3, 5), 16);
+                const b = parseInt(hex.slice(5, 7), 16);
+
+                // Darken ~14% for hover state
+                const hr = Math.max(0, Math.round(r * 0.86));
+                const hg = Math.max(0, Math.round(g * 0.86));
+                const hb = Math.max(0, Math.round(b * 0.86));
+
+                // Contrast-aware foreground text
+                const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                const fg = lum > 0.62 ? '#09090b' : '#ffffff';
+                const sub = lum > 0.62 ? 'rgba(9, 9, 11, 0.78)' : 'rgba(255, 255, 255, 0.85)';
+
+                const root = document.documentElement.style;
+                root.setProperty('--accent-rgb', `${r} ${g} ${b}`);
+                root.setProperty('--accent-hover-rgb', `${hr} ${hg} ${hb}`);
+                root.setProperty('--accent', hex);
+                root.setProperty('--accent-hover', `rgb(${hr}, ${hg}, ${hb})`);
+                root.setProperty('--accent-muted', `rgba(${r}, ${g}, ${b}, 0.12)`);
+                root.setProperty('--accent-foreground', fg);
+                root.setProperty('--accent-subtitle', sub);
+            }
+
+            function resolveBookingQuery() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const gymId = urlParams.get('gymId');
+                const slug = $('body').attr('data-gym-slug') || urlParams.get('slug');
+                if (gymId) return 'gymId=' + encodeURIComponent(gymId);
+                if (slug) return 'slug=' + encodeURIComponent(slug);
+                return '';
+            }
+
+            // ==========================================
+            // 1. Load Gym Info
+            // ==========================================
+            function loadGymInfo() {
+                const qs = resolveBookingQuery();
+                const url = qs ? `/api/public/reservations/gym?${qs}` : '/api/public/reservations/gym';
+                $.ajax({
+                    url: url,
+                    type: 'GET',
+                    success: function(data) {
+                        gymInfo = data;
+                        if (data && data.name) {
+                            $('#gym-name-header span').first().text(data.name);
+                            $('#gym-name-footer').text(data.name);
+                            document.title = `Prenotazioni | ${data.name}`;
+                        }
+                        if (data && data.bookingAccentColor) {
+                            applyAccentTheme(data.bookingAccentColor);
+                        }
+                        const contactEmail = data && (data.gdprDpoEmail || data.email);
+                        if (contactEmail) {
+                            $('#footer-privacy-contact').text(`Contatto Privacy: ${contactEmail}`).removeClass('hidden');
+                        }
+                    },
+                    error: function(xhr) {
+                        const msg = xhr.status === 422
+                            ? 'Palestra momentaneamente sospesa. Contatta la segreteria.'
+                            : 'Palestra non trovata. Verifica il link di prenotazione.';
+                        $('#slots-grid').html(`<div class="col-span-full py-8 text-center text-red-400 text-sm font-medium">${msg}</div>`);
+                    }
+                });
+            }
+
+            // ==========================================
+            // 2. Render Day Chips
+            // ==========================================
+            function renderDayChips() {
+                const container = $('#day-chips-container');
+                container.empty();
+
+                const today = new Date();
+
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(today);
+                    d.setDate(today.getDate() + i);
+
+                    const iso = formatDateIso(d);
+                    const isToday = (i === 0);
+                    const isTomorrow = (i === 1);
+
+                    let title = isToday ? 'Oggi' : isTomorrow ? 'Domani' : DAY_NAMES_SHORT[d.getDay()];
+                    let sub = `${d.getDate()} ${MONTH_NAMES_SHORT[d.getMonth()]}`;
+
+                    const isActive = (iso === selectedDateIso);
+
+                    const chip = $(`
+                        <button type="button" class="day-chip flex-1 shrink-0 sm:shrink flex flex-col items-center justify-center min-h-[68px] px-3.5 py-3 rounded-lg border transition-all duration-150 min-w-[82px] sm:min-w-0 cursor-pointer ${isActive ? 'active' : 'bg-background border-surface-border text-foreground-muted hover:bg-surface-hover hover:text-foreground hover:border-white/[0.14]'}"
+                                data-iso="${iso}">
+                            <span class="text-sm font-bold tracking-tight leading-tight">${title}</span>
+                            <span class="day-subtitle text-xs font-mono text-foreground-subtle mt-1 leading-tight">${sub}</span>
+                        </button>
+                    `);
+
+                    container.append(chip);
+                }
+            }
+
+            function handleDaySelected(iso) {
+                selectedDateIso = iso;
+                selectedSlot = null;
+
+                // Hide Step 3 until a new slot is selected
+                $('#step-3-section').addClass('hidden').removeClass('animate-fade-in');
+                $('#form-selected-slot').val('');
+
+                // Reveal Step 2 smoothly
+                const $step2 = $('#step-2-section');
+                $step2.removeClass('hidden').removeClass('animate-fade-in');
+                void $step2[0].offsetWidth; // trigger reflow for replayable animation
+                $step2.addClass('animate-fade-in');
+
+                $('#step-1-hint')
+                    .html(`<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i><span>Hai scelto <strong>${formatDisplayDate(iso)}</strong> — ora scegli l'orario qui sotto.</span>`)
+                    .removeClass('text-foreground-muted')
+                    .addClass('text-success font-medium');
+                if (window.lucide) lucide.createIcons();
+
+                updateStepper();
+                updateSelectionSummary();
+                loadAvailability(selectedDateIso);
+                scrollToElement('#step-2-section');
+            }
+
+            // Day Chip Click
+            $(document).on('click', '.day-chip', function() {
+                $('.day-chip').removeClass('active').addClass('bg-background border-surface-border text-foreground-muted hover:bg-surface-hover hover:text-foreground hover:border-white/[0.14]');
+                $(this).addClass('active').removeClass('bg-background border-surface-border text-foreground-muted hover:bg-surface-hover hover:text-foreground hover:border-white/[0.14]');
+
+                handleDaySelected($(this).data('iso'));
+            });
+
+            // Custom Date Input Trigger
+            $('#custom-date-input').change(function() {
+                const val = $(this).val();
+                if (val) {
+                    const todayIso = formatDateIso(new Date());
+                    if (val < todayIso) {
+                        showToast('Non puoi selezionare una data passata.', 'error');
+                        $(this).val('');
+                        return;
+                    }
+
+                    $('.day-chip').removeClass('active').addClass('bg-background border-surface-border text-foreground-muted hover:bg-surface-hover hover:text-foreground hover:border-white/[0.14]');
+                    const match = $(`.day-chip[data-iso="${val}"]`);
+                    if (match.length) {
+                        match.addClass('active').removeClass('bg-background border-surface-border text-foreground-muted hover:bg-surface-hover hover:text-foreground hover:border-white/[0.14]');
+                    }
+
+                    handleDaySelected(val);
+                }
+            });
+
+            // ==========================================
+            // 3. Load Slot Availability
+            // ==========================================
+            function loadAvailability(dateIso) {
+                if (!dateIso) return;
+                $('#active-date-display').text(formatDisplayDate(dateIso));
+                $('#form-selected-date').val(dateIso);
+
+                $('#slots-grid').html(`
+                    <div class="col-span-full py-10 text-center text-foreground-muted flex flex-col items-center justify-center gap-2">
+                        <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-accent"></i>
+                        <span class="text-xs font-medium">Aggiornamento fasce orarie...</span>
+                    </div>
+                `);
+                if (window.lucide) lucide.createIcons();
+
+                const qs = resolveBookingQuery();
+                const availUrl = `/api/public/reservations/availability?date=${dateIso}` + (qs ? `&${qs}` : '');
+                $.ajax({
+                    url: availUrl,
+                    type: 'GET',
+                    success: function(data) {
+                        availabilityCache[dateIso] = data;
+                        renderSlots(data.slots);
+                    },
+                    error: function() {
+                        $('#slots-grid').html(`
+                            <div class="col-span-full py-6 text-center text-red-400 text-xs">
+                                Impossibile caricare le fasce orarie. Riprova tra poco.
+                            </div>
+                        `);
+                    }
+                });
+            }
+
+            $('#refresh-slots-btn').click(function() {
+                if (!selectedDateIso) {
+                    showToast('Seleziona prima un giorno per vedere la disponibilità.', 'error');
+                    return;
+                }
+                loadAvailability(selectedDateIso);
+                showToast('Disponibilità aggiornata!', 'success');
+            });
+
+            // ==========================================
+            // 4. Render Slots Grid
+            // ==========================================
+            function renderSlots(slots) {
+                const grid = $('#slots-grid');
+                grid.empty();
+
+                if (!slots || slots.length === 0) {
+                    grid.html('<p class="col-span-full text-center text-xs text-gray-500 py-6">Nessuna fascia oraria disponibile per questa data.</p>');
+                    return;
+                }
+
+                slots.forEach(slot => {
+                    const isPast = slot.isPast || (slot.status === 'PAST');
+                    const isSelected = (!isPast && slot.timeSlot === selectedSlot);
+
+                    let statusDot = 'bg-success';
+                    let badgeClass = 'bg-success-bg text-success';
+                    let statusText = 'Posti liberi';
+                    let cardClasses = isSelected ? 'selected cursor-pointer' : 'hover:bg-surface-hover hover:border-white/[0.14] cursor-pointer';
+
+                    if (isPast) {
+                        statusDot = 'bg-foreground-subtle';
+                        badgeClass = 'bg-surface-active text-foreground-subtle';
+                        statusText = 'Orario passato';
+                        cardClasses = 'opacity-40 cursor-not-allowed bg-background/40 border-dashed border-surface-border pointer-events-none';
+                    } else if (slot.status === 'MEDIUM') {
+                        statusDot = 'bg-warning';
+                        badgeClass = 'bg-warning-bg text-warning';
+                        statusText = 'Si sta riempiendo';
+                    } else if (slot.status === 'HIGH') {
+                        statusDot = 'bg-danger';
+                        badgeClass = 'bg-danger-bg text-danger';
+                        statusText = 'Quasi pieno!';
+                    }
+
+                    const countLabel = isPast
+                        ? 'Chiusa'
+                        : (slot.count === 0 ? 'Libera' : `${slot.count} prenotati`);
+
+                    const card = $(`
+                        <div class="slot-card rounded-lg bg-background border border-surface-border p-4 sm:p-3.5 select-none flex flex-col justify-between gap-2.5 relative overflow-hidden ${cardClasses}"
+                             data-slot="${slot.timeSlot}" data-label="${slot.timeSlotLabel}" data-past="${isPast ? 'true' : 'false'}">
+                            
+                            <!-- Header: Hour & Status Indicator -->
+                            <div class="flex items-center justify-between gap-1">
+                                <div class="font-mono font-semibold text-base ${isPast ? 'text-foreground-subtle line-through' : 'text-foreground'} flex items-center gap-1.5">
+                                    <i data-lucide="${isPast ? 'clock-alert' : 'clock-3'}" class="w-4 h-4 ${isPast ? 'text-foreground-subtle' : 'text-accent'}"></i>
+                                    <span>${slot.timeSlotLabel}</span>
+                                </div>
+                                <span class="w-2.5 h-2.5 rounded-full ${statusDot} shrink-0"></span>
+                            </div>
+
+                            <!-- Footer: Presenze & Pill -->
+                            <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-surface-border">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass} truncate">
+                                    ${statusText}
+                                </span>
+                                <span class="text-[11px] font-mono text-foreground-subtle font-medium shrink-0">
+                                    ${countLabel}
+                                </span>
+                            </div>
+                        </div>
+                    `);
+
+                    grid.append(card);
+                });
+
+                if (window.lucide) lucide.createIcons();
+
+                // Check if all slots are past
+                const availableSlots = slots.filter(s => !s.isPast && s.status !== 'PAST');
+                if (availableSlots.length === 0) {
+                    selectedSlot = null;
+                    $('#form-selected-slot').val('');
+                    $('#step-3-section').addClass('hidden');
+                    updateStepper();
+                    grid.prepend(`
+                        <div class="col-span-full mb-1 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center text-xs text-red-300 font-medium">
+                            Tutte le fasce orarie per questa data sono già trascorse. Seleziona un altro giorno qui sopra.
+                        </div>
+                    `);
+                }
+            }
+
+            // Slot Click Event -> Opens Step 3
+            $(document).on('click', '.slot-card', function() {
+                if ($(this).data('past') === true || $(this).data('past') === 'true') {
+                    return;
+                }
+                const slot = $(this).data('slot');
+                const label = $(this).data('label');
+                selectSlot(slot, label);
+
+                // Reveal Step 3 smoothly
+                const $step3 = $('#step-3-section');
+                const wasHidden = $step3.hasClass('hidden');
+                if (wasHidden) {
+                    $step3.removeClass('hidden').removeClass('animate-fade-in');
+                    void $step3[0].offsetWidth;
+                    $step3.addClass('animate-fade-in');
+                }
+
+                updateStepper();
+                scrollToElement('#step-3-section');
+
+                // Focus full name field after scroll
+                setTimeout(() => {
+                    $('#form-fullname').trigger('focus');
+                }, 340);
+            });
+
+            // Change slot button inside Step 3
+            $('#change-slot-btn').click(function() {
+                scrollToElement('#step-2-section');
+            });
+
+            function selectSlot(slot, label) {
+                selectedSlot = slot;
+                $('.slot-card').removeClass('selected');
+                $(`.slot-card[data-slot="${slot}"]`).addClass('selected');
+
+                $('#form-selected-slot').val(slot);
+                updateSelectionSummary(label);
+            }
+
+            function updateSelectionSummary(slotLabel) {
+                $('#form-selected-date').val(selectedDateIso || '');
+
+                if (selectedDateIso && selectedSlot) {
+                    const formattedDate = formatDisplayDate(selectedDateIso);
+                    const label = slotLabel || `${selectedSlot} - ${getNextHour(selectedSlot)}`;
+                    $('#summary-slot-label').text(`Stai prenotando: ${label}`);
+                    $('#summary-date-label').text(formattedDate);
+                    $('#selected-summary-box').removeClass('bg-background border-surface-border').addClass('bg-accent-muted border-accent/25');
+                    $('#step-2-hint')
+                        .html(`<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i><span>Hai scelto <strong>${label}</strong> — completa i dati qui sotto per confermare.</span>`)
+                        .removeClass('text-foreground-muted')
+                        .addClass('text-success font-medium flex items-center gap-2');
+                    if (window.lucide) lucide.createIcons();
+                } else {
+                    $('#summary-slot-label').text('Stai prenotando: --:--');
+                    $('#summary-date-label').text('Tocca uno degli orari sopra per confermare');
+                    $('#step-2-hint')
+                        .text("Scegli l'orario di ingresso che preferisci.")
+                        .removeClass('text-success font-medium flex items-center gap-2')
+                        .addClass('text-foreground-muted');
+                }
+            }
+
+            function getNextHour(slot) {
+                try {
+                    const h = parseInt(slot.split(':')[0], 10);
+                    return `${(h + 1).toString().padStart(2, '0')}:00`;
+                } catch(e) {
+                    return slot;
+                }
+            }
+
+            // Clear inline field errors on input
+            function setFieldError(inputSel, errorSel, hasError, msg) {
+                const $input = $(inputSel);
+                const $err = $(errorSel);
+                if (hasError) {
+                    $input.removeClass('border-surface-border focus:border-accent focus:ring-accent/35')
+                          .addClass('border-danger ring-2 ring-danger/30 focus:border-danger focus:ring-danger/35');
+                    if (msg) $err.find('span').text(msg);
+                    $err.removeClass('hidden');
+                } else {
+                    $input.removeClass('border-danger ring-2 ring-danger/30 focus:border-danger focus:ring-danger/35')
+                          .addClass('border-surface-border focus:border-accent focus:ring-accent/35');
+                    $err.addClass('hidden');
+                }
+            }
+
+            $('#form-fullname').on('input', function() {
+                if ($(this).val().trim().length >= 2) {
+                    setFieldError('#form-fullname', '#error-fullname', false);
+                }
+            });
+
+            $('#form-phone').on('input', function() {
+                if ($(this).val().trim().length >= 5) {
+                    setFieldError('#form-phone', '#error-phone', false);
+                }
+            });
+
+            // ==========================================
+            // 5. Submit Booking Form
+            // ==========================================
+            $('#public-booking-form').submit(function(e) {
+                e.preventDefault();
+
+                const date = $('#form-selected-date').val();
+                const slot = $('#form-selected-slot').val();
+                const fullName = $('#form-fullname').val().trim();
+                const phone = $('#form-phone').val().trim();
+                const email = $('#form-email').val().trim();
+                const notes = $('#form-notes').val().trim();
+
+                if (!date || !slot) {
+                    showToast('Seleziona un giorno e una fascia oraria prima di confermare.', 'error');
+                    return;
+                }
+
+                let firstInvalid = null;
+                if (fullName.length < 2) {
+                    setFieldError('#form-fullname', '#error-fullname', true, 'Inserisci il tuo nome e cognome per continuare.');
+                    firstInvalid = firstInvalid || '#form-fullname';
+                } else {
+                    setFieldError('#form-fullname', '#error-fullname', false);
+                }
+
+                if (phone.length < 5) {
+                    setFieldError('#form-phone', '#error-phone', true, 'Inserisci un numero di telefono valido (es. 333 1234567).');
+                    firstInvalid = firstInvalid || '#form-phone';
+                } else {
+                    setFieldError('#form-phone', '#error-phone', false);
+                }
+
+                if (firstInvalid) {
+                    scrollToElement(firstInvalid, 140);
+                    setTimeout(() => $(firstInvalid).trigger('focus'), 320);
+                    return;
+                }
+
+                const submitBtn = $('#submit-booking-btn');
+                submitBtn.prop('disabled', true).html(`
+                    <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
+                    <span>Salvataggio in corso...</span>
+                `);
+                if (window.lucide) lucide.createIcons();
+
+                const payload = {
+                    gymId: gymInfo ? gymInfo.id : null,
+                    fullName: fullName,
+                    phone: phone,
+                    email: email || null,
+                    reservationDate: date,
+                    timeSlot: slot,
+                    notes: notes || null
+                };
+
+                const qs = resolveBookingQuery();
+                const postUrl = qs ? `/api/public/reservations?${qs}` : '/api/public/reservations';
+                $.ajax({
+                    url: postUrl,
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(payload),
+                    success: function(resp) {
+                        // Open Ticket Confirmation
+                        openSuccessModal(resp, payload);
+
+                        // Reload slots in background
+                        loadAvailability(selectedDateIso);
+                    },
+                    error: function(xhr) {
+                        const msg = xhr.responseJSON && xhr.responseJSON.detail
+                            ? xhr.responseJSON.detail
+                            : (xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Errore durante la registrazione. Verifica i dati.');
+                        showToast(msg, 'error');
+                    },
+                    complete: function() {
+                        submitBtn.prop('disabled', false).html(`
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                            <span>Conferma Prenotazione</span>
+                        `);
+                        if (window.lucide) lucide.createIcons();
+                    }
+                });
+            });
+
+            // ==========================================
+            // 6. Success Modal & Ticket
+            // ==========================================
+            function openSuccessModal(resp, payload) {
+                $('#ticket-name').text(payload.fullName);
+                $('#ticket-date').text(formatDisplayDate(payload.reservationDate));
+                $('#ticket-slot').text(`${payload.timeSlot} - ${getNextHour(payload.timeSlot)}`);
+                $('#ticket-phone').text(payload.phone);
+
+                // Google Calendar Link generator
+                const dateStr = payload.reservationDate.replace(/-/g, '');
+                const startH = payload.timeSlot.replace(':', '') + '00';
+                const nextHour = getNextHour(payload.timeSlot);
+                const endH = nextHour.replace(':', '') + '00';
+                
+                const gymTitle = gymInfo ? gymInfo.name : 'Palestra';
+                const gCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Allenamento in Palestra - ' + gymTitle)}&dates=${dateStr}T${startH}/${dateStr}T${endH}&details=${encodeURIComponent('Prenotazione confermata per ' + payload.fullName)}&location=${encodeURIComponent(gymInfo && gymInfo.address ? gymInfo.address : gymTitle)}`;
+                $('#ticket-gcal-btn').attr('href', gCalUrl);
+
+                $('#success-modal').removeClass('hidden');
+                if (window.lucide) lucide.createIcons();
+            }
+
+            $('#book-another-btn').click(function() {
+                $('#success-modal').addClass('hidden');
+                $('#form-fullname').val('');
+                $('#form-phone').val('');
+                $('#form-email').val('');
+                $('#form-notes').val('');
+                $('#custom-date-input').val('');
+
+                // Reset guided 3-step flow back to Step 1
+                selectedDateIso = null;
+                selectedSlot = null;
+                $('#form-selected-date').val('');
+                $('#form-selected-slot').val('');
+                $('.day-chip').removeClass('active').addClass('bg-background border-surface-border text-foreground-muted hover:bg-surface-hover hover:text-foreground hover:border-white/[0.14]');
+                $('.slot-card').removeClass('selected');
+                $('#step-1-hint').text('1. Tocca qui sotto il giorno in cui vuoi venire in palestra.').removeClass('text-success font-medium').addClass('text-foreground-muted');
+                setFieldError('#form-fullname', '#error-fullname', false);
+                setFieldError('#form-phone', '#error-phone', false);
+                $('#step-2-section').addClass('hidden').removeClass('animate-fade-in');
+                $('#step-3-section').addClass('hidden').removeClass('animate-fade-in');
+                updateStepper();
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            function openLegalModal(type) {
+                const gymName = (gymInfo && gymInfo.name) ? gymInfo.name : 'la Palestra';
+                const contactEmail = (gymInfo && (gymInfo.gdprDpoEmail || gymInfo.email)) ? (gymInfo.gdprDpoEmail || gymInfo.email) : null;
+                let title = '';
+                let body = '';
+
+                if (type === 'terms') {
+                    title = 'Termini di Servizio';
+                    body = (gymInfo && gymInfo.gdprTermsText) ? gymInfo.gdprTermsText :
+                        `Termini e Condizioni del servizio di prenotazione di ${gymName}:\n\n` +
+                        `1. Oggetto: Il servizio consente di prenotare una fascia oraria di accesso/allenamento presso ${gymName}.\n` +
+                        `2. Validità della prenotazione: La prenotazione è nominativa e valida esclusivamente per la data e la fascia oraria selezionate.\n` +
+                        `3. Cancellazioni e ritardi: In caso di impossibilità a partecipare, si prega di avvisare tempestivamente la segreteria della struttura.\n` +
+                        `4. Regolamento interno: L'accesso alla struttura resta subordinato al rispetto del regolamento interno e ai requisiti di idoneità/tesseramento vigenti.`;
+                } else {
+                    title = 'Informativa Privacy & GDPR (Art. 13 Reg. UE 2016/679)';
+                    body = (gymInfo && gymInfo.gdprPrivacyPolicy) ? gymInfo.gdprPrivacyPolicy :
+                        `Informativa sul trattamento dei dati personali ai sensi dell'Art. 13 del Regolamento (UE) 2016/679 (GDPR):\n\n` +
+                        `• Titolare del trattamento: ${gymName}` + (gymInfo && gymInfo.address ? ` (${gymInfo.address})` : '') + `.\n` +
+                        `• Dati raccolti e finalità: Nome, numero di telefono, eventuale email e note sono trattati esclusivamente per gestire la prenotazione richiesta e le comunicazioni operative correlate (Art. 6.1.b GDPR).\n` +
+                        `• Conservazione: I dati vengono conservati per il tempo necessario all'erogazione del servizio e, in caso di cancellazione dell'anagrafica, anonimizzati automaticamente al termine del periodo di retention configurato, fatti salvi gli obblighi di legge.\n` +
+                        `• Diritti dell'interessato: È possibile esercitare i diritti di accesso, portabilità (export), rettifica e cancellazione (Artt. 15–20 GDPR) contattando il Titolare.` +
+                        (contactEmail ? `\n• Contatto Privacy / DPO: ${contactEmail}` : '');
+                }
+
+                $('#legal-modal-title').text(title);
+                $('#legal-modal-body').text(body);
+                $('#legal-modal-contact').text(contactEmail ? `Privacy: ${contactEmail}` : '');
+                $('#legal-modal').removeClass('hidden');
+                if (window.lucide) lucide.createIcons();
+            }
+
+            $('#open-terms-modal-btn').click(() => openLegalModal('terms'));
+            $('#open-gdpr-modal-btn').click(() => openLegalModal('gdpr'));
+            $('#close-legal-modal-btn, #legal-modal-ok-btn').click(() => $('#legal-modal').addClass('hidden'));
+            $('#legal-modal').click(function(e) {
+                if (e.target === this) $('#legal-modal').addClass('hidden');
+            });
+            $(document).on('keydown', function(e) {
+                if (e.key === 'Escape' && !$('#legal-modal').hasClass('hidden')) {
+                    $('#legal-modal').addClass('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

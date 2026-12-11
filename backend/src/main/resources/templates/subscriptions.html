@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(title='Abbonamenti', hideNav=false, content=~{::div.subscriptions-content})}">
+<body>
+    <div class="subscriptions-content app-page">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Piani di Abbonamento</h1>
+                <p class="page-subtitle">Configura i piani disponibili per i clienti</p>
+            </div>
+            <button id="new-sub-btn" class="btn-primary flex items-center gap-2">
+                <i data-lucide="plus" class="w-[15px] h-[15px]"></i>
+                Nuovo Piano
+            </button>
+        </div>
+
+        <div class="card overflow-hidden stagger-item">
+            <div class="flex items-center gap-4 px-6 py-3.5 border-b border-surface-border bg-surface-hover/20 text-[10px] font-bold text-foreground-subtle tracking-wider uppercase select-none">
+                <div class="flex-1 min-w-0">Nome Piano</div>
+                <div class="w-32 shrink-0">Tipo</div>
+                <div class="flex-1 min-w-0">Corso</div>
+                <div class="w-28 shrink-0">Prezzo</div>
+                <div class="flex-1 min-w-0">Scadenza / Validità</div>
+                <div class="w-20 shrink-0 text-right">Azioni</div>
+            </div>
+            <div id="subscriptions-list" class="divide-y divide-surface-border">
+                <p class="px-5 py-8 text-center text-sm text-foreground-subtle">Caricamento in corso...</p>
+            </div>
+        </div>
+
+        <div id="subscription-modal" class="modal-overlay hidden">
+            <div class="modal-panel max-w-md">
+                <div class="flex items-center justify-between px-6 py-4 border-b border-surface-border">
+                    <h2 id="modal-title" class="text-lg font-semibold text-foreground">Nuovo Piano / Pacchetto</h2>
+                    <button class="close-modal text-foreground-muted hover:text-foreground transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <form id="subscription-form" class="p-6 space-y-4">
+                    <input type="hidden" id="sub-id" />
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Nome Piano / Pacchetto</label>
+                        <input type="text" id="sub-name" required class="input" placeholder="es. Pacchetto 10 Ingressi, Mensile Base" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Tipo</label>
+                        <select id="sub-type" class="input" required>
+                            <option value="ABBONAMENTO">Abbonamento</option>
+                            <option value="PACCHETTO">Pacchetto</option>
+                            <option value="ASSICURAZIONE">Quota Associativa</option>
+                        </select>
+                    </div>
+                    <div id="sub-entries-container" class="hidden">
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Numero di Ingressi Inclusi</label>
+                        <input type="number" id="sub-total-entries" min="1" class="input" placeholder="es. 10" />
+                        <p class="text-[10px] text-foreground-subtle mt-1">Numero fisso di ingressi che scaleranno a ogni accesso consentito.</p>
+                    </div>
+                    <div id="sub-course-container">
+                        <label for="sub-course-id" class="block text-xs font-medium text-foreground-muted mb-1.5">Corso Associato (opzionale)</label>
+                        <select id="sub-course-id" class="input">
+                            <option value="">-- Nessun corso associato --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Colore Associato</label>
+                        <div class="flex items-center gap-3">
+                            <input type="color" id="sub-color" value="#6366f1" class="w-10 h-10 rounded cursor-pointer border border-surface-border bg-transparent p-0.5" />
+                            <input type="text" id="sub-color-hex" value="#6366f1" class="input flex-1 font-mono text-xs uppercase" placeholder="#6366f1" />
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-2 flex-wrap" id="preset-colors">
+                            <button type="button" class="w-6 h-6 rounded-md color-preset border border-white/20 transition-transform hover:scale-110" style="background:#6366f1" data-color="#6366f1"></button>
+                            <button type="button" class="w-6 h-6 rounded-md color-preset border border-white/20 transition-transform hover:scale-110" style="background:#8b5cf6" data-color="#8b5cf6"></button>
+                            <button type="button" class="w-6 h-6 rounded-md color-preset border border-white/20 transition-transform hover:scale-110" style="background:#ec4899" data-color="#ec4899"></button>
+                            <button type="button" class="w-6 h-6 rounded-md color-preset border border-white/20 transition-transform hover:scale-110" style="background:#ef4444" data-color="#ef4444"></button>
+                            <button type="button" class="w-6 h-6 rounded-md color-preset border border-white/20 transition-transform hover:scale-110" style="background:#f97316" data-color="#f97316"></button>
+                            <button type="button" class="w-6 h-6 rounded-md color-preset border border-white/20 transition-transform hover:scale-110" style="background:#f59e0b" data-color="#f59e0b"></button>
+                            <button type="button" class="w-6 h-6 rounded-md color-preset border border-white/20 transition-transform hover:scale-110" style="background:#10b981" data-color="#10b981"></button>
+                            <button type="button" class="w-6 h-6 rounded-md color-preset border border-white/20 transition-transform hover:scale-110" style="background:#06b6d4" data-color="#06b6d4"></button>
+                            <button type="button" class="w-6 h-6 rounded-md color-preset border border-white/20 transition-transform hover:scale-110" style="background:#3b82f6" data-color="#3b82f6"></button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Prezzo (EUR)</label>
+                        <input type="number" step="0.01" min="0" id="sub-price" required class="input" placeholder="es. 49.99" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Validità (Giorni)</label>
+                        <input type="number" id="sub-days" min="1" required class="input" placeholder="es. 30" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-foreground-muted mb-1.5">Fine fissa (opzionale)</label>
+                        <input type="date" id="sub-forced-expiry" class="input" />
+                    </div>
+                    <div class="pt-4 flex items-center justify-end gap-3">
+                        <button type="button" class="close-modal btn-ghost">Annulla</button>
+                        <button type="submit" id="submit-sub-btn" class="btn-primary">Crea</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+            $(document).ready(function() {
+                function escapeHtml(value) {
+                    if (value === null || value === undefined) return '';
+                    return String(value)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+                }
+
+                function safeHexColor(value, fallback) {
+                    return /^#[0-9A-Fa-f]{3,8}$/.test(String(value || '')) ? String(value) : (fallback || '#6366f1');
+                }
+
+                function formatDate(value) {
+                    return value ? new Date(value).toLocaleDateString('it-IT') : '-';
+                }
+
+                $('#sub-color').on('input', function() {
+                    $('#sub-color-hex').val($(this).val());
+                });
+                $('#sub-color-hex').on('input', function() {
+                    const val = $(this).val();
+                    if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+                        $('#sub-color').val(val);
+                    }
+                });
+                $(document).on('click', '.color-preset', function() {
+                    const color = $(this).data('color');
+                    $('#sub-color').val(color);
+                    $('#sub-color-hex').val(color);
+                });
+
+                let currentSubscriptionTypes = [];
+                let activeCourses = [];
+                let coursesLoadedPromise = null;
+
+                function loadActiveCourses() {
+                    if (!coursesLoadedPromise) {
+                        coursesLoadedPromise = $.ajax({
+                            url: '/api/courses?activeOnly=true',
+                            type: 'GET'
+                        }).then(function(data) {
+                            activeCourses = Array.isArray(data) ? data : [];
+                            return activeCourses;
+                        }).catch(function() {
+                            activeCourses = [];
+                            return [];
+                        });
+                    }
+                    return coursesLoadedPromise;
+                }
+
+                function populateCourseSelect(selectedId, fallbackName) {
+                    const select = $('#sub-course-id').empty();
+                    select.append('<option value="">-- Nessun corso associato --</option>');
+                    let foundSelected = false;
+                    activeCourses.forEach(function(c) {
+                        if (selectedId && c.id === selectedId) foundSelected = true;
+                        const typeLabel = c.courseTypeName ? ` (${escapeHtml(c.courseTypeName)})` : '';
+                        select.append(`<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${typeLabel}</option>`);
+                    });
+                    if (selectedId && !foundSelected && fallbackName) {
+                        select.append(`<option value="${escapeHtml(selectedId)}">${escapeHtml(fallbackName)} (Non attivo)</option>`);
+                    }
+                    select.val(selectedId || '');
+                }
+
+                function syncCourseVisibility(typeVal) {
+                    if (typeVal === 'ASSICURAZIONE') {
+                        $('#sub-course-container').addClass('hidden');
+                        $('#sub-course-id').val('');
+                    } else {
+                        $('#sub-course-container').removeClass('hidden');
+                    }
+                }
+
+                function loadSubscriptionTypes() {
+                    $.ajax({
+                        url: '/api/subscription-types',
+                        type: 'GET',
+                        success: function(data) {
+                            currentSubscriptionTypes = data || [];
+                            const list = $('#subscriptions-list');
+                            list.empty();
+                            if (currentSubscriptionTypes.length === 0) {
+                                list.html('<p class="px-5 py-8 text-center text-sm text-foreground-subtle">Nessun piano trovato.</p>');
+                                return;
+                            }
+                            currentSubscriptionTypes.forEach(function(sub) {
+                                const price = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(sub.defaultPrice || 0);
+                                const expiryText = sub.forcedExpiry
+                                    ? `${sub.validityDays || '-'} giorni, fino al ${formatDate(sub.forcedExpiry)}`
+                                    : `${sub.validityDays || '-'} giorni`;
+                                
+                                const color = safeHexColor(sub.color, '#6366f1');
+                                let typeBadge = '';
+                                if (sub.type === 'PACCHETTO') {
+                                    const entriesBadge = sub.totalEntries ? ` (${escapeHtml(sub.totalEntries)} ingressi)` : '';
+                                    typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border" style="background-color: ${color}20; color: ${color}; border-color: ${color}40;">Pacchetto${entriesBadge}</span>`;
+                                } else if (sub.type === 'ASSICURAZIONE') {
+                                    typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">Quota Associativa</span>`;
+                                } else {
+                                    typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-active text-foreground-muted border border-surface-border">Abbonamento</span>`;
+                                }
+
+                                const matchedCourse = sub.courseId ? activeCourses.find(c => c.id === sub.courseId) : null;
+                                const courseName = sub.courseName || (matchedCourse ? matchedCourse.name : '');
+                                const courseColor = safeHexColor(sub.courseColor || (matchedCourse ? matchedCourse.color : null), '#6366f1');
+                                const courseCell = sub.courseId
+                                    ? `<span class="inline-flex items-center gap-1.5 text-xs text-foreground min-w-0">
+                                           <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/10" style="background-color: ${courseColor};"></span>
+                                           <span class="truncate">${escapeHtml(courseName || 'Corso associato')}</span>
+                                       </span>`
+                                    : `<span class="text-xs text-foreground-subtle">-</span>`;
+
+                                list.append(`
+                                    <div class="flex items-center gap-4 px-5 py-3 border-b border-surface-border hover:bg-surface-hover transition-colors">
+                                        <div class="flex-1 min-w-0 flex items-center gap-2.5 text-sm font-medium text-foreground">
+                                            <span class="w-3.5 h-3.5 rounded-[4px] shrink-0 shadow-sm border border-white/10 inline-block" style="background-color: ${color};"></span>
+                                            <span class="truncate">${escapeHtml(sub.name)}</span>
+                                        </div>
+                                        <div class="w-32 shrink-0 text-xs">${typeBadge}</div>
+                                        <div class="flex-1 min-w-0">${courseCell}</div>
+                                        <div class="w-28 shrink-0 text-sm text-accent">${price}</div>
+                                        <div class="flex-1 min-w-0 text-sm text-foreground-muted truncate">${escapeHtml(expiryText)}</div>
+                                        <div class="w-20 shrink-0 flex items-center justify-end gap-1">
+                                            <button class="edit-btn text-foreground-muted hover:text-accent p-1.5 rounded hover:bg-surface-active transition-colors" data-id="${escapeHtml(sub.id)}" title="Modifica piano" aria-label="Modifica piano">
+                                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                                            </button>
+                                            <button class="delete-btn text-danger hover:text-red-400 p-1.5 rounded hover:bg-danger-bg transition-colors" data-id="${escapeHtml(sub.id)}" title="Elimina piano" aria-label="Elimina piano">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `);
+                            });
+                            lucide.createIcons();
+                        }
+                    });
+                }
+
+                loadActiveCourses().then(function() {
+                    populateCourseSelect(null, null);
+                    loadSubscriptionTypes();
+                });
+
+                $('#sub-type').on('change', function() {
+                    const typeVal = $(this).val();
+                    if (typeVal === 'PACCHETTO') {
+                        $('#sub-entries-container').removeClass('hidden');
+                    } else {
+                        $('#sub-entries-container').addClass('hidden');
+                        $('#sub-total-entries').val('');
+                    }
+                    syncCourseVisibility(typeVal);
+                });
+
+                $('#new-sub-btn').click(async function() {
+                    await loadActiveCourses();
+                    $('#sub-id').val('');
+                    $('#modal-title').text('Nuovo Piano / Pacchetto');
+                    $('#subscription-form')[0].reset();
+                    $('#sub-color').val('#6366f1');
+                    $('#sub-color-hex').val('#6366f1');
+                    $('#sub-entries-container').addClass('hidden');
+                    populateCourseSelect(null, null);
+                    syncCourseVisibility($('#sub-type').val());
+                    $('#submit-sub-btn').text('Crea');
+                    $('#subscription-modal').removeClass('hidden');
+                });
+
+                $(document).on('click', '.edit-btn', async function() {
+                    const id = $(this).data('id');
+                    const sub = currentSubscriptionTypes.find(s => s.id === id);
+                    if (!sub) return;
+
+                    await loadActiveCourses();
+                    $('#sub-id').val(sub.id);
+                    $('#modal-title').text('Modifica Piano / Pacchetto');
+                    $('#sub-name').val(sub.name);
+                    $('#sub-type').val(sub.type);
+                    if (sub.type === 'PACCHETTO') {
+                        $('#sub-entries-container').removeClass('hidden');
+                        $('#sub-total-entries').val(sub.totalEntries || '');
+                    } else {
+                        $('#sub-entries-container').addClass('hidden');
+                        $('#sub-total-entries').val('');
+                    }
+                    populateCourseSelect(sub.courseId || '', sub.courseName || null);
+                    syncCourseVisibility(sub.type);
+                    const color = sub.color || '#6366f1';
+                    $('#sub-color').val(color);
+                    $('#sub-color-hex').val(color);
+                    $('#sub-price').val(sub.defaultPrice != null ? sub.defaultPrice : '');
+                    $('#sub-days').val(sub.validityDays != null ? sub.validityDays : '');
+                    $('#sub-forced-expiry').val(sub.forcedExpiry || '');
+                    $('#submit-sub-btn').text('Salva Modifiche');
+                    $('#subscription-modal').removeClass('hidden');
+                    if (window.lucide) lucide.createIcons();
+                });
+
+                $('.close-modal').click(function() {
+                    $('#subscription-modal').addClass('hidden');
+                    $('#sub-id').val('');
+                    $('#modal-title').text('Nuovo Piano / Pacchetto');
+                    $('#sub-entries-container').addClass('hidden');
+                    $('#sub-course-container').removeClass('hidden');
+                    $('#sub-course-id').val('');
+                    $('#submit-sub-btn').text('Crea');
+                    $('#subscription-form')[0].reset();
+                });
+
+                $('#subscription-form').submit(function(e) {
+                    e.preventDefault();
+                    const id = $('#sub-id').val();
+                    const isEdit = !!id;
+                    $('#submit-sub-btn').prop('disabled', true).text('Salvataggio...');
+
+                    const entriesVal = $('#sub-total-entries').val();
+                    const req = {
+                        name: $('#sub-name').val(),
+                        defaultPrice: parseFloat($('#sub-price').val()),
+                        validityDays: parseInt($('#sub-days').val(), 10),
+                        forcedExpiry: $('#sub-forced-expiry').val() || null,
+                        type: $('#sub-type').val(),
+                        totalEntries: $('#sub-type').val() === 'PACCHETTO' && entriesVal ? parseInt(entriesVal, 10) : null,
+                        courseId: ($('#sub-type').val() !== 'ASSICURAZIONE' && $('#sub-course-id').val()) ? $('#sub-course-id').val() : null,
+                        color: $('#sub-color-hex').val() || $('#sub-color').val() || '#6366f1',
+                        active: true
+                    };
+
+                    const url = isEdit ? '/api/subscription-types/' + id : '/api/subscription-types';
+                    const method = isEdit ? 'PUT' : 'POST';
+
+                    $.ajax({
+                        url: url,
+                        type: method,
+                        contentType: 'application/json',
+                        data: JSON.stringify(req),
+                        success: function() {
+                            $('.close-modal').click();
+                            showToast(isEdit ? 'Piano aggiornato con successo' : 'Piano creato con successo');
+                            loadSubscriptionTypes();
+                        },
+                        error: function() {
+                            showToast("Errore durante il salvataggio.", "error");
+                        },
+                        complete: function() {
+                            $('#submit-sub-btn').prop('disabled', false).text(isEdit ? 'Salva Modifiche' : 'Crea');
+                        }
+                    });
+                });
+
+                $(document).on('click', '.delete-btn', function() {
+                    const id = $(this).data('id');
+                    showConfirm({
+                        title: 'Eliminare questo piano?',
+                        text: 'Sei sicuro di voler eliminare questo piano di abbonamento?',
+                        confirmButtonText: 'Sì, elimina',
+                        cancelButtonText: 'Annulla'
+                    }).then(confirmed => {
+                        if (!confirmed) return;
+                        $.ajax({
+                            url: '/api/subscription-types/' + id,
+                            type: 'DELETE',
+                            success: function() {
+                                showToast('Piano eliminato con successo');
+                                loadSubscriptionTypes();
+                            },
+                            error: function() {
+                                showToast('Errore durante l\'eliminazione del piano', 'error');
+                            }
+                        });
+                    });
+                });
+            });
+        </script>
+    </div>
+</body>
+</html>
+
