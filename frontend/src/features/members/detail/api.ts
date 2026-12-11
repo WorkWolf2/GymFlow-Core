@@ -5,12 +5,20 @@ import type { PaymentItem } from '@features/payments/api';
 export interface MemberSubscription {
   id: string;
   userId: string;
-  subscriptionTypeId: string;
-  subscriptionTypeName: string;
-  type: string;
+  subscriptionType?: {
+    id: string;
+    name: string;
+    color?: string | null;
+    type?: string | null;
+  } | null;
+  subscriptionTypeId?: string;
+  subscriptionTypeName?: string;
+  type?: string;
   color?: string | null;
   courseId?: string | null;
   courseName?: string | null;
+  courseTypeName?: string | null;
+  courseColor?: string | null;
   startDate: string;
   endDate: string;
   price: number;
@@ -19,6 +27,11 @@ export interface MemberSubscription {
   remainingEntries?: number | null;
   totalEntries?: number | null;
   active: boolean;
+  suspended?: boolean;
+  suspendedFrom?: string | null;
+  suspendedTo?: string | null;
+  stopAndGoApplied?: boolean;
+  canApplyStopAndGo?: boolean;
   stopAndGoUsed?: boolean;
   stopAndGoStart?: string | null;
   stopAndGoEnd?: string | null;

@@ -274,7 +274,7 @@ export function EditSubscriptionModal({
     setSaving(true);
     try {
       await memberDetailApi.updateSubscription(sub.id, {
-        subscriptionTypeId: sub.subscriptionTypeId,
+        subscriptionTypeId: sub.subscriptionType?.id ?? sub.subscriptionTypeId ?? '',
         courseId: sub.courseId ?? null,
         startDate,
         endDate,
@@ -379,7 +379,9 @@ export function StopAndGoModal({
         </DialogHeader>
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-6">
           <div className="space-y-1.5 rounded-lg border border-surface-border bg-surface-hover/50 p-3.5">
-            <p className="text-xs font-semibold text-foreground">{sub?.subscriptionTypeName}</p>
+            <p className="text-xs font-semibold text-foreground">
+              {sub?.subscriptionType?.name ?? sub?.subscriptionTypeName ?? 'Abbonamento'}
+            </p>
             <p className="text-xs text-foreground-muted">
               Sospende l&apos;accesso in palestra per <strong>1 mese</strong> e <strong>proroga la data di scadenza</strong> di 1 mese.
             </p>
@@ -450,7 +452,10 @@ export function DeleteSubscriptionModal({
         </DialogHeader>
         <div className="space-y-4 p-6">
           <p className="text-sm text-foreground-muted">
-            Stai per eliminare l&apos;abbonamento <strong className="text-foreground">{sub?.subscriptionTypeName}</strong>.
+            Stai per eliminare l&apos;abbonamento{' '}
+            <strong className="text-foreground">
+              {sub?.subscriptionType?.name ?? sub?.subscriptionTypeName ?? 'Abbonamento'}
+            </strong>.
           </p>
           <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-surface-border bg-surface-hover/70 p-3.5 text-xs">
             <input

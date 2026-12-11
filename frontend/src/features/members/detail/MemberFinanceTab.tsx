@@ -98,9 +98,17 @@ export function MemberFinanceTab({
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className="inline-block size-2.5 rounded-full"
-                      style={{ backgroundColor: sub.color ?? '#6366f1' }}
+                      style={{
+                        backgroundColor:
+                          sub.subscriptionType?.color ??
+                          sub.courseColor ??
+                          sub.color ??
+                          '#6366f1',
+                      }}
                     />
-                    <span className="font-semibold text-foreground">{sub.subscriptionTypeName}</span>
+                    <span className="font-semibold text-foreground">
+                      {sub.subscriptionType?.name ?? sub.subscriptionTypeName ?? 'Abbonamento'}
+                    </span>
                     {sub.courseName && <Badge variant="outline">{sub.courseName}</Badge>}
                     <Badge variant={sub.active ? 'success' : 'secondary'}>
                       {sub.active ? 'Attivo' : 'Scaduto'}
@@ -108,7 +116,9 @@ export function MemberFinanceTab({
                     <Badge variant={sub.paid ? 'success' : 'warning'}>
                       {sub.paid ? 'Saldato' : 'Da saldare'}
                     </Badge>
-                    {sub.stopAndGoUsed && <Badge variant="outline">Stop&amp;Go</Badge>}
+                    {(sub.stopAndGoApplied || sub.stopAndGoUsed) && (
+                      <Badge variant="outline">Stop&amp;Go</Badge>
+                    )}
                   </div>
                   <p className="text-xs text-foreground-muted">
                     {formatDate(sub.startDate)} → {formatDate(sub.endDate)} · {formatCurrency(sub.price)}
@@ -136,7 +146,7 @@ export function MemberFinanceTab({
                   >
                     <FileDown className="h-4 w-4" />
                   </button>
-                  {sub.active && !sub.stopAndGoUsed && (
+                  {(sub.canApplyStopAndGo ?? (sub.active && !sub.stopAndGoApplied && !sub.stopAndGoUsed)) && (
                     <button
                       type="button"
                       onClick={() => onStopAndGo(sub)}
