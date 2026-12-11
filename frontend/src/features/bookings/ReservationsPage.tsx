@@ -1,20 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowRight,
   CalendarDays,
   CalendarPlus,
-  CalendarRange,
   ChevronLeft,
   ChevronRight,
-  Clock3,
+  Clock,
   ExternalLink,
   Info,
   Loader2,
   Phone,
   Plus,
-  PlusCircle,
   Search,
   Trash2,
   UserCheck,
@@ -55,6 +52,7 @@ const TIME_SLOTS = [
   '22:00',
 ] as const;
 
+const DAY_NAMES_SHORT = ['LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB', 'DOM'] as const;
 const DAY_NAMES = [
   'Lunedì',
   'Martedì',
@@ -84,10 +82,6 @@ function formatDateIso(d: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function formatDisplayDate(d: Date): string {
-  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
-}
-
 function getNextHour(slot: string): string {
   const h = Number.parseInt(slot.split(':')[0] ?? '0', 10);
   return `${String(h + 1).padStart(2, '0')}:00`;
@@ -97,12 +91,11 @@ function getTrafficStyle(count: number) {
   if (count === 0) {
     return {
       level: 'EMPTY' as TrafficLevel,
-      cellClass:
-        'bg-surface/40 hover:bg-surface/75 text-txt-muted border border-surface-border/60',
+      eventBg: '',
+      eventBorder: '',
+      leftBar: '',
       badgeClass: 'bg-surface-elevated text-txt-muted',
-      badgeText: '0',
       pillColor: 'bg-txt-muted',
-      accentBarColor: '',
       bannerClass: 'bg-surface border-surface-border text-txt-secondary',
       iconClass: 'bg-surface-elevated text-txt-muted',
       statusTitle: 'Fascia Libera',
@@ -112,12 +105,11 @@ function getTrafficStyle(count: number) {
   if (count < 12) {
     return {
       level: 'LOW' as TrafficLevel,
-      cellClass:
-        'bg-surface hover:bg-surface-elevated text-txt-primary border border-surface-border',
-      badgeClass: 'bg-emerald-500/15 text-emerald-400 font-bold',
-      badgeText: `${count} presenze`,
+      eventBg: 'bg-emerald-500/[0.10] hover:bg-emerald-500/[0.16]',
+      eventBorder: 'border-emerald-500/25',
+      leftBar: 'bg-emerald-400',
+      badgeClass: 'bg-emerald-500/20 text-emerald-400',
       pillColor: 'bg-emerald-400',
-      accentBarColor: '#4ade80',
       bannerClass: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
       iconClass: 'bg-emerald-500/20 text-emerald-400',
       statusTitle: 'Affluenza Regolare',
@@ -127,12 +119,11 @@ function getTrafficStyle(count: number) {
   if (count <= 16) {
     return {
       level: 'MEDIUM' as TrafficLevel,
-      cellClass:
-        'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35',
-      badgeClass: 'bg-amber-400 text-black font-black',
-      badgeText: `${count} presenze`,
+      eventBg: 'bg-amber-500/[0.14] hover:bg-amber-500/[0.22]',
+      eventBorder: 'border-amber-500/35',
+      leftBar: 'bg-amber-400',
+      badgeClass: 'bg-amber-400/25 text-amber-300',
       pillColor: 'bg-amber-400',
-      accentBarColor: '#fbbf24',
       bannerClass: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
       iconClass: 'bg-amber-500/20 text-amber-300',
       statusTitle: 'Fascia Gialla - Affluenza Sostenuta',
@@ -141,12 +132,11 @@ function getTrafficStyle(count: number) {
   }
   return {
     level: 'HIGH' as TrafficLevel,
-    cellClass:
-      'bg-red-500/20 hover:bg-red-500/30 text-red-100 border border-red-500/45',
-    badgeClass: 'bg-red-500 text-white font-black animate-pulse',
-    badgeText: `${count} (PICCO)`,
+    eventBg: 'bg-red-500/[0.16] hover:bg-red-500/[0.24]',
+    eventBorder: 'border-red-500/45',
+    leftBar: 'bg-red-500',
+    badgeClass: 'bg-red-500/25 text-red-300',
     pillColor: 'bg-red-500',
-    accentBarColor: '#f87171',
     bannerClass: 'bg-red-500/20 border-red-500/45 text-red-300',
     iconClass: 'bg-red-500/25 text-red-300',
     statusTitle: 'Fascia Rossa - Picco Capienza',
@@ -170,6 +160,13 @@ export function ReservationsPage() {
   });
   const [gridSearch, setGridSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState<TrafficLevel | null>(null);
+  const [now, setNow] = useState(() => new Date());
+
+  // Update live current-time indicator every minute
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Slot detail modal state
   const [activeSlot, setActiveSlot] = useState<{
@@ -192,7 +189,9 @@ export function ReservationsPage() {
   const [deleteTarget, setDeleteTarget] = useState<ReservationItem | null>(null);
 
   const mondayIso = formatDateIso(currentMonday);
-  const todayIso = formatDateIso(new Date());
+  const todayIso = formatDateIso(now);
+  const currentHourStr = `${String(now.getHours()).padStart(2, '0')}:00`;
+  const currentMinutePercent = Math.round((now.getMinutes() / 60) * 100);
 
   useRealtime('/topic/realtime', (ev: RealtimeEvent) => {
     if (ev.entity?.toUpperCase() === 'RESERVATION') {
@@ -207,8 +206,7 @@ export function ReservationsPage() {
 
   const slotQuery = useQuery({
     queryKey: ['reservations', 'slot', activeSlot?.date, activeSlot?.timeSlot],
-    queryFn: () =>
-      bookingsApi.getSlot(activeSlot!.date, activeSlot!.timeSlot),
+    queryFn: () => bookingsApi.getSlot(activeSlot!.date, activeSlot!.timeSlot),
     enabled: Boolean(activeSlot),
   });
 
@@ -217,7 +215,11 @@ export function ReservationsPage() {
     onSuccess: (_res, vars) => {
       void qc.invalidateQueries({ queryKey: ['reservations'] });
       toast.success('Prenotazione confermata!');
-      if (activeSlot && activeSlot.date === vars.reservationDate && activeSlot.timeSlot === vars.timeSlot) {
+      if (
+        activeSlot &&
+        activeSlot.date === vars.reservationDate &&
+        activeSlot.timeSlot === vars.timeSlot
+      ) {
         setSlotClient(null);
         setSlotNotes('');
       } else {
@@ -257,21 +259,32 @@ export function ReservationsPage() {
     });
   }, [currentMonday]);
 
-  const weekLabel = useMemo(() => {
+  const calendarTitle = useMemo(() => {
     const start = weekQuery.data?.startDate
       ? new Date(`${weekQuery.data.startDate}T00:00:00`)
       : currentMonday;
     const end = weekQuery.data?.endDate
       ? new Date(`${weekQuery.data.endDate}T00:00:00`)
       : dayDates[6] ?? currentMonday;
-    return `${start.toLocaleDateString('it-IT', {
+
+    const startMonth = start.toLocaleDateString('it-IT', { month: 'long' });
+    const endMonth = end.toLocaleDateString('it-IT', { month: 'long' });
+    const year = end.getFullYear();
+
+    const monthHeading =
+      startMonth === endMonth
+        ? `${startMonth} ${year}`
+        : `${startMonth} – ${endMonth} ${year}`;
+
+    const rangeSubtitle = `${start.toLocaleDateString('it-IT', {
       day: 'numeric',
-      month: 'long',
+      month: 'short',
     })} – ${end.toLocaleDateString('it-IT', {
       day: 'numeric',
-      month: 'long',
-      year: 'numeric',
+      month: 'short',
     })}`;
+
+    return { monthHeading, rangeSubtitle };
   }, [weekQuery.data, currentMonday, dayDates]);
 
   const weekStats = useMemo(() => {
@@ -363,9 +376,10 @@ export function ReservationsPage() {
   }
 
   const normalizedGridSearch = gridSearch.trim().toLowerCase();
-  const visibleDays = viewMode === 'week'
-    ? dayDates.map((d, idx) => ({ date: d, idx }))
-    : [{ date: dayDates[selectedDayIndex] ?? dayDates[0]!, idx: selectedDayIndex }];
+  const visibleDays =
+    viewMode === 'week'
+      ? dayDates.map((d, idx) => ({ date: d, idx }))
+      : [{ date: dayDates[selectedDayIndex] ?? dayDates[0]!, idx: selectedDayIndex }];
 
   const activeSlotStyle = getTrafficStyle(slotReservations.length);
   const activeSlotFormattedDate = activeSlot
@@ -377,37 +391,91 @@ export function ReservationsPage() {
     : '';
 
   return (
-    <div className="app-page max-w-full pb-10 select-none">
+    <div className="app-page max-w-full pb-6 select-none">
       {/* ========================================== */}
-      {/* TOP CONTROL BAR                            */}
+      {/* UNIFIED CALENDAR WORKSPACE SHELL           */}
       {/* ========================================== */}
-      <div className="card p-4 border border-surface-border bg-surface shadow-card">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          {/* Title & Week Interval */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-500/15 border border-brand-500/30 text-brand-400 flex items-center justify-center shrink-0">
-              <CalendarRange className="w-5 h-5" />
+      <div className="card overflow-hidden border border-surface-border bg-surface shadow-card flex flex-col">
+        {/* Top Calendar Toolbar */}
+        <div className="px-4 py-3.5 border-b border-surface-border flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-surface">
+          {/* Left: Today + Prev/Next + Month Heading */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center rounded-lg border border-surface-border bg-surface-elevated p-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const current = new Date();
+                  setCurrentMonday(getMonday(current));
+                  const day = current.getDay();
+                  setSelectedDayIndex(day === 0 ? 6 : day - 1);
+                }}
+                className="px-3 py-1.5 text-xs font-semibold rounded-md hover:bg-surface text-txt-primary transition-colors"
+              >
+                Oggi
+              </button>
+              <div className="w-px h-4 bg-surface-border mx-0.5" />
+              <button
+                type="button"
+                onClick={() => handleShiftWeek(-7)}
+                className="p-1.5 rounded-md hover:bg-surface text-txt-muted hover:text-txt-primary transition-colors"
+                title="Settimana precedente"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleShiftWeek(7)}
+                className="p-1.5 rounded-md hover:bg-surface text-txt-muted hover:text-txt-primary transition-colors"
+                title="Settimana successiva"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
+
             <div>
-              <h1 className="text-lg font-extrabold text-txt-primary tracking-tight">
-                Tabella Oraria Prenotazioni
+              <h1 className="text-base sm:text-lg font-extrabold text-txt-primary tracking-tight capitalize leading-tight">
+                {calendarTitle.monthHeading}
               </h1>
-              <p className="text-xs font-bold text-brand-400 mt-0.5 capitalize">
-                {weekLabel}
+              <p className="text-[11px] font-medium text-txt-muted">
+                Settimana {calendarTitle.rangeSubtitle} ·{' '}
+                <span className="text-brand-400 font-semibold">
+                  {weekStats.totalWeek} prenotazioni
+                </span>
               </p>
             </div>
           </div>
 
-          {/* Navigation & Actions */}
+          {/* Right: Search, View Switch, Date Jump, Public Link, New Booking */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* Week / Day View Switch */}
-            <div className="inline-flex items-center rounded-xl bg-surface-elevated p-1 border border-surface-border">
+            {/* Quick client search in calendar */}
+            <div className="relative w-full sm:w-52">
+              <Search className="w-3.5 h-3.5 text-txt-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={gridSearch}
+                onChange={(e) => setGridSearch(e.target.value)}
+                placeholder="Cerca cliente..."
+                className="input pl-8 pr-7 py-1.5 text-xs w-full rounded-lg"
+              />
+              {gridSearch && (
+                <button
+                  type="button"
+                  onClick={() => setGridSearch('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-txt-muted hover:text-txt-primary"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Week / Day Switch */}
+            <div className="inline-flex items-center rounded-lg bg-surface-elevated p-0.5 border border-surface-border">
               <button
                 type="button"
                 onClick={() => setViewMode('week')}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   viewMode === 'week'
-                    ? 'bg-surface text-txt-primary shadow-sm border border-surface-border'
+                    ? 'bg-surface text-txt-primary shadow-sm'
                     : 'text-txt-muted hover:text-txt-primary'
                 }`}
               >
@@ -416,9 +484,9 @@ export function ReservationsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('day')}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   viewMode === 'day'
-                    ? 'bg-surface text-txt-primary shadow-sm border border-surface-border'
+                    ? 'bg-surface text-txt-primary shadow-sm'
                     : 'text-txt-muted hover:text-txt-primary'
                 }`}
               >
@@ -426,46 +494,11 @@ export function ReservationsPage() {
               </button>
             </div>
 
-            {/* Prev / Today / Next */}
-            <div className="inline-flex items-center rounded-xl bg-surface-elevated p-1 border border-surface-border">
-              <button
-                type="button"
-                onClick={() => handleShiftWeek(-7)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-surface text-txt-muted hover:text-txt-primary transition-all text-xs font-bold"
-                title="Settimana precedente"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Prec</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const now = new Date();
-                  setCurrentMonday(getMonday(now));
-                  const day = now.getDay();
-                  setSelectedDayIndex(day === 0 ? 6 : day - 1);
-                }}
-                className="px-3 py-1.5 text-xs font-bold rounded-lg bg-surface hover:bg-surface-elevated text-txt-primary transition-all shadow-sm border border-surface-border"
-              >
-                Oggi
-              </button>
-              <button
-                type="button"
-                onClick={() => handleShiftWeek(7)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-surface text-txt-muted hover:text-txt-primary transition-all text-xs font-bold"
-                title="Settimana successiva"
-              >
-                <span className="hidden sm:inline">Succ</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Date Picker */}
             <input
               type="date"
               value={mondayIso}
               onChange={(e) => handleJumpDate(e.target.value)}
-              className="input py-1.5 px-2.5 text-xs w-auto font-mono rounded-xl cursor-pointer"
+              className="input py-1.5 px-2.5 text-xs w-auto font-mono rounded-lg cursor-pointer"
               title="Vai a una data specifica"
             />
 
@@ -474,10 +507,10 @@ export function ReservationsPage() {
                 href={`/prenota/${user.gymSlug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="btn-ghost border border-surface-border text-xs px-3 py-2 rounded-xl"
+                className="btn-ghost border border-surface-border text-xs px-2.5 py-1.5 rounded-lg"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Pagina Pubblica</span>
+                <span className="hidden sm:inline">Pubblica</span>
               </a>
             )}
 
@@ -491,18 +524,88 @@ export function ReservationsPage() {
                   setGenNotes('');
                   setGeneralModalOpen(true);
                 }}
-                className="btn-primary text-xs px-3.5 py-2 rounded-xl shadow-glow"
+                className="btn-primary text-xs px-3 py-1.5 rounded-lg"
               >
-                <PlusCircle className="w-4 h-4" />
-                <span>Nuova Prenotazione</span>
+                <Plus className="w-4 h-4" />
+                <span>Nuova</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Day selector strip when in Day View */}
+        {/* Sub-toolbar: Traffic Filter Pills & Compact Stats */}
+        <div className="px-4 py-2 border-b border-surface-border bg-surface-elevated/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-txt-muted font-semibold uppercase tracking-wider text-[10px] mr-1">
+              Affluenza:
+            </span>
+            <button
+              type="button"
+              onClick={() => setLevelFilter((f) => (f === 'LOW' ? null : 'LOW'))}
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors ${
+                levelFilter === 'LOW'
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-semibold'
+                  : 'border-transparent hover:bg-surface-elevated text-txt-secondary'
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              Regolare (0–11)
+            </button>
+            <button
+              type="button"
+              onClick={() => setLevelFilter((f) => (f === 'MEDIUM' ? null : 'MEDIUM'))}
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors ${
+                levelFilter === 'MEDIUM'
+                  ? 'bg-amber-500/20 border-amber-400 text-amber-300 font-semibold'
+                  : 'border-transparent hover:bg-surface-elevated text-txt-secondary'
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-amber-400" />
+              Sostenuta (12–16)
+            </button>
+            <button
+              type="button"
+              onClick={() => setLevelFilter((f) => (f === 'HIGH' ? null : 'HIGH'))}
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors ${
+                levelFilter === 'HIGH'
+                  ? 'bg-red-500/20 border-red-400 text-red-300 font-semibold'
+                  : 'border-transparent hover:bg-surface-elevated text-txt-secondary'
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-red-500" />
+              Picco (16+)
+            </button>
+            {levelFilter && (
+              <button
+                type="button"
+                onClick={() => setLevelFilter(null)}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-txt-muted hover:text-txt-primary"
+              >
+                <X className="w-3 h-3" />
+                Tutti
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 text-txt-muted">
+            <span>
+              Oggi:{' '}
+              <strong className="text-txt-primary font-mono">
+                {weekStats.todayTotal}
+              </strong>
+            </span>
+            <span>
+              Picco slot:{' '}
+              <strong className="text-txt-primary font-mono">
+                {weekStats.peak}
+              </strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Day Selector Strip (Day View Only) */}
         {viewMode === 'day' && (
-          <div className="mt-3 pt-3 border-t border-surface-border flex flex-wrap gap-1.5">
+          <div className="px-4 py-2 border-b border-surface-border bg-surface flex flex-wrap gap-1.5">
             {dayDates.map((d, idx) => {
               const iso = formatDateIso(d);
               const isSelected = idx === selectedDayIndex;
@@ -513,18 +616,18 @@ export function ReservationsPage() {
                   key={iso}
                   type="button"
                   onClick={() => setSelectedDayIndex(idx)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-2 ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-brand-500/20 border-brand-400 text-brand-400'
-                      : 'bg-surface-elevated/60 border-surface-border text-txt-secondary hover:text-txt-primary'
+                      ? 'bg-brand-500/15 border-brand-400 text-brand-400'
+                      : 'border-surface-border bg-surface-elevated/40 text-txt-secondary hover:text-txt-primary'
                   }`}
                 >
                   <span>
-                    {DAY_NAMES[idx]} {formatDisplayDate(d)}
-                    {isToday ? ' ★' : ''}
+                    {DAY_NAMES_SHORT[idx]} {d.getDate()}
+                    {isToday ? ' · Oggi' : ''}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-md bg-surface text-[10px] font-mono">
-                    {dayCount}
+                  <span className="text-[10px] font-mono opacity-75">
+                    ({dayCount})
                   </span>
                 </button>
               );
@@ -532,202 +635,104 @@ export function ReservationsPage() {
           </div>
         )}
 
-        {/* Legend, Grid Search & Weekly KPI Strip */}
-        <div className="mt-4 pt-3.5 border-t border-surface-border flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-          {/* Interactive Legend Chips */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-txt-muted uppercase tracking-wider text-[10px] mr-0.5">
-              Legenda:
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setLevelFilter((f) => (f === 'LOW' ? null : 'LOW'))}
-              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
-                levelFilter === 'LOW'
-                  ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300 ring-1 ring-emerald-400'
-                  : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
-              }`}
+        {/* ========================================== */}
+        {/* SEAMLESS CALENDAR TIME-GRID                */}
+        {/* ========================================== */}
+        <div className="overflow-x-auto max-h-[calc(100vh-250px)] overflow-y-auto relative">
+          <div className={viewMode === 'week' ? 'min-w-[980px]' : 'min-w-[340px]'}>
+            {/* Sticky Day Column Headers */}
+            <div
+              className="sticky top-0 z-30 grid border-b border-surface-border bg-surface/95 backdrop-blur-sm"
+              style={{
+                gridTemplateColumns: `68px repeat(${visibleDays.length}, minmax(0, 1fr))`,
+              }}
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
-              <span>0 - 11 (Regolare)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setLevelFilter((f) => (f === 'MEDIUM' ? null : 'MEDIUM'))}
-              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all ${
-                levelFilter === 'MEDIUM'
-                  ? 'bg-amber-500/30 border-amber-400 text-amber-200 ring-1 ring-amber-400'
-                  : 'bg-amber-500/20 border-amber-500/50 text-amber-300 hover:bg-amber-500/25'
-              }`}
-            >
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
-              <span>12 - 16 (Gialla)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setLevelFilter((f) => (f === 'HIGH' ? null : 'HIGH'))}
-              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition-all ${
-                levelFilter === 'HIGH'
-                  ? 'bg-red-500/35 border-red-400 text-red-200 ring-1 ring-red-400'
-                  : 'bg-red-500/25 border-red-500/70 text-red-300 hover:bg-red-500/30'
-              }`}
-            >
-              <span className="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0" />
-              <span>16+ (Rossa - Picco)</span>
-            </button>
-
-            {levelFilter && (
-              <button
-                type="button"
-                onClick={() => setLevelFilter(null)}
-                className="text-[11px] text-txt-muted hover:text-txt-primary inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-elevated"
-              >
-                <X className="w-3 h-3" />
-                Reset filtro
-              </button>
-            )}
-          </div>
-
-          {/* Grid search + KPI badges */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative w-full sm:w-56">
-              <Search className="w-3.5 h-3.5 text-txt-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={gridSearch}
-                onChange={(e) => setGridSearch(e.target.value)}
-                placeholder="Cerca cliente nella griglia..."
-                className="input pl-8 pr-7 py-1 text-xs w-full rounded-lg"
-              />
-              {gridSearch && (
-                <button
-                  type="button"
-                  onClick={() => setGridSearch('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-txt-muted hover:text-txt-primary"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-txt-muted text-xs">Settimana:</span>
-              <span className="px-2.5 py-1 rounded-lg bg-brand-500/15 text-brand-400 font-black text-xs border border-brand-500/35">
-                {weekStats.totalWeek}
-              </span>
-              <span className="text-txt-muted text-xs">Oggi:</span>
-              <span className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold text-xs border border-emerald-500/30">
-                {weekStats.todayTotal}
-              </span>
-              <span className="text-txt-muted text-xs hidden sm:inline">Picco:</span>
-              <span className="px-2 py-1 rounded-lg bg-surface-elevated text-txt-secondary font-bold text-xs border border-surface-border hidden sm:inline-flex">
-                {weekStats.peak}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================== */}
-      {/* SCHEDULE MATRIX                            */}
-      {/* ========================================== */}
-      <div className="w-full overflow-x-auto max-h-[calc(100vh-230px)] overflow-y-auto relative">
-        <table
-          className={`w-full border-separate border-spacing-[4px] text-left ${
-            viewMode === 'week' ? 'min-w-[1040px] table-fixed' : 'min-w-[320px]'
-          }`}
-        >
-          <thead className="sticky top-0 z-30">
-            <tr>
-              <th className="w-[96px] min-w-[96px] max-w-[96px] sticky left-0 z-40 p-2 rounded-2xl text-center align-middle bg-surface border border-surface-border shadow-sm">
-                <div className="flex flex-col items-center justify-center gap-0.5">
-                  <Clock3 className="w-3.5 h-3.5 text-brand-400 opacity-80" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-txt-muted">
-                    ORE
-                  </span>
-                </div>
-              </th>
+              <div className="py-2.5 px-2 border-r border-surface-border flex flex-col items-center justify-center text-[10px] font-mono text-txt-muted">
+                <Clock className="w-3.5 h-3.5 mb-0.5 opacity-70" />
+                ORA
+              </div>
 
               {visibleDays.map(({ date, idx }) => {
                 const iso = formatDateIso(date);
                 const isToday = iso === todayIso;
                 const dayCount = weekStats.perDay[iso] ?? 0;
                 return (
-                  <th
+                  <div
                     key={iso}
-                    className={`p-2.5 rounded-2xl text-center align-middle transition-all border ${
-                      isToday
-                        ? 'bg-brand-500/15 border-brand-400/50 shadow-sm'
-                        : 'bg-surface border-surface-border'
+                    className={`py-2 px-3 border-r last:border-r-0 border-surface-border flex items-center justify-between ${
+                      isToday ? 'bg-brand-500/[0.06]' : ''
                     }`}
                   >
-                    <div className="flex items-center justify-center gap-1.5">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-txt-primary">
-                        {DAY_NAMES[idx]}
-                      </span>
+                    <div className="flex items-center gap-2">
                       <span
-                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold ${
-                          isToday
-                            ? 'bg-brand-500/25 text-brand-300'
-                            : 'bg-surface-elevated text-txt-muted'
+                        className={`text-[10px] font-bold uppercase tracking-wider ${
+                          isToday ? 'text-brand-400' : 'text-txt-muted'
                         }`}
                       >
-                        {dayCount}
+                        {DAY_NAMES_SHORT[idx]}
+                      </span>
+                      <span
+                        className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-extrabold ${
+                          isToday
+                            ? 'bg-brand-500 text-white shadow-sm'
+                            : 'text-txt-primary'
+                        }`}
+                      >
+                        {date.getDate()}
                       </span>
                     </div>
-                    <div
-                      className={`text-[11px] font-semibold mt-0.5 ${
-                        isToday ? 'text-brand-400 font-bold' : 'text-txt-muted'
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${
+                        dayCount > 0
+                          ? 'bg-surface-elevated text-txt-secondary'
+                          : 'text-txt-muted/50'
                       }`}
+                      title="Totale prenotazioni del giorno"
                     >
-                      {formatDisplayDate(date)}
-                      {isToday ? ' ★' : ''}
-                    </div>
-                  </th>
+                      {dayCount}
+                    </span>
+                  </div>
                 );
               })}
-            </tr>
-          </thead>
+            </div>
 
-          <tbody>
+            {/* Body Rows */}
             {weekQuery.isLoading ? (
-              <tr>
-                <td
-                  colSpan={visibleDays.length + 1}
-                  className="p-16 text-center text-txt-muted"
-                >
-                  <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2 text-brand-400" />
-                  Caricamento fasce orarie e prenotazioni in corso...
-                </td>
-              </tr>
+              <div className="p-16 text-center text-txt-muted">
+                <Loader2 className="w-7 h-7 animate-spin mx-auto mb-2 text-brand-400" />
+                <p className="text-xs">Caricamento calendario...</p>
+              </div>
             ) : (
-              TIME_SLOTS.map((slot, rowIdx) => {
+              TIME_SLOTS.map((slot) => {
                 const nextH = getNextHour(slot);
-                const isAltRow = Math.floor(rowIdx / 2) % 2 === 1;
+                const isCurrentHour = slot === currentHourStr;
+
                 return (
-                  <tr
+                  <div
                     key={slot}
-                    className={`h-[88px] ${isAltRow ? 'bg-white/[0.01]' : ''}`}
+                    className="grid border-b last:border-b-0 border-surface-border/70 min-h-[82px]"
+                    style={{
+                      gridTemplateColumns: `68px repeat(${visibleDays.length}, minmax(0, 1fr))`,
+                    }}
                   >
-                    {/* Sticky Time Cell */}
-                    <td className="w-[96px] min-w-[96px] max-w-[96px] sticky left-0 z-20 p-0 align-middle rounded-2xl overflow-hidden bg-surface border border-surface-border">
-                      <div className="h-full flex flex-col items-center justify-center gap-0.5 relative">
-                        <div className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-2xl bg-brand-500" />
-                        <div className="font-mono font-black text-sm text-txt-primary leading-none">
-                          {slot}
-                        </div>
-                        <div className="font-mono text-[10px] text-txt-muted font-medium leading-none mt-0.5">
-                          {nextH}
-                        </div>
-                      </div>
-                    </td>
+                    {/* Time Gutter Cell */}
+                    <div className="border-r border-surface-border px-2 pt-1.5 flex flex-col items-end justify-start bg-surface-elevated/20">
+                      <span
+                        className={`font-mono text-[11px] font-bold leading-none ${
+                          isCurrentHour ? 'text-brand-400' : 'text-txt-muted'
+                        }`}
+                      >
+                        {slot}
+                      </span>
+                      <span className="font-mono text-[9px] text-txt-muted/60 mt-0.5">
+                        {nextH}
+                      </span>
+                    </div>
 
                     {/* Day Cells */}
                     {visibleDays.map(({ date, idx }) => {
                       const iso = formatDateIso(date);
+                      const isToday = iso === todayIso;
                       const key = `${iso}_${slot}`;
                       const slotList = weekQuery.data?.slots?.[key] ?? [];
                       const count = weekQuery.data?.counts?.[key] ?? slotList.length;
@@ -752,83 +757,107 @@ export function ReservationsPage() {
                       const extraCount = slotList.length - 2;
 
                       return (
-                        <td key={key} className="p-[2px] align-top h-[88px]">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openSlotModal(iso, slot, DAY_NAMES[idx] ?? '')
+                        <div
+                          key={key}
+                          onClick={() =>
+                            openSlotModal(iso, slot, DAY_NAMES[idx] ?? '')
+                          }
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openSlotModal(iso, slot, DAY_NAMES[idx] ?? '');
                             }
-                            className={`h-full w-full p-2 rounded-2xl text-left cursor-pointer transition-all duration-150 flex flex-col active:scale-[0.98] overflow-hidden relative group ${
-                              style.cellClass
-                            } ${dimmed ? 'opacity-25' : 'opacity-100'} ${
-                              normalizedGridSearch && matchesSearch && count > 0
-                                ? 'ring-2 ring-brand-400'
-                                : ''
-                            }`}
-                          >
-                            {style.accentBarColor && (
-                              <div
-                                className={`absolute top-0 left-0 right-0 h-[2px] rounded-t-2xl ${
-                                  style.level === 'HIGH' ? 'animate-pulse' : ''
-                                }`}
-                                style={{ backgroundColor: style.accentBarColor }}
-                              />
-                            )}
-
-                            {/* Count badge */}
-                            <div className="flex items-center justify-end gap-1 shrink-0 mb-1">
-                              <span
-                                className={`px-1.5 py-0.5 rounded-md text-[10px] leading-none ${style.badgeClass}`}
-                              >
-                                {style.badgeText}
-                              </span>
+                          }}
+                          className={`relative border-r last:border-r-0 border-surface-border/70 p-1 cursor-pointer transition-colors group ${
+                            isToday ? 'bg-brand-500/[0.03]' : ''
+                          } hover:bg-surface-elevated/45 ${
+                            dimmed ? 'opacity-25' : 'opacity-100'
+                          } ${
+                            normalizedGridSearch && matchesSearch && count > 0
+                              ? 'ring-2 ring-inset ring-brand-400'
+                              : ''
+                          }`}
+                        >
+                          {/* Live Current-Time Line on Today's active hour */}
+                          {isToday && isCurrentHour && (
+                            <div
+                              className="absolute left-0 right-0 z-20 pointer-events-none flex items-center"
+                              style={{ top: `${currentMinutePercent}%` }}
+                            >
+                              <span className="w-2 h-2 rounded-full bg-red-500 -ml-1 shadow-sm" />
+                              <div className="flex-1 h-[1.5px] bg-red-500/90" />
                             </div>
+                          )}
 
-                            {/* Client chips */}
-                            {slotList.length > 0 ? (
-                              <div className="space-y-[3px] overflow-hidden w-full">
+                          {count > 0 ? (
+                            <div
+                              className={`h-full w-full rounded-lg border overflow-hidden flex flex-col pl-2 pr-1.5 py-1 relative transition-colors ${style.eventBg} ${style.eventBorder}`}
+                            >
+                              {/* Left 3px Calendar Event Accent Bar */}
+                              <div
+                                className={`absolute left-0 top-0 bottom-0 w-[3px] ${style.leftBar}`}
+                              />
+
+                              {/* Event Header: Time + Count */}
+                              <div className="flex items-center justify-between gap-1 mb-1">
+                                <span className="text-[10px] font-mono font-semibold text-txt-muted">
+                                  {slot}–{nextH}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold leading-none ${style.badgeClass}`}
+                                >
+                                  {count}
+                                  {style.level === 'HIGH' ? ' PICCO' : ''}
+                                </span>
+                              </div>
+
+                              {/* Attendee Compact Rows */}
+                              <div className="space-y-0.5 overflow-hidden">
                                 {previewList.map((c) => (
                                   <div
                                     key={c.id}
-                                    className="text-[10px] px-1.5 py-[2px] rounded-lg overflow-hidden w-full flex items-center justify-between gap-1 bg-black/25"
+                                    className="text-[11px] leading-tight flex items-center justify-between gap-1 truncate"
                                   >
-                                    <span className="truncate font-semibold text-txt-primary">
+                                    <span className="truncate font-medium text-txt-primary">
                                       {c.userFullName}
                                     </span>
-                                    {c.isGuest && (
-                                      <span className="px-1 py-0.5 rounded text-[8px] font-black bg-amber-500/30 text-amber-300 border border-amber-500/40 uppercase shrink-0">
+                                    {c.isGuest ? (
+                                      <span className="text-[9px] font-bold text-amber-400 shrink-0">
                                         Ospite
                                       </span>
-                                    )}
-                                    {c.clientCode && (
-                                      <span className="font-mono text-[9px] text-brand-400 shrink-0">
+                                    ) : c.clientCode ? (
+                                      <span className="font-mono text-[9px] text-txt-muted shrink-0">
                                         #{c.clientCode}
                                       </span>
-                                    )}
+                                    ) : null}
                                   </div>
                                 ))}
                                 {extraCount > 0 && (
-                                  <div className="text-[9px] font-black text-center text-brand-400 flex items-center justify-center gap-0.5">
-                                    <span>+ altri {extraCount}</span>
-                                    <ArrowRight className="w-2.5 h-2.5" />
+                                  <div className="text-[10px] font-semibold text-brand-400">
+                                    +{extraCount} altri
                                   </div>
                                 )}
                               </div>
-                            ) : (
-                              <div className="flex-1 flex items-center justify-center">
-                                <Plus className="w-4 h-4 text-txt-muted opacity-20 group-hover:opacity-70 transition-opacity" />
-                              </div>
-                            )}
-                          </button>
-                        </td>
+                            </div>
+                          ) : (
+                            <div className="h-full w-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-txt-muted bg-surface-elevated px-2 py-0.5 rounded-md border border-surface-border">
+                                <Plus className="w-3 h-3" />
+                                Aggiungi
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
-                  </tr>
+                  </div>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </div>
+        </div>
       </div>
 
       {/* ========================================== */}
@@ -876,7 +905,7 @@ export function ReservationsPage() {
                 </div>
               </div>
               <span
-                className={`px-3 py-1 text-xs rounded-lg shrink-0 ${activeSlotStyle.badgeClass}`}
+                className={`px-3 py-1 text-xs font-bold rounded-lg shrink-0 ${activeSlotStyle.badgeClass}`}
               >
                 {slotReservations.length} Persone
               </span>
