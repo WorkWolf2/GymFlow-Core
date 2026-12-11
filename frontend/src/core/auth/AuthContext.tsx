@@ -46,6 +46,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         realtimeClient.disconnect();
       },
     });
+    const path = window.location.pathname;
+    if (path.startsWith('/prenota') || path.startsWith('/platform')) {
+      setIsLoading(false);
+      return;
+    }
     void refreshSession();
   }, [refreshSession]);
 
