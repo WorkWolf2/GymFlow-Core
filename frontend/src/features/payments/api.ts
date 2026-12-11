@@ -1,6 +1,7 @@
 import { httpClient } from '@core/api/httpClient';
+import type { PageResponse } from '@features/dashboard/types';
 
-export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER';
+export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER' | 'VOUCHER';
 export type PaymentType = 'INCOME' | 'EXPENSE';
 
 export interface PaymentItem {
@@ -16,27 +17,43 @@ export interface PaymentItem {
   notes: string | null;
 }
 
-export interface PaymentStats {
-  totalToday?: number;
-  totalMonth?: number;
-  expensesMonth?: number;
-  [key: string]: unknown;
+export interface CreatePaymentPayload {
+  userId?: string;
+  amount: number;
+  grossAmount: number;
+  discountAmount: number;
+  method: PaymentMethod;
+  type: PaymentType;
+  paymentDate: string;
+  notes?: string | null;
 }
 
 export const paymentsApi = {
-  list: (date?: string) =>
-    httpClient.get<PaymentItem[]>(date ? `/api/payments?date=${date}` : '/api/payments'),
-  getStats: () => httpClient.get<PaymentStats>('/api/payments/stats'),
-  create: (payload: {
-    amount: number;
-    method: PaymentMethod;
-    type: PaymentType;
-    paymentDate: string;
-    notes?: string;
-  }) => httpClient.post<PaymentItem>('/api/payments', payload),
+  list: async (filterDate?: string): Promise<PaymentItem[]> => {
+    if (filterDate) {
+      return httpClient.get<PaymentItem[]>(
+        `/api/payments/range?from=${encodeURIComponent(filterDate)}&to=${encodeURIComponent(filterDate)}`,
+      );
+    }
+    const page = await httpClient.get<PageResponse<PaymentItem>>('/api/payments?size=100');
+    return page.content ?? [];
+  },
+
+  create: (payload: CreatePaymentPayload) =>
+    httpClient.post<PaymentItem>('/api/payments', payload),
+
   remove: (id: string) => httpClient.del<void>(`/api/payments/${id}`),
-  downloadCsv: (from: string, to: string) =>
-    httpClient.blob(`/api/payments/report/csv?from=${from}&to=${to}`),
-  downloadPdf: (from: string, to: string) =>
-    httpClient.blob(`/api/payments/report/pdf?from=${from}&to=${to}`),
+
+  downloadReport: (params: {
+    format: 'csv' | 'pdf';
+    from: string;
+    to: string;
+    type?: string;
+    method?: string;
+  }) => {
+    const q = new URLSearchParams({ from: params.from, to: params.to });
+    if (params.type && params.type !== 'ALL') q.set('type', params.type);
+    if (params.method && params.method !== 'ALL') q.set('method', params.method);
+    return httpClient.blob(`/api/payments/report/${params.format}?${q.toString()}`);
+  },
 };
