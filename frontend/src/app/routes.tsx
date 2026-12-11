@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { ProtectedRoute } from '@core/auth/guards';
+import { FeatureGate, ProtectedRoute } from '@core/auth/guards';
 import { AppShell } from '@core/components/layout/AppShell';
 import { LoginPage } from '@features/auth/LoginPage';
 import { ChangePasswordPage } from '@features/auth/ChangePasswordPage';
@@ -9,6 +9,10 @@ import { DashboardPage } from '@features/dashboard/DashboardPage';
 import { MembersPage } from '@features/members/MembersPage';
 import { MemberFormPage } from '@features/members/MemberFormPage';
 import { MemberDetailPage } from '@features/members/MemberDetailPage';
+import { SubscriptionsPage } from '@features/subscriptions/SubscriptionsPage';
+import { CoursesPage } from '@features/courses/CoursesPage';
+import { PaymentsPage } from '@features/payments/PaymentsPage';
+import { AccessesPage } from '@features/access/AccessesPage';
 import { GYMFLOW_NAV_ITEMS } from './navigation';
 
 function ModulePlaceholder({ title }: { title: string }) {
@@ -39,10 +43,24 @@ export function AppRoutes() {
           <Route path="/clients" element={<MembersPage />} />
           <Route path="/clients/new" element={<MemberFormPage />} />
           <Route path="/clients/:id" element={<MemberDetailPage />} />
-          <Route path="/subscriptions" element={<ModulePlaceholder title="Abbonamenti" />} />
-          <Route path="/courses" element={<ModulePlaceholder title="Corsi" />} />
-          <Route path="/payments" element={<ModulePlaceholder title="Incassi" />} />
-          <Route path="/accesses" element={<ModulePlaceholder title="Accessi & Tornelli" />} />
+          <Route path="/subscriptions" element={<SubscriptionsPage />} />
+          <Route
+            path="/courses"
+            element={
+              <FeatureGate featureKey="COURSES" featureName="Gestione Corsi">
+                <CoursesPage />
+              </FeatureGate>
+            }
+          />
+          <Route path="/payments" element={<PaymentsPage />} />
+          <Route
+            path="/accesses"
+            element={
+              <FeatureGate featureKey="NFC_BRIDGE" featureName="Accessi & Tornelli NFC">
+                <AccessesPage />
+              </FeatureGate>
+            }
+          />
           <Route path="/reservations" element={<ModulePlaceholder title="Prenotazioni" />} />
           <Route path="/emails" element={<ModulePlaceholder title="Comunicazioni Email" />} />
           <Route path="/reports" element={<ModulePlaceholder title="Report & Statistiche" />} />
