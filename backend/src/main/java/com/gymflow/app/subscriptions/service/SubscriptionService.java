@@ -196,11 +196,14 @@ public class SubscriptionService {
     @Transactional(readOnly = true)
     public com.gymflow.app.subscriptions.dto.SubscriptionResponse toResponse(Subscription subscription) {
         if (subscription == null) return null;
-        Receipt receipt = receiptRepository.findFirstBySubscriptionIdAndDeletedAtIsNullOrderByCreatedAtDesc(subscription.getId()).orElse(null);
+        Subscription resolved = subscription.getId() != null
+            ? subscriptionRepository.findById(subscription.getId()).orElse(subscription)
+            : subscription;
+        Receipt receipt = receiptRepository.findFirstBySubscriptionIdAndDeletedAtIsNullOrderByCreatedAtDesc(resolved.getId()).orElse(null);
         UUID receiptId = receipt != null ? receipt.getId() : null;
         String formattedNumber = receipt != null ? receipt.getReceiptFormattedNumber() : null;
 
-        List<Payment> payments = paymentRepository.findBySubscriptionIdAndDeletedAtIsNull(subscription.getId());
+        List<Payment> payments = paymentRepository.findBySubscriptionIdAndDeletedAtIsNull(resolved.getId());
         Payment payment = payments.stream()
             .sorted((a, b) -> {
                 if (a.getPaymentDate() == null && b.getPaymentDate() == null) return 0;
@@ -217,7 +220,7 @@ public class SubscriptionService {
             || !payment.getPaymentDate().isBefore(LocalDate.now().minusDays(30));
 
         return com.gymflow.app.subscriptions.dto.SubscriptionResponse.from(
-            subscription, receiptId, formattedNumber, paymentMethod, paymentDate, canEditPaymentMethod
+            resolved, receiptId, formattedNumber, paymentMethod, paymentDate, canEditPaymentMethod
         );
     }
 
