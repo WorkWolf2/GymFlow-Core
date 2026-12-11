@@ -19,6 +19,11 @@ import { EmailsPage } from '@features/communications/EmailsPage';
 import { ReportsPage } from '@features/reports/ReportsPage';
 import { ActivityPage } from '@features/activity/ActivityPage';
 import { SettingsPage } from '@features/settings/SettingsPage';
+import { PlatformLayout } from '@features/platform/PlatformLayout';
+import { PlatformLoginPage } from '@features/platform/PlatformLoginPage';
+import { PlatformTenantsPage } from '@features/platform/PlatformTenantsPage';
+import { PlatformPlansPage } from '@features/platform/PlatformPlansPage';
+import { PlatformUsagePage } from '@features/platform/PlatformUsagePage';
 import { GYMFLOW_NAV_ITEMS } from './navigation';
 
 export function AppRoutes() {
@@ -30,6 +35,14 @@ export function AppRoutes() {
       <Route path="/prenota/:slug" element={<PublicBookingPage />} />
       <Route path="/p/:slug/prenota" element={<PublicBookingPage />} />
       <Route path="/booking" element={<PublicBookingPage />} />
+
+      <Route path="/platform/login" element={<PlatformLoginPage />} />
+      <Route path="/platform" element={<PlatformLayout />}>
+        <Route index element={<Navigate to="/platform/tenants" replace />} />
+        <Route path="tenants" element={<PlatformTenantsPage />} />
+        <Route path="plans" element={<PlatformPlansPage />} />
+        <Route path="usage" element={<PlatformUsagePage />} />
+      </Route>
 
       <Route element={<ProtectedRoute />}>
         <Route path="/change-password" element={<ChangePasswordPage />} />
