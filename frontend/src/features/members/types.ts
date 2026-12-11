@@ -3,9 +3,17 @@ export type CertificateStatus = 'VALID' | 'EXPIRING_SOON' | 'EXPIRED' | 'MISSING
 export interface MemberPackageInfo {
   id: string;
   name: string;
-  remainingEntries: number;
-  totalEntries: number;
+  color?: string | null;
+  remainingEntries: number | null;
+  totalEntries: number | null;
   endDate: string | null;
+}
+
+export interface ReturnPrediction {
+  score: number;
+  activeBlocks: number;
+  label: string;
+  color: string;
 }
 
 export interface Member {
@@ -41,6 +49,7 @@ export interface Member {
   lastAccessTime: string | null;
   daysSinceLastAccess: number | null;
   timeAgoText: string | null;
+  returnPrediction?: ReturnPrediction | null;
   activePackages: MemberPackageInfo[];
 }
 
