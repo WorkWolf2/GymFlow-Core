@@ -116,11 +116,12 @@ export function PublicBookingPage() {
   const { slug: paramSlug } = useParams<{ slug?: string }>();
   const [searchParams] = useSearchParams();
   const slug = paramSlug || searchParams.get('slug') || undefined;
+  const gymIdParam = searchParams.get('gymId') || undefined;
   const qc = useQueryClient();
 
   const todayIso = formatDateIso(new Date());
 
-  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<string>(todayIso);
   const [selectedSlot, setSelectedSlot] = useState<string>('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -139,14 +140,16 @@ export function PublicBookingPage() {
   const [legalModal, setLegalModal] = useState<'terms' | 'gdpr' | null>(null);
 
   const gymQuery = useQuery({
-    queryKey: ['public-gym', slug ?? 'default'],
-    queryFn: () => bookingsApi.getPublicGym(slug),
+    queryKey: ['public-gym', slug ?? gymIdParam ?? 'default'],
+    queryFn: () => bookingsApi.getPublicGym(slug, gymIdParam),
+    retry: false,
   });
 
   const availabilityQuery = useQuery({
-    queryKey: ['public-availability', slug ?? 'default', selectedDate],
-    queryFn: () => bookingsApi.getPublicAvailability(selectedDate, slug),
+    queryKey: ['public-availability', slug ?? gymIdParam ?? 'default', selectedDate],
+    queryFn: () => bookingsApi.getPublicAvailability(selectedDate, slug, gymIdParam),
     enabled: Boolean(selectedDate) && gymQuery.data?.publicBookingEnabled !== false,
+    retry: false,
   });
 
   const bookMutation = useMutation({
@@ -552,6 +555,20 @@ export function PublicBookingPage() {
               </div>
             )}
 
+            {availabilityQuery.isLoading ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-20 rounded-lg bg-background border border-surface-border animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : availabilityQuery.isError ? (
+              <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-center text-xs text-red-300 font-medium">
+                Impossibile caricare le fasce orarie. Verifica il link della palestra.
+              </div>
+            ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {slots.map((slot) => {
                 const isPast = slot.isPast || slot.status === 'PAST';
@@ -632,6 +649,7 @@ export function PublicBookingPage() {
                 );
               })}
             </div>
+            )}
           </section>
         )}
 

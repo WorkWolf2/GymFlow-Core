@@ -80,14 +80,22 @@ export const bookingsApi = {
     ),
 
   // Public
-  getPublicGym: (slug?: string) =>
-    httpClient.get<PublicGymInfo>(
-      slug ? `/api/public/reservations/gym?slug=${encodeURIComponent(slug)}` : '/api/public/reservations/gym',
-    ),
-  getPublicAvailability: (date: string, slug?: string) => {
+  getPublicGym: (slug?: string, gymId?: string) => {
+    const q = new URLSearchParams();
+    if (slug) q.set('slug', slug);
+    if (gymId) q.set('gymId', gymId);
+    const qs = q.toString();
+    return httpClient.get<PublicGymInfo>(
+      `/api/public/reservations/gym${qs ? `?${qs}` : ''}`,
+    );
+  },
+  getPublicAvailability: (date: string, slug?: string, gymId?: string) => {
     const q = new URLSearchParams({ date });
     if (slug) q.set('slug', slug);
-    return httpClient.get<PublicSlotAvailability>(`/api/public/reservations/availability?${q.toString()}`);
+    if (gymId) q.set('gymId', gymId);
+    return httpClient.get<PublicSlotAvailability>(
+      `/api/public/reservations/availability?${q.toString()}`,
+    );
   },
   createPublicReservation: (
     payload: {
